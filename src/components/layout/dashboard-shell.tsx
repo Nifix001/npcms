@@ -1,0 +1,81 @@
+"use client";
+
+import { useState } from "react";
+
+import { Sidebar } from "@/components/layout/sidebar";
+import { Header } from "@/components/layout/header";
+
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+
+import { cn } from "@/lib/utils";
+import type { AdminProfile } from "@/types/auth.types";
+
+interface DashboardShellProps {
+  children: React.ReactNode;
+  admin: AdminProfile;
+}
+
+export function DashboardShell({
+  children,
+  admin,
+}: DashboardShellProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="flex h-dvh overflow-hidden bg-background">
+
+      {/* Desktop sidebar */}
+      <div
+        className={cn(
+          "hidden shrink-0 overflow-hidden border-r transition-[width] duration-300 ease-in-out motion-reduce:transition-none lg:block",
+          collapsed ? "w-19" : "w-65"
+        )}
+      >
+        <Sidebar admin={admin} collapsed={collapsed} />
+      </div>
+
+      {/* Mobile sidebar */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent
+          side="left"
+          className="w-70 gap-0 p-0"
+        >
+          <SheetTitle className="sr-only">
+            Dashboard navigation
+          </SheetTitle>
+
+          <SheetDescription className="sr-only">
+            Navigate between NPCMS administration modules.
+          </SheetDescription>
+
+          <Sidebar
+            admin={admin}
+            onNavigate={() => setMobileOpen(false)}
+          />
+        </SheetContent>
+      </Sheet>
+
+      {/* Main workspace */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <Header
+          admin={admin}
+          collapsed={collapsed}
+          onToggleSidebar={() => setCollapsed(!collapsed)}
+          onOpenMobile={() => setMobileOpen(true)}
+        />
+
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-[1800px] p-4 sm:p-6 lg:p-8">
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
