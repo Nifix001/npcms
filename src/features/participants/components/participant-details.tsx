@@ -1,0 +1,398 @@
+
+"use client";
+
+import Link from "next/link";
+
+import {
+  ArrowLeft,
+  Pencil,
+  UserRound,
+  Fingerprint,
+  FileCheck,
+  IdCard,
+  CheckCircle2,
+  Clock,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+
+import { getStateName } from "@/constants/states";
+
+import { useParticipant } from "../hooks/use-participants";
+import { ParticipantStatus } from "./participant-status";
+
+import {
+  getParticipantName,
+  getBiometricStatus,
+} from "../types/participant.types";
+
+function InformationGrid({
+  items,
+}: {
+  items: { label: string; value: string }[];
+}) {
+  return (
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item) => (
+        <div key={item.label}>
+          <p className="text-xs text-muted-foreground">
+            {item.label}
+          </p>
+
+          <p className="mt-2 wrap-break-word text-sm font-medium">
+            {item.value || "Not provided"}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ParticipantDetails({
+  id,
+}: {
+  id: string;
+}) {
+  const participant = useParticipant(id);
+
+  if (!participant) {
+    return (
+      <Card>
+        <CardContent className="space-y-4 p-10 text-center">
+          <UserRound className="mx-auto size-12 text-muted-foreground" />
+
+          <h2 className="text-xl font-semibold">
+            Participant unavailable
+          </h2>
+
+          <p className="text-sm text-muted-foreground">
+            This participant does not exist or is outside
+            your assigned jurisdiction.
+          </p>
+
+          <Button>
+            <Link href="/participants" className="flex items-center">
+              Back to Participants
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const fullName = getParticipantName(participant);
+
+  return (
+    <div className="space-y-6">
+
+      <Button variant="ghost">
+        <Link href="/participants" className="flex items-center">
+          <ArrowLeft className="mr-2 size-4" />
+          Back to Participants
+        </Link>
+      </Button>
+
+      {/* Participant profile header */}
+      <div className="rounded-xl bg-linear-to-r from-[#064E3B] to-[#00843D] p-6 text-white sm:p-8">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+
+          <div className="flex size-24 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10">
+            <UserRound className="size-12" />
+          </div>
+
+          <div className="flex-1">
+            <p className="text-xs tracking-wider text-emerald-200">
+              {participant.registrationId}
+            </p>
+
+            <h1 className="mt-2 text-3xl font-bold">
+              {fullName}
+            </h1>
+
+            <p className="mt-2 text-sm text-emerald-100">
+              {participant.schoolName} ·{" "}
+              {getStateName(participant.stateId)}
+            </p>
+
+            <div className="mt-3 inline-block rounded-full bg-white px-1">
+              <ParticipantStatus
+                status={participant.verificationStatus}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="flex flex-wrap gap-3">
+        <Button >
+          <Link href={`/participants/${id}/edit`} className="flex items-center">
+            <Pencil className="mr-2 size-4" />
+            Edit Participant
+          </Link>
+        </Button>
+
+        <Button variant="outline">
+          <Link href={`/biometrics?participant=${id}`} className="flex items-center">
+            <Fingerprint className="mr-2 size-4" />
+            Manage Biometrics
+          </Link>
+        </Button>
+
+        {participant.verificationStatus === "VERIFIED" ? (
+          <Button variant="outline" >
+            <Link href={`/id-cards?participant=${id}`} className="flex items-center">
+              <IdCard className="mr-2 size-4" />
+              Generate ID Card
+            </Link>
+          </Button>
+        ) : (
+          <Button variant="outline" disabled>
+            <IdCard className="mr-2 size-4" />
+            Generate ID Card
+          </Button>
+        )}
+      </div>
+
+      {/* Details tabs */}
+      <Tabs defaultValue="personal">
+        <div className="overflow-x-auto">
+          <TabsList className="h-auto min-w-max">
+            <TabsTrigger value="personal">
+              Personal
+            </TabsTrigger>
+
+            <TabsTrigger value="school">
+              School
+            </TabsTrigger>
+
+            <TabsTrigger value="sports">
+              Sports
+            </TabsTrigger>
+
+            <TabsTrigger value="documents">
+              Documents
+            </TabsTrigger>
+
+            <TabsTrigger value="biometrics">
+              Biometrics
+            </TabsTrigger>
+
+            <TabsTrigger value="verification">
+              Verification
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <Card className="mt-4 shadow-none">
+          <CardContent className="p-6">
+
+            <TabsContent value="personal">
+              <InformationGrid
+                items={[
+                  { label: "Surname", value: participant.surname },
+                  { label: "First Name", value: participant.firstName },
+                  { label: "Other Names", value: participant.otherNames },
+                  { label: "Nickname", value: participant.nickname },
+                  { label: "Date of Birth", value: participant.dateOfBirth },
+                  { label: "Gender", value: participant.gender },
+                  { label: "Nationality", value: participant.nationality },
+                  { label: "Place of Birth", value: participant.placeOfBirth },
+                  { label: "Email", value: participant.email },
+                  { label: "Phone", value: participant.phone },
+                  {
+                    label: "NIN",
+                    value: participant.nin
+                      ? `*******${participant.nin.slice(-4)}`
+                      : "",
+                  },
+                ]}
+              />
+            </TabsContent>
+
+            <TabsContent value="school">
+              <InformationGrid
+                items={[
+                  {
+                    label: "State / FCT",
+                    value: getStateName(participant.stateId) ?? "",
+                  },
+                  { label: "School", value: participant.schoolName },
+                  { label: "Address", value: participant.schoolAddress },
+                  { label: "Admission Number", value: participant.admissionNumber },
+                  { label: "Year Admitted", value: participant.yearAdmitted },
+                ]}
+              />
+            </TabsContent>
+
+            <TabsContent value="sports">
+              <InformationGrid
+                items={[
+                  { label: "Height", value: `${participant.height} cm` },
+                  { label: "Weight", value: `${participant.weight} kg` },
+                  { label: "Shoe Size", value: participant.shoeSize },
+                  { label: "Shirt Size", value: participant.shirtSize },
+                  { label: "Position", value: participant.position },
+                  { label: "Jersey Number", value: participant.jerseyNumber },
+                  { label: "Hobbies", value: participant.hobbies },
+                ]}
+              />
+            </TabsContent>
+
+            <TabsContent value="documents">
+              <div className="space-y-4">
+                {[
+                  {
+                    label: "Passport Photograph",
+                    value: participant.passportPhoto,
+                  },
+                  {
+                    label: "Signed Registration Form",
+                    value: participant.signedForm,
+                  },
+                ].map((document) => (
+                  <div
+                    key={document.label}
+                    className="flex items-center gap-4 rounded-lg border p-4"
+                  >
+                    <FileCheck className="size-8 text-primary" />
+
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-medium">
+                        {document.label}
+                      </h3>
+
+                      <p className="mt-1 break-all text-xs text-muted-foreground">
+                        {document.value || "Not uploaded"}
+                      </p>
+                    </div>
+
+                    {document.value ? (
+                      <CheckCircle2 className="size-5 text-emerald-500" />
+                    ) : (
+                      <Clock className="size-5 text-amber-500" />
+                    )}
+                  </div>
+                ))}
+
+                <Button variant="outline">
+                  <Link href={`/participants/${id}/edit`} className="flex items-center">
+                    Update Documents
+                  </Link>
+                </Button>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="biometrics">
+              <div className="space-y-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {[
+                    {
+                      label: "Left Thumbprint",
+                      enrolled: participant.biometrics.leftThumb,
+                    },
+                    {
+                      label: "Right Thumbprint",
+                      enrolled: participant.biometrics.rightThumb,
+                    },
+                  ].map((finger) => (
+                    <div
+                      key={finger.label}
+                      className="rounded-xl border p-8 text-center"
+                    >
+                      <Fingerprint
+                        className={`mx-auto mb-4 size-16 ${
+                          finger.enrolled
+                            ? "text-emerald-500"
+                            : "text-muted-foreground"
+                        }`}
+                      />
+
+                      <h3 className="font-semibold">
+                        {finger.label}
+                      </h3>
+
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {finger.enrolled
+                          ? "Enrolled (Demo)"
+                          : "Not Enrolled"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <InformationGrid
+                  items={[
+                    {
+                      label: "Biometric Status",
+                      value: getBiometricStatus(
+                        participant.biometrics
+                      ).replaceAll("_", " "),
+                    },
+                    {
+                      label: "Exemption Reason",
+                      value: participant.biometrics.exemptionReason,
+                    },
+                    {
+                      label: "Exemption Approved",
+                      value: participant.biometrics.exemptionApproved
+                        ? "Yes"
+                        : "No",
+                    },
+                  ]}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="verification">
+              <div className="space-y-6">
+                <ParticipantStatus
+                  status={participant.verificationStatus}
+                />
+
+                <InformationGrid
+                  items={[
+                    {
+                      label: "Verified By",
+                      value: participant.verifiedBy ?? "",
+                    },
+                    {
+                      label: "Verification Date",
+                      value: participant.verifiedAt ?? "",
+                    },
+                    {
+                      label: "Remarks",
+                      value: participant.verificationRemarks,
+                    },
+                    {
+                      label: "Registered By",
+                      value: participant.createdBy,
+                    },
+                    {
+                      label: "Registration Date",
+                      value: participant.createdAt,
+                    },
+                  ]}
+                />
+
+                <Button variant="outline">
+                  <Link href={`/verification?participant=${id}`} className="flex items-center">
+                    Open Verification
+                  </Link>
+                </Button>
+              </div>
+            </TabsContent>
+          </CardContent>
+        </Card>
+      </Tabs>
+    </div>
+  );
+}

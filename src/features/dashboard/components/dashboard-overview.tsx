@@ -17,7 +17,9 @@ import { Button } from "@/components/ui/button";
 import { useAdmin } from "@/providers/admin-provider";
 import { getStateName } from "@/constants/states";
 
-import { getDashboardData } from "../data/mock-dashboard";
+import { buildDashboardData } from "../data/live-dashboard";
+import { useNPCMSStore } from "@/stores/npcms-store";
+import { useParticipants } from "@/features/participants/hooks/use-participants";
 
 import { DashboardFilters } from "./dashboard-filters";
 import { WelcomeBanner } from "./welcome-banner";
@@ -29,6 +31,7 @@ import { RegistrationTable } from "./registration-table";
 import { RecentParticipants } from "./recent-participants";
 import { RecentActivities } from "./recent-activities";
 import { QuickActions } from "./quick-actions";
+import { useSchools } from "@/features/schools/hooks/use-schools";
 
 export function DashboardOverview() {
   const {
@@ -39,6 +42,13 @@ export function DashboardOverview() {
 
   const [selectedState, setSelectedState] =
     useState("all");
+  const participants = useParticipants();
+
+  const schools = useSchools();
+
+  const activities = useNPCMSStore(
+    (state) => state.activities
+  );
 
   // State administrators must always use their
   // assigned state, regardless of filter state.
@@ -70,7 +80,12 @@ export function DashboardOverview() {
     );
   }
 
-  const data = getDashboardData(effectiveState);
+  const data = buildDashboardData(
+  participants,
+  activities,
+  effectiveState,
+  schools
+);
 
   const { stats } = data;
 

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
@@ -41,6 +40,7 @@ import { Button } from "@/components/ui/button";
 import type {
   RegistrationSummary,
 } from "../types/dashboard.types";
+import Link from "next/link";
 
 interface RegistrationTableProps {
   data: RegistrationSummary[];
@@ -244,20 +244,17 @@ export function RegistrationTable({
                       </div>
                     </TableCell>
 
-                    {mode === "state" && (
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`View ${item.name} statistics`}
-                          onClick={() =>
-                            onSelectState?.(item.id)
-                          }
-                        >
-                          <ArrowUpRight className="size-4" />
-                        </Button>
-                      </TableCell>
-                    )}
+                    {mode === "school" && (
+  <Button
+    variant="ghost"
+    size="icon"
+    aria-label="View school"
+  >
+    <Link href={`/schools/${item.id}`} className="flex items-center">
+      <ArrowUpRight className="size-4" />
+    </Link>
+  </Button>
+)}
                   </TableRow>
                 );
               })}

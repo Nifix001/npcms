@@ -41,28 +41,28 @@ export const navigation: NavigationGroup[] = [
       },
       {
         title: "Participants",
-        href: "/dashboard/participants",
+        href: "/participants",
         icon: Users,
       },
       {
         title: "Schools",
-        href: "/dashboard/schools",
+        href: "/schools",
         icon: School,
       },
       {
         title: "States & FCT",
-        href: "/dashboard/states",
+        href: "/states",
         icon: MapPinned,
         roles: ["SUPER_ADMIN", "NATIONAL_ADMIN"],
       },
       {
         title: "Verification",
-        href: "/dashboard/verification",
+        href: "/verification",
         icon: ShieldCheck,
       },
       {
         title: "Biometrics",
-        href: "/dashboard/biometrics",
+        href: "/biometrics",
         icon: Fingerprint,
       },
     ],
@@ -72,27 +72,27 @@ export const navigation: NavigationGroup[] = [
     items: [
       {
         title: "Bulk Upload",
-        href: "/dashboard/imports",
+        href: "/imports",
         icon: FileSpreadsheet,
       },
       {
         title: "Photo Uploads",
-        href: "/dashboard/photo-uploads",
+        href: "/photo-uploads",
         icon: Images,
       },
       {
         title: "Documents",
-        href: "/dashboard/documents",
+        href: "/documents",
         icon: Files,
       },
       {
         title: "ID Cards",
-        href: "/dashboard/id-cards",
+        href: "/id-cards",
         icon: IdCard,
       },
       {
         title: "Exports",
-        href: "/dashboard/exports",
+        href: "/exports",
         icon: Download,
       },
     ],
@@ -102,18 +102,18 @@ export const navigation: NavigationGroup[] = [
     items: [
       {
         title: "Administrators",
-        href: "/dashboard/administrators",
+        href: "/administrators",
         icon: UserCog,
         roles: ["SUPER_ADMIN", "NATIONAL_ADMIN"],
       },
       {
         title: "Audit Logs",
-        href: "/dashboard/audit-logs",
+        href: "/audit-logs",
         icon: History,
       },
       {
         title: "Settings",
-        href: "/dashboard/settings",
+        href: "/settings",
         icon: Settings,
       },
     ],

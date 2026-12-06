@@ -6,6 +6,9 @@ import {
   type ReactNode,
 } from "react";
 
+import { useEffect } from "react";
+import { useNPCMSStore } from "@/stores/npcms-store";
+
 import type { AdminProfile } from "@/types/auth.types";
 
 interface AdminContextValue {
@@ -27,6 +30,11 @@ export function AdminProvider({
   children,
   admin,
 }: AdminProviderProps) {
+  
+  useEffect(() => {
+  void useNPCMSStore.persist.rehydrate();
+}, []);
+
   return (
     <AdminContext.Provider
       value={{

@@ -5,23 +5,23 @@ import { AdminProvider } from "@/providers/admin-provider";
 
 import type { AdminProfile } from "@/types/auth.types";
 
-// const mockAdmin: AdminProfile = {
-//   id: "demo-admin-002",
-//   fullName: "Ondo State Admin",
-//   email: "ondo@example.com",
-//   role: "STATE_ADMIN",
-//   stateId: "ON",
-//   stateName: "Ondo State",
-// };
-
 const mockAdmin: AdminProfile = {
-  id: "demo-admin-001",
-  fullName: "National Admin",
-  email: "admin@example.com",
-  role: "NATIONAL_ADMIN",
-  stateId: null,
-  stateName: null,
+  id: "demo-admin-002",
+  fullName: "Ondo State Admin",
+  email: "ondo@example.com",
+  role: "STATE_ADMIN",
+  stateId: "ON",
+  stateName: "Ondo State",
 };
+
+// const mockAdmin: AdminProfile = {
+//   id: "demo-admin-001",
+//   fullName: "National Admin",
+//   email: "admin@example.com",
+//   role: "NATIONAL_ADMIN",
+//   stateId: null,
+//   stateName: null,
+// };
 
 export default function DashboardLayout({
   children,

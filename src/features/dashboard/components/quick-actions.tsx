@@ -1,5 +1,6 @@
-
 "use client";
+
+import Link from "next/link";
 
 import {
   UserPlus,
@@ -11,7 +12,6 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-import { toast } from "sonner";
 import { useAdmin } from "@/providers/admin-provider";
 
 export function QuickActions() {
@@ -22,37 +22,41 @@ export function QuickActions() {
       title: "Register Participant",
       description: "Create a new participant record",
       icon: UserPlus,
+      href: "/participants/new",
     },
     {
       title: "Bulk Registration",
       description: "Import Excel or CSV records",
       icon: FileSpreadsheet,
+      href: "/bulk-upload",
     },
     {
       title: "Upload Photographs",
       description: "Individual or bulk ZIP upload",
       icon: Images,
+      href: "/photo-uploads",
     },
     {
       title: isStateAdmin
         ? "Review Participants"
         : "Monitor Verification",
-
       description: isStateAdmin
         ? "Review pending participant applications"
         : "Monitor state verification activities",
-
       icon: ShieldCheck,
+      href: "/verification",
     },
     {
       title: "Biometric Management",
       description: "Manage fingerprint enrolment",
       icon: Fingerprint,
+      href: "/biometrics",
     },
     {
       title: "Export Records",
       description: "Download participant reports",
       icon: Download,
+      href: "/exports",
     },
   ];
 
@@ -73,14 +77,10 @@ export function QuickActions() {
           const Icon = action.icon;
 
           return (
-            <button
+            <Link
               key={action.title}
-              onClick={() =>
-                toast.info(
-                  `${action.title} will be connected in a later phase.`
-                )
-              }
-              className="group flex items-center gap-3 rounded-xl border bg-card p-4 text-left transition-all hover:border-primary/50 hover:bg-accent/20"
+              href={action.href}
+              className="group flex items-center gap-3 rounded-xl border bg-card p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-accent/20 hover:shadow-sm"
             >
               <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
                 <Icon className="size-5" />
@@ -97,7 +97,7 @@ export function QuickActions() {
               </div>
 
               <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
-            </button>
+            </Link>
           );
         })}
       </div>
