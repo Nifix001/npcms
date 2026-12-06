@@ -1,4 +1,3 @@
-
 export type AdminRole =
   | "SUPER_ADMIN"
   | "NATIONAL_ADMIN"
