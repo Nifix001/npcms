@@ -1,6 +1,18 @@
+import { notFound } from "next/navigation";
 
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { AdminProvider } from "@/providers/admin-provider";
+
 import type { AdminProfile } from "@/types/auth.types";
+
+// const mockAdmin: AdminProfile = {
+//   id: "demo-admin-002",
+//   fullName: "Ondo State Admin",
+//   email: "ondo@example.com",
+//   role: "STATE_ADMIN",
+//   stateId: "ON",
+//   stateName: "Ondo State",
+// };
 
 const mockAdmin: AdminProfile = {
   id: "demo-admin-001",
@@ -16,13 +28,17 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Temporary development layout.
-  // Replace with server-side authentication and authorization
-  // before deploying or connecting real participant data.
+  // Prevent the unauthenticated mock dashboard
+  // from being exposed in production.
+  if (process.env.NODE_ENV === "production") {
+    notFound();
+  }
 
   return (
-    <DashboardShell admin={mockAdmin}>
-      {children}
-    </DashboardShell>
+    <AdminProvider admin={mockAdmin}>
+      <DashboardShell admin={mockAdmin}>
+        {children}
+      </DashboardShell>
+    </AdminProvider>
   );
 }
