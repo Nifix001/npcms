@@ -2,17 +2,16 @@ import type {
   ParticipantFormValues,
 } from "../schemas/participant.schema";
 
-export type VerificationStatus =
-  | "PENDING"
-  | "VERIFIED"
-  | "REJECTED"
-  | "CORRECTION_REQUIRED";
+import type {
+  BiometricStatus,
+} from "@/features/biometrics/types/biometric.types";
 
-export type BiometricStatus =
-  | "NOT_ENROLLED"
-  | "PARTIAL"
-  | "ENROLLED"
-  | "EXEMPTED";
+import type {
+  VerificationStatus,
+} from "@/features/verification/types/verification.types";
+
+export type { BiometricStatus, VerificationStatus };
+
 
 export interface ParticipantBiometrics {
   leftThumb: boolean;
@@ -26,11 +25,12 @@ export interface Participant extends ParticipantFormValues {
   id: string;
   registrationId: string;
   edition: number;
-
+  
   verificationStatus: VerificationStatus;
   verificationRemarks: string;
-
+  
   biometrics: ParticipantBiometrics;
+  biometricStatus: BiometricStatus;
 
   createdAt: string;
   updatedAt: string;
@@ -40,6 +40,9 @@ export interface Participant extends ParticipantFormValues {
   verifiedBy: string | null;
 
   deletedAt: string | null;
+  
+
+  
 }
 
 export interface ActivityLog {
@@ -85,9 +88,7 @@ export function getBiometricStatus(
     return "EXEMPTED";
   }
 
-  if (biometrics.leftThumb || biometrics.rightThumb) {
-    return "PARTIAL";
-  }
 
   return "NOT_ENROLLED";
 }
+

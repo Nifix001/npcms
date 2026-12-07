@@ -5,7 +5,6 @@ import {
 
 import {
   getParticipantName,
-  getBiometricStatus,
   type Participant,
   type ActivityLog,
 } from "@/features/participants/types/participant.types";
@@ -41,12 +40,7 @@ export function buildDashboardData(
       )
   );
 
-  const schoolKeys = new Set(
-    records.map(
-      (participant) =>
-        `${participant.stateId}:${participant.schoolName.toLowerCase()}`
-    )
-  );
+
 
   const verified = records.filter(
     (p) => p.verificationStatus === "VERIFIED"
@@ -62,10 +56,10 @@ export function buildDashboardData(
       p.verificationStatus === "CORRECTION_REQUIRED"
   );
 
-  
-const groups =
-  stateCode === "all"
-    ? NIGERIAN_STATES.map((state) => ({
+
+  const groups =
+    stateCode === "all"
+      ? NIGERIAN_STATES.map((state) => ({
         id: state.code,
         name: state.name,
 
@@ -78,7 +72,7 @@ const groups =
             participant.stateId === state.code
         ),
       }))
-    : activeSchools.map((school) => ({
+      : activeSchools.map((school) => ({
         id: school.id,
         name: school.name,
         schools: 1,
@@ -158,23 +152,30 @@ const groups =
 
     trends,
 
+
     biometrics: {
       enrolled: records.filter(
-        (p) => getBiometricStatus(p.biometrics) === "ENROLLED"
+        (p) => p.biometricStatus === "ENROLLED"
       ).length,
 
       partial: records.filter(
-        (p) => getBiometricStatus(p.biometrics) === "PARTIAL"
+        (p) => p.biometricStatus === "PARTIALLY_ENROLLED"
       ).length,
 
       exempted: records.filter(
-        (p) => getBiometricStatus(p.biometrics) === "EXEMPTED"
+        (p) => p.biometricStatus === "EXEMPTED"
       ).length,
 
       notEnrolled: records.filter(
-        (p) => getBiometricStatus(p.biometrics) === "NOT_ENROLLED"
+        (p) =>
+          ![
+            "ENROLLED",
+            "PARTIALLY_ENROLLED",
+            "EXEMPTED",
+          ].includes(p.biometricStatus)
       ).length,
     },
+
 
     registrationSummary: groups.map((group) => ({
       id: String(group.id),

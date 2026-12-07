@@ -28,9 +28,36 @@ import {
   type SchoolFormValues,
 } from "@/features/schools/schemas/school.schema";
 
+import type {
+  BiometricEnrollment,
+  BiometricExemption,
+  FingerprintCapture,
+  ExemptionReason,
+} from "@/features/biometrics/types/biometric.types";
+
+import {
+  getBiometricStatus,
+} from "@/features/biometrics/types/biometric.types";
+
+import type {
+  VerificationRecord,
+  VerificationChecklist,
+  VerificationDecision,
+} from "@/features/verification/types/verification.types";
+
+import {
+  VERIFICATION_CHECKLIST_ITEMS,
+} from "@/features/verification/types/verification.types";
+
 interface NPCMSStore {
   participants: Participant[];
   activities: ActivityLog[];
+
+  biometricEnrollments: BiometricEnrollment[];
+
+  biometricExemptions: BiometricExemption[];
+
+  verificationRecords: VerificationRecord[];
 
   addParticipant: (
     values: ParticipantFormValues,
@@ -65,6 +92,36 @@ interface NPCMSStore {
     admin: AdminProfile
   ) => void;
 
+  saveFingerprint: (
+    participantId: string,
+    capture: FingerprintCapture,
+    admin: AdminProfile
+  ) => void;
+
+  requestBiometricExemption: (
+    participantId: string,
+    reason: ExemptionReason,
+    description: string,
+    evidenceReference: string,
+    admin: AdminProfile
+  ) => void;
+
+  reviewBiometricExemption: (
+    exemptionId: string,
+    decision: "APPROVED" | "REJECTED",
+    remarks: string,
+    admin: AdminProfile
+  ) => void;
+
+  reviewParticipant: (
+    participantId: string,
+    decision: VerificationDecision,
+    checklist: VerificationChecklist,
+    remarks: string,
+    admin: AdminProfile
+  ) => void;
+
+
   resetDemoData: () => void;
 }
 
@@ -81,13 +138,24 @@ export function canAccessState(
     )
   );
 }
-
+export function canVerifyParticipant(
+  admin: AdminProfile,
+  stateId: string
+): boolean {
+  return (
+    admin.role === "STATE_ADMIN" &&
+    admin.stateId === stateId
+  );
+}
 export const useNPCMSStore = create<NPCMSStore>()(
   persist(
     (set, get) => ({
       participants: mockParticipants,
       schools: mockSchools,
       activities: [],
+      biometricEnrollments: [],
+      biometricExemptions: [],
+      verificationRecords: [],
 
 
       addParticipant: (values, admin) => {
@@ -154,6 +222,7 @@ export const useNPCMSStore = create<NPCMSStore>()(
 
           edition: 2027,
 
+          biometricStatus: "NOT_ENROLLED",
           verificationStatus: "PENDING",
           verificationRemarks: "",
 
@@ -259,7 +328,11 @@ export const useNPCMSStore = create<NPCMSStore>()(
                 updatedAt: now,
 
                 // Updated records require another review.
-                verificationStatus: "PENDING",
+                // Preserve existing biometric enrolment.
+                biometricStatus: p.biometricStatus,
+
+                // Updated records require another review.
+                verificationStatus: "PENDING" as const,
                 verificationRemarks: "",
                 verifiedAt: null,
                 verifiedBy: null,
@@ -482,110 +555,534 @@ export const useNPCMSStore = create<NPCMSStore>()(
       },
 
 
+      saveFingerprint: (participantId, capture, admin) => {
+        const participant = get().participants.find(
+          (p) => p.id === participantId && !p.deletedAt
+        );
+
+        if (
+          !participant ||
+          !canAccessState(admin, participant.stateId)
+        ) {
+          throw new Error("Participant unavailable.");
+        }
+
+        if (
+          !capture.simulated ||
+          capture.capturedBy !== admin.id ||
+          !["LEFT", "RIGHT"].includes(capture.position)
+        ) {
+          throw new Error("Invalid demonstration capture.");
+        }
+
+        const existing = get().biometricEnrollments.find(
+          (item) => item.participantId === participantId
+        );
+
+        const now = new Date().toISOString();
+
+        const enrollment: BiometricEnrollment = {
+          participantId,
+          stateId: participant.stateId,
+
+          leftThumb:
+            capture.position === "LEFT"
+              ? capture
+              : existing?.leftThumb ?? null,
+
+          rightThumb:
+            capture.position === "RIGHT"
+              ? capture
+              : existing?.rightThumb ?? null,
+
+          updatedAt: now,
+        };
+
+        const exemption = get().biometricExemptions.find(
+          (item) =>
+            item.participantId === participantId &&
+            item.status !== "REJECTED"
+        );
+
+        if (exemption) {
+          throw new Error(
+            "Resolve the active biometric exemption before capturing fingerprints."
+          );
+        }
+
+        const biometricStatus = getBiometricStatus(enrollment);
+
+        set((state) => ({
+          biometricEnrollments: [
+            ...state.biometricEnrollments.filter(
+              (item) => item.participantId !== participantId
+            ),
+            enrollment,
+          ],
+
+          participants: state.participants.map((p) =>
+            p.id === participantId
+              ? {
+                ...p,
+                biometricStatus,
+                verificationStatus: "PENDING" as const,
+                verificationRemarks: "",
+                verifiedAt: null,
+                verifiedBy: null,
+                updatedAt: now,
+              }
+              : p
+          ),
+        }));
+      },
+
+      requestBiometricExemption: (
+        participantId,
+        reason,
+        description,
+        evidenceReference,
+        admin
+      ) => {
+        const participant = get().participants.find(
+          (p) => p.id === participantId && !p.deletedAt
+        );
+
+        if (
+          !participant ||
+          !canAccessState(admin, participant.stateId)
+        ) {
+          throw new Error("Participant unavailable.");
+        }
+
+        if (
+          ![
+            "PHYSICAL_LIMITATION",
+            "PERSISTENT_CAPTURE_FAILURE",
+            "OTHER",
+          ].includes(reason)
+        ) {
+          throw new Error("Invalid exemption reason.");
+        }
+
+        if (description.trim().length < 10) {
+          throw new Error(
+            "Provide a detailed exemption explanation."
+          );
+        }
+
+        if (!evidenceReference.trim()) {
+          throw new Error("Supporting evidence is required.");
+        }
+
+        const enrollment = get().biometricEnrollments.find(
+          (item) => item.participantId === participantId
+        );
+
+        if (enrollment?.leftThumb && enrollment?.rightThumb) {
+          throw new Error(
+            "This participant has completed biometric enrolment."
+          );
+        }
+
+        const activeRequest = get().biometricExemptions.some(
+          (item) =>
+            item.participantId === participantId &&
+            item.status !== "REJECTED"
+        );
+
+        if (activeRequest) {
+          throw new Error(
+            "An active exemption already exists."
+          );
+        }
+
+        const now = new Date().toISOString();
+
+        const exemption: BiometricExemption = {
+          id: crypto.randomUUID(),
+          participantId,
+          stateId: participant.stateId,
+
+          reason,
+          description: description.trim(),
+          evidenceReference: evidenceReference.trim(),
+
+          status: "PENDING",
+
+          requestedBy: admin.id,
+          requestedAt: now,
+
+          reviewedBy: null,
+          reviewedAt: null,
+          reviewRemarks: "",
+        };
+
+        set((state) => ({
+          biometricExemptions: [
+            exemption,
+            ...state.biometricExemptions,
+          ],
+
+          participants: state.participants.map((p) =>
+            p.id === participantId
+              ? {
+                ...p,
+                biometricStatus: "EXEMPTION_PENDING" as const,
+                verificationStatus: "PENDING" as const,
+                verificationRemarks: "",
+                verifiedAt: null,
+                verifiedBy: null,
+                updatedAt: now,
+              }
+              : p
+          ),
+        }));
+      },
+
+
+      reviewBiometricExemption: (
+        exemptionId,
+        decision,
+        remarks,
+        admin
+      ) => {
+        const exemption = get().biometricExemptions.find(
+          (item) => item.id === exemptionId
+        );
+
+        if (!exemption || exemption.status !== "PENDING") {
+          throw new Error("Exemption request unavailable.");
+        }
+
+        if (!["APPROVED", "REJECTED"].includes(decision)) {
+          throw new Error("Invalid exemption decision.");
+        }
+
+        const participant = get().participants.find(
+          (p) =>
+            p.id === exemption.participantId &&
+            !p.deletedAt
+        );
+
+        if (
+          !participant ||
+          participant.stateId !== exemption.stateId ||
+          !canVerifyParticipant(admin, participant.stateId)
+        ) {
+          throw new Error(
+            "Only the assigned state administrator can review this exemption."
+          );
+        }
+
+        if (!remarks.trim()) {
+          throw new Error("Review remarks are required.");
+        }
+
+        const now = new Date().toISOString();
+
+        const reviewedExemption: BiometricExemption = {
+          ...exemption,
+          status: decision,
+          reviewedBy: admin.id,
+          reviewedAt: now,
+          reviewRemarks: remarks.trim(),
+        };
+
+        const enrollment = get().biometricEnrollments.find(
+          (item) =>
+            item.participantId === exemption.participantId
+        );
+
+        const biometricStatus = getBiometricStatus(
+          enrollment,
+          reviewedExemption
+        );
+
+        set((state) => ({
+          biometricExemptions:
+            state.biometricExemptions.map((item) =>
+              item.id === exemptionId
+                ? reviewedExemption
+                : item
+            ),
+
+          participants: state.participants.map((p) =>
+            p.id === exemption.participantId
+              ? {
+                ...p,
+                biometricStatus,
+                verificationStatus: "PENDING" as const,
+                verificationRemarks: "",
+                verifiedAt: null,
+                verifiedBy: null,
+                updatedAt: now,
+              }
+              : p
+          ),
+        }));
+      },
+
+
+      reviewParticipant: (
+        participantId,
+        decision,
+        checklist,
+        remarks,
+        admin
+      ) => {
+        const participant = get().participants.find(
+          (p) => p.id === participantId && !p.deletedAt
+        );
+
+        if (!participant) {
+          throw new Error("Participant unavailable.");
+        }
+
+        if (!canVerifyParticipant(admin, participant.stateId)) {
+          throw new Error(
+            "Only the assigned state administrator can verify this participant."
+          );
+        }
+
+        if (
+          ![
+            "VERIFIED",
+            "REJECTED",
+            "CORRECTION_REQUIRED",
+          ].includes(decision)
+        ) {
+          throw new Error("Invalid verification decision.");
+        }
+
+        if (participant.verificationStatus === "VERIFIED") {
+          throw new Error(
+            "Verified records must be reopened through an authorized correction workflow."
+          );
+        }
+
+        if (
+          decision !== "VERIFIED" &&
+          !remarks.trim()
+        ) {
+          throw new Error(
+            "Provide a reason for rejection or correction."
+          );
+        }
+
+        const enrollment = get().biometricEnrollments.find(
+          (item) => item.participantId === participantId
+        );
+
+        const exemption = get().biometricExemptions.find(
+          (item) => item.participantId === participantId
+        );
+
+        const biometricStatus = getBiometricStatus(
+          enrollment,
+          exemption
+        );
+
+        if (decision === "VERIFIED") {
+          const checklistComplete =
+            VERIFICATION_CHECKLIST_ITEMS.every(
+              ({ key }) => checklist[key] === true
+            );
+
+          if (!checklistComplete) {
+            throw new Error(
+              "Complete every verification checklist item."
+            );
+          }
+
+          if (
+            biometricStatus !== "ENROLLED" &&
+            biometricStatus !== "EXEMPTED"
+          ) {
+            throw new Error(
+              "Complete biometric enrolment or obtain an approved exemption."
+            );
+          }
+
+          const school = get().schools.find(
+            (item) =>
+              item.id === participant.schoolId &&
+              item.stateId === participant.stateId &&
+              !item.deletedAt
+          );
+
+          if (!school) {
+            throw new Error(
+              "The participant must belong to an active registered school."
+            );
+          }
+        }
+
+        const now = new Date().toISOString();
+
+        const record: VerificationRecord = {
+          id: crypto.randomUUID(),
+
+          participantId,
+          stateId: participant.stateId,
+
+          previousStatus: participant.verificationStatus,
+          decision,
+
+          checklist: { ...checklist },
+          remarks: remarks.trim(),
+
+          reviewedBy: admin.id,
+          reviewerName: admin.fullName,
+          reviewedAt: now,
+        };
+
+        set((state) => ({
+          verificationRecords: [
+            record,
+            ...state.verificationRecords,
+          ],
+
+          participants: state.participants.map((p) =>
+            p.id === participantId
+              ? {
+                ...p,
+                biometricStatus,
+                verificationStatus: decision,
+                verificationRemarks: remarks.trim(),
+
+                verifiedAt:
+                  decision === "VERIFIED" ? now : null,
+
+                verifiedBy:
+                  decision === "VERIFIED" ? admin.id : null,
+
+                updatedAt: now,
+              }
+              : p
+          ),
+        }));
+      },
+
       resetDemoData: () =>
         set({
-          participants: mockParticipants,
+          participants: mockParticipants.map((p) => ({
+            ...p,
+            biometricStatus: "NOT_ENROLLED" as const,
+            verificationStatus: "PENDING" as const,
+            verificationRemarks: "",
+            verifiedAt: null,
+            verifiedBy: null,
+          })),
+
+          schools: mockSchools,
           activities: [],
+
+          biometricEnrollments: [],
+          biometricExemptions: [],
+          verificationRecords: [],
         }),
     }),
 
-    
-{
-  name: "npcms-demo-store-v1",
-  version: 2,
-  skipHydration: true,
 
-  migrate: (persistedState, version) => {
-    const oldState = persistedState as {
-      participants?: Participant[];
-      schools?: School[];
-      activities?: ActivityLog[];
-    };
 
-    if (version < 2) {
-      const schools = [
-        ...(oldState.schools ?? mockSchools),
-      ];
+    {
+      name: "npcms-demo-store-v1",
+      version: 2,
+      skipHydration: true,
 
-      const participants = (
-        oldState.participants ?? mockParticipants
-      ).map((participant) => {
-        let school = schools.find(
-          (item) =>
-            !item.deletedAt &&
-            item.stateId === participant.stateId &&
-            (
-              item.id === participant.schoolId ||
-              item.name.trim().toLowerCase() ===
-                participant.schoolName.trim().toLowerCase()
-            )
-        );
+      migrate: (persistedState, version) => {
+        const oldState = persistedState as {
+          participants?: Participant[];
+          schools?: School[];
+          activities?: ActivityLog[];
+        };
 
-        // Preserve schools created through the previous
-        // free-text participant registration form.
-        if (!school) {
-          const prefix = `SCH-${participant.stateId}-`;
+        if (version < 2) {
+          const schools = [
+            ...(oldState.schools ?? mockSchools),
+          ];
 
-          const lastNumber = schools
-            .filter((item) =>
-              item.schoolCode.startsWith(prefix)
-            )
-            .reduce(
-              (max, item) =>
-                Math.max(
-                  max,
-                  Number(item.schoolCode.split("-").pop()) || 0
-                ),
-              0
+          const participants = (
+            oldState.participants ?? mockParticipants
+          ).map((participant) => {
+            let school = schools.find(
+              (item) =>
+                !item.deletedAt &&
+                item.stateId === participant.stateId &&
+                (
+                  item.id === participant.schoolId ||
+                  item.name.trim().toLowerCase() ===
+                  participant.schoolName.trim().toLowerCase()
+                )
             );
 
-          school = {
-            id: `legacy-school-${participant.id}`,
+            // Preserve schools created through the previous
+            // free-text participant registration form.
+            if (!school) {
+              const prefix = `SCH-${participant.stateId}-`;
 
-            schoolCode:
-              `${prefix}${String(lastNumber + 1).padStart(4, "0")}`,
+              const lastNumber = schools
+                .filter((item) =>
+                  item.schoolCode.startsWith(prefix)
+                )
+                .reduce(
+                  (max, item) =>
+                    Math.max(
+                      max,
+                      Number(item.schoolCode.split("-").pop()) || 0
+                    ),
+                  0
+                );
 
-            name: participant.schoolName,
-            stateId: participant.stateId,
+              school = {
+                id: `legacy-school-${participant.id}`,
 
-            address: participant.schoolAddress,
-            lga: "Not specified",
-            schoolType: "PUBLIC",
+                schoolCode:
+                  `${prefix}${String(lastNumber + 1).padStart(4, "0")}`,
 
-            principalName: "",
-            contactPerson: "",
-            phone: "",
-            email: "",
+                name: participant.schoolName,
+                stateId: participant.stateId,
 
-            createdAt: participant.createdAt,
-            updatedAt: participant.updatedAt,
-            createdBy: participant.createdBy,
+                address: participant.schoolAddress,
+                lga: "Not specified",
+                schoolType: "PUBLIC",
 
-            deletedAt: null,
+                principalName: "",
+                contactPerson: "",
+                phone: "",
+                email: "",
+
+                createdAt: participant.createdAt,
+                updatedAt: participant.updatedAt,
+                createdBy: participant.createdBy,
+
+                deletedAt: null,
+              };
+
+              schools.push(school);
+            }
+
+            return {
+              ...participant,
+              schoolId: school.id,
+              schoolName: school.name,
+              schoolAddress: school.address,
+            };
+          });
+
+          return {
+            ...oldState,
+            schools,
+            participants,
+            activities: oldState.activities ?? [],
           };
-
-          schools.push(school);
         }
 
-        return {
-          ...participant,
-          schoolId: school.id,
-          schoolName: school.name,
-          schoolAddress: school.address,
-        };
-      });
-
-      return {
-        ...oldState,
-        schools,
-        participants,
-        activities: oldState.activities ?? [],
-      };
+        return persistedState;
+      },
     }
 
-    return persistedState;
-  },
-}
+
 
   )
 );

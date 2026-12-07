@@ -40,8 +40,8 @@ const schools = [
 
 export const mockParticipants: Participant[] =
   NIGERIAN_STATES.flatMap((state, stateIndex) =>
-    Array.from({ length: 12 }, (_, index) => {
-      const verified = index % 3 === 0;
+    Array.from({ length: 12 }, (_, index): Participant => {
+      const hasDocuments = index % 3 === 0;
 
       return {
         ...participantDefaults,
@@ -66,9 +66,15 @@ export const mockParticipants: Participant[] =
         stateId: state.code,
 
         schoolName: schools[index % schools.length],
-        schoolId: `${state.code}-school-${(index % schools.length) + 1}`,
+
+        schoolId:
+          `${state.code}-school-${(index % schools.length) + 1}`,
+
         schoolAddress: `Demo school, ${state.name}`,
-        admissionNumber: `DEMO-${state.code}-${index + 1}`,
+
+        admissionNumber:
+          `DEMO-${state.code}-${index + 1}`,
+
         yearAdmitted: "2023",
 
         hobbies: "Football and reading",
@@ -79,20 +85,26 @@ export const mockParticipants: Participant[] =
         position: "MIDFIELDER",
         jerseyNumber: String(index + 1),
 
-        passportPhoto: verified ? "demo-passport.jpg" : "",
-        signedForm: verified ? "demo-signed-form.pdf" : "",
+        passportPhoto: hasDocuments
+          ? "demo-passport.jpg"
+          : "",
 
-        verificationStatus: verified
-          ? "VERIFIED"
-          : index === 11
-            ? "REJECTED"
-            : "PENDING",
+        signedForm: hasDocuments
+          ? "demo-signed-form.pdf"
+          : "",
 
+        // Phase 2B.3 biometric status
+        biometricStatus: "NOT_ENROLLED",
+
+        // Verification defaults
+        verificationStatus: "PENDING",
         verificationRemarks: "",
 
+        // Legacy biometric structure
+        // Retained for compatibility with older components
         biometrics: {
-          leftThumb: verified || index % 2 === 0,
-          rightThumb: verified,
+          leftThumb: false,
+          rightThumb: false,
           exemptionReason: "",
           exemptionEvidence: "",
           exemptionApproved: false,
@@ -102,13 +114,8 @@ export const mockParticipants: Participant[] =
         updatedAt: "2026-12-01T10:00:00Z",
         createdBy: "Demo Administrator",
 
-        verifiedAt: verified
-          ? "2026-12-02T10:00:00Z"
-          : null,
-
-        verifiedBy: verified
-          ? "Demo State Administrator"
-          : null,
+        verifiedAt: null,
+        verifiedBy: null,
 
         deletedAt: null,
       };
