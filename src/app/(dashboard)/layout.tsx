@@ -32,7 +32,7 @@ import {
   requireAdmin,
 } from "@/features/auth/services/auth.service";
 
-export const dynamic = "force-dynamic";
+// export const dynamic = "force-dynamic";
 
 interface DashboardLayoutProps {
   children: ReactNode;
