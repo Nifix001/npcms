@@ -129,8 +129,7 @@ export function Header({
         <div className="hidden h-8 w-px bg-border sm:block" />
 
         <DropdownMenu>
-          <DropdownMenuTrigger>
-            <button className="flex items-center gap-3 rounded-lg p-1 text-left">
+          <DropdownMenuTrigger render={<button className="flex items-center gap-3 rounded-lg p-1 text-left"/>}>
 
               <Avatar className="size-9">
                 <AvatarImage src={admin.avatarUrl} />
@@ -151,7 +150,6 @@ export function Header({
               </div>
 
               <ChevronDown className="hidden size-4 text-muted-foreground md:block" />
-            </button>
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-56">

@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -12,6 +11,7 @@ import {
   IdCard,
   CheckCircle2,
   Clock,
+  ShieldCheck,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import { getStateName } from "@/constants/states";
 
 import { useParticipant } from "../hooks/use-participants";
 import { ParticipantStatus } from "./participant-status";
+import { useAdmin } from "@/providers/admin-provider";
 
 import {
   getParticipantName,
@@ -90,6 +91,8 @@ export function ParticipantDetails({
 
   const fullName = getParticipantName(participant);
 
+  const { isNationalAdmin } = useAdmin();
+
   return (
     <div className="space-y-6">
 
@@ -141,9 +144,18 @@ export function ParticipantDetails({
         </Button>
 
         <Button variant="outline">
-          <Link href={`/biometrics?participant=${id}`} className="flex items-center">
+          <Link href={`/biometrics/${participant.id}`} className="flex items-center">
             <Fingerprint className="mr-2 size-4" />
             Manage Biometrics
+          </Link>
+        </Button>
+
+        <Button>
+          <Link href={`/verification/${participant.id}`} className="flex items-center">
+            <ShieldCheck className="mr-2 size-4" />
+            {isNationalAdmin
+              ? "View Verification"
+              : "Review Participant"}
           </Link>
         </Button>
 
@@ -309,11 +321,10 @@ export function ParticipantDetails({
                       className="rounded-xl border p-8 text-center"
                     >
                       <Fingerprint
-                        className={`mx-auto mb-4 size-16 ${
-                          finger.enrolled
+                        className={`mx-auto mb-4 size-16 ${finger.enrolled
                             ? "text-emerald-500"
                             : "text-muted-foreground"
-                        }`}
+                          }`}
                       />
 
                       <h3 className="font-semibold">

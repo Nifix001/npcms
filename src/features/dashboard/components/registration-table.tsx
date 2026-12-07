@@ -197,10 +197,10 @@ export function RegistrationTable({
               {visibleRows.map((item) => {
                 const percentage = item.participants
                   ? Math.round(
-                      (item.verified /
-                        item.participants) *
-                        100
-                    )
+                    (item.verified /
+                      item.participants) *
+                    100
+                  )
                   : 0;
 
                 return (
@@ -244,17 +244,28 @@ export function RegistrationTable({
                       </div>
                     </TableCell>
 
-                    {mode === "school" && (
-  <Button
-    variant="ghost"
-    size="icon"
-    aria-label="View school"
-  >
-    <Link href={`/schools/${item.id}`} className="flex items-center">
-      <ArrowUpRight className="size-4" />
-    </Link>
-  </Button>
-)}
+                    <TableCell className="text-right">
+                      {mode === "school" ? (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`View ${item.name}`}
+                          nativeButton={false}
+                          render={<Link href={`/schools/${item.id}`} />}
+                        >
+                          <ArrowUpRight className="size-4" />
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`View ${item.name}`}
+                          onClick={() => onSelectState?.(item.id)}
+                        >
+                          <ArrowUpRight className="size-4" />
+                        </Button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 );
               })}
@@ -262,7 +273,7 @@ export function RegistrationTable({
               {!visibleRows.length && (
                 <TableRow>
                   <TableCell
-                    colSpan={mode === "state" ? 7 : 5}
+                  colSpan={mode === "state" ? 7 : 6}
                     className="h-28 text-center text-muted-foreground"
                   >
                     No matching records found.

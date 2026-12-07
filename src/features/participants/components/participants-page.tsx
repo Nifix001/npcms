@@ -436,14 +436,14 @@ export function ParticipantsPage() {
 
                     <TableCell className="text-right">
                       <DropdownMenu>
-                        <DropdownMenuTrigger>
-                          <Button
+                        <DropdownMenuTrigger
+                          render={<Button
                             variant="ghost"
                             size="icon"
                             aria-label="Participant actions"
-                          >
-                            <MoreHorizontal className="size-4" />
-                          </Button>
+                          />}
+                        >
+                          <MoreHorizontal className="size-4" />
                         </DropdownMenuTrigger>
 
                         <DropdownMenuContent align="end">
