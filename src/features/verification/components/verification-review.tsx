@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -63,6 +62,14 @@ import {
   type VerificationDecision,
 } from "../types/verification.types";
 
+import {
+  ParticipantPhoto,
+} from "@/features/photos/components/participant-photo";
+
+import {
+  useParticipantPhoto,
+} from "@/features/photos/hooks/use-participant-photo";
+
 export function VerificationReview({
   id,
 }: {
@@ -74,6 +81,15 @@ export function VerificationReview({
     (p) => p.id === id
   );
 
+  const {
+    url: passportUrl,
+    loading: passportLoading,
+  } = useParticipantPhoto(
+    participant?.passportPhoto ?? "",
+    participant?.id ?? ""
+  );
+
+  const passportAvailable = !!passportUrl;
   const enrollment = useNPCMSStore(
     (state) =>
       state.biometricEnrollments.find(
@@ -156,6 +172,16 @@ export function VerificationReview({
     if (!decision) return;
 
     try {
+      if (
+        decision === "VERIFIED" &&
+        !passportAvailable
+      ) {
+        toast.error(
+          "Upload a valid passport photograph before verification."
+        );
+
+        return;
+      }
       reviewParticipant(
         id,
         decision,
@@ -197,7 +223,37 @@ export function VerificationReview({
           Review participant eligibility and registration evidence.
         </p>
       </div>
+      <Card className="shadow-none">
+        <CardContent className="space-y-4 p-5">
+          <h3 className="font-semibold">
+            Passport Photograph
+          </h3>
 
+          <ParticipantPhoto
+            reference={participant.passportPhoto}
+            participantId={participant.id}
+            name={getParticipantName(participant)}
+            className="mx-auto aspect-3/4 w-full max-w-44"
+          />
+
+          <p className="text-sm text-muted-foreground">
+            {passportLoading
+              ? "Loading photograph..."
+              : passportAvailable
+                ? "Photograph available for review."
+                : "No accessible photograph has been uploaded."}
+          </p>
+
+          <Button variant="outline" className="w-full">
+            <Link
+              href={`/photo-uploads?participant=${participant.id}`}
+              className="flex items-center"
+            >
+              Manage Photograph
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
       <Card className="shadow-none">
         <CardContent className="flex flex-wrap items-center gap-4 p-6">
           <div className="flex size-16 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -311,7 +367,7 @@ export function VerificationReview({
               <div className="flex flex-wrap gap-3 border-t pt-5">
                 <Button
                   disabled={
-                    !checklistComplete || !biometricReady
+                    !checklistComplete || !biometricReady || passportLoading || !passportAvailable
                   }
                   onClick={() => setDecision("VERIFIED")}
                 >

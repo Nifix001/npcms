@@ -576,30 +576,28 @@ export function ParticipantForm({
                         <ImagePlus className="mx-auto size-10 text-primary" />
                       )}
 
-                      <h3 className="font-semibold">
-                        Passport Photograph
-                      </h3>
-
-                      <p className="text-xs text-muted-foreground">
-                        JPG, PNG or WEBP. Maximum 5MB.
-                      </p>
-
-                      <Input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={(event) =>
-                          void handleFile(
-                            event.target.files?.[0],
-                            "passportPhoto"
-                          )
-                        }
-                      />
-
-                      {values.passportPhoto && (
-                        <p className="break-all text-xs text-primary">
-                          {values.passportPhoto}
+                      <div className="space-y-3 rounded-lg border p-4">
+                        <p className="font-medium">
+                          Passport Photograph
                         </p>
-                      )}
+
+                        <p className="text-sm text-muted-foreground">
+                          Passport photographs are managed through the
+                          Photo Management module after participant
+                          registration.
+                        </p>
+
+                        {participant && (
+                          <Button variant="outline" >
+                            <Link
+                              href={`/photo-uploads?participant=${participant.id}`}
+                              className="flex items-center"
+                            >
+                              Manage Passport Photograph
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="space-y-4 rounded-xl border border-dashed p-6 text-center">

@@ -55,6 +55,10 @@ import type {
   ImportResult,
 } from "@/features/imports/types/import.types";
 
+import type {
+  PhotoUploadJob,
+} from "@/features/photos/types/photo.types";
+
 interface NPCMSStore {
   participants: Participant[];
   activities: ActivityLog[];
@@ -134,6 +138,20 @@ interface NPCMSStore {
     rows: ImportRow[],
     admin: AdminProfile
   ) => ImportResult;
+  photoUploadJobs: PhotoUploadJob[];
+
+  updateParticipantPhoto: (
+    participantId: string,
+    photoReference: string,
+    expectedReference: string,
+    admin: AdminProfile
+  ) => void;
+
+  addPhotoUploadJob: (
+    job: PhotoUploadJob,
+    admin: AdminProfile
+  ) => void;
+
   resetDemoData: () => void;
 }
 
@@ -169,6 +187,7 @@ export const useNPCMSStore = create<NPCMSStore>()(
       biometricExemptions: [],
       verificationRecords: [],
       importJobs: [],
+      photoUploadJobs: [],
 
 
       addParticipant: (values, admin) => {
@@ -900,7 +919,14 @@ export const useNPCMSStore = create<NPCMSStore>()(
             VERIFICATION_CHECKLIST_ITEMS.every(
               ({ key }) => checklist[key] === true
             );
-
+          if (
+            !participant.passportPhoto.startsWith("indexeddb:") ||
+            !participant.passportPhoto.slice("indexeddb:".length)
+          ) {
+            throw new Error(
+              "A valid passport photograph reference is required."
+            );
+          }
           if (!checklistComplete) {
             throw new Error(
               "Complete every verification checklist item."
@@ -1072,6 +1098,119 @@ export const useNPCMSStore = create<NPCMSStore>()(
         };
       },
 
+
+      updateParticipantPhoto: (
+        participantId,
+        photoReference,
+        expectedReference,
+        admin
+      ) => {
+        const participant = get().participants.find(
+          (item) =>
+            item.id === participantId &&
+            !item.deletedAt
+        );
+
+        if (
+          !participant ||
+          !canAccessState(admin, participant.stateId)
+        ) {
+          throw new Error("Participant unavailable.");
+        }
+
+        if (
+          !photoReference.startsWith("indexeddb:") ||
+          !photoReference.slice("indexeddb:".length)
+        ) {
+          throw new Error("Invalid photograph reference.");
+        }
+
+        if (
+          participant.passportPhoto !== expectedReference
+        ) {
+          throw new Error(
+            "The photograph has changed. Refresh and try again."
+          );
+        }
+
+        const now = new Date().toISOString();
+
+        set((state) => ({
+          participants: state.participants.map(
+            (item) =>
+              item.id === participantId
+                ? {
+                  ...item,
+
+                  passportPhoto: photoReference,
+
+                  // Preserve biometric enrolment.
+                  biometricStatus: item.biometricStatus,
+
+                  // New evidence requires another review.
+                  verificationStatus: "PENDING" as const,
+                  verificationRemarks: "",
+                  verifiedAt: null,
+                  verifiedBy: null,
+
+                  updatedAt: now,
+                }
+                : item
+          ),
+
+          activities: [
+            {
+              id: crypto.randomUUID(),
+
+              action: "PHOTO_UPLOAD" as const,
+
+              description: `${participant.passportPhoto
+                ? "Replaced"
+                : "Uploaded"
+                } passport photograph for ${participant.firstName
+                } ${participant.surname}`,
+
+              participantId,
+
+              stateId: participant.stateId,
+
+              performedBy: admin.fullName,
+
+              createdAt: now,
+            },
+
+            ...state.activities,
+          ],
+        }));
+      },
+
+
+      addPhotoUploadJob: (job, admin) => {
+        if (job.uploadedBy !== admin.id) {
+          throw new Error(
+            "Invalid upload administrator."
+          );
+        }
+
+        if (
+          admin.role === "STATE_ADMIN" &&
+          job.stateId !== admin.stateId
+        ) {
+          throw new Error(
+            "Invalid upload jurisdiction."
+          );
+        }
+
+        set((state) => ({
+          photoUploadJobs: [
+            job,
+            ...state.photoUploadJobs,
+          ],
+        }));
+      },
+
+
+
       resetDemoData: () =>
         set({
           participants: mockParticipants.map((p) => ({
@@ -1091,6 +1230,7 @@ export const useNPCMSStore = create<NPCMSStore>()(
           verificationRecords: [],
 
           importJobs: [],
+          photoUploadJobs: [],
         }),
     }),
 

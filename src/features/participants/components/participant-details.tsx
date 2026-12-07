@@ -35,6 +35,14 @@ import {
   getBiometricStatus,
 } from "../types/participant.types";
 
+import {
+  ImagePlus,
+} from "lucide-react";
+
+import {
+  ParticipantPhoto,
+} from "@/features/photos/components/participant-photo";
+
 function InformationGrid({
   items,
 }: {
@@ -107,9 +115,12 @@ export function ParticipantDetails({
       <div className="rounded-xl bg-linear-to-r from-[#064E3B] to-[#00843D] p-6 text-white sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
 
-          <div className="flex size-24 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10">
-            <UserRound className="size-12" />
-          </div>
+          <ParticipantPhoto
+            reference={participant.passportPhoto}
+            participantId={participant.id}
+            name={fullName}
+            className="h-36 w-28 shrink-0"
+          />
 
           <div className="flex-1">
             <p className="text-xs tracking-wider text-emerald-200">
@@ -140,6 +151,20 @@ export function ParticipantDetails({
           <Link href={`/participants/${id}/edit`} className="flex items-center">
             <Pencil className="mr-2 size-4" />
             Edit Participant
+          </Link>
+        </Button>
+
+        <Button variant="outline">
+          <Link
+            href={`/photo-uploads?participant=${encodeURIComponent(
+              participant.id
+            )}`}
+          >
+            <ImagePlus className="mr-2 size-4" />
+
+            {participant.passportPhoto
+              ? "Replace Photograph"
+              : "Upload Photograph"}
           </Link>
         </Button>
 
@@ -322,8 +347,8 @@ export function ParticipantDetails({
                     >
                       <Fingerprint
                         className={`mx-auto mb-4 size-16 ${finger.enrolled
-                            ? "text-emerald-500"
-                            : "text-muted-foreground"
+                          ? "text-emerald-500"
+                          : "text-muted-foreground"
                           }`}
                       />
 
