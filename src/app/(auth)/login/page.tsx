@@ -23,15 +23,29 @@ import { Label } from "@/components/ui/label";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 
-const loginSchema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(1, "Password is required"),
-});
+import { useRouter } from "next/navigation";
+
+import {
+  loginAction,
+} from "@/features/auth/actions/auth.actions";
+
+import {
+  loginSchema,
+  type LoginFormValues,
+} from "@/features/auth/schemas/auth.schema";
+import Link from "next/link";
+
+// const loginSchema = z.object({
+//   email: z.string().email("Enter a valid email address"),
+//   password: z.string().min(1, "Password is required"),
+// });
 
 type LoginValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+
 
   const {
     register,
@@ -45,10 +59,35 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = async (_values: LoginValues) => {
-    // Supabase authentication will be implemented later.
-    toast.info("Authentication has not been configured yet.");
-  };
+  // const onSubmit = async (_values: LoginValues) => {
+  //   // Supabase authentication will be implemented later.
+  //   toast.info("Authentication has not been configured yet.");
+  // };
+
+
+  async function onSubmit(
+    values: LoginFormValues
+  ) {
+    try {
+      const result =
+        await loginAction(values);
+
+      if (!result.success) {
+        toast.error(result.message);
+        return;
+      }
+
+      toast.success(result.message);
+
+      router.replace("/dashboard");
+      router.refresh();
+    } catch {
+      toast.error(
+        "Something went wrong. Please try again."
+      );
+    }
+  }
+
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -161,6 +200,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 placeholder="admin@example.com"
                 className="h-12"
+                disabled={isSubmitting}
                 aria-invalid={!!errors.email}
                 {...register("email")}
               />
@@ -179,9 +219,10 @@ export default function LoginPage() {
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
+                  autoComplete="Enter your password"
                   placeholder="Enter your password"
                   className="h-12 pr-12"
+                  disabled={isSubmitting}
                   aria-invalid={!!errors.password}
                   {...register("password")}
                 />
@@ -210,7 +251,7 @@ export default function LoginPage() {
             </div>
 
             <div className="flex justify-end">
-              <button
+              {/* <button
                 type="button"
                 onClick={() =>
                   toast.info("Password recovery is not configured yet.")
@@ -218,7 +259,13 @@ export default function LoginPage() {
                 className="text-sm font-medium text-primary hover:underline"
               >
                 Forgot password?
-              </button>
+              </button> */}
+              <Link
+                href="/forgot-password"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Forgot password?
+              </Link>
             </div>
 
             <Button
@@ -226,14 +273,21 @@ export default function LoginPage() {
               disabled={isSubmitting}
               className="h-12 w-full gap-2"
             >
-              {isSubmitting ? (
+              {/* {isSubmitting ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
                 <>
                   Sign in
                   <ArrowRight className="size-4" />
                 </>
-              )}
+              )} */}
+               {isSubmitting && (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                )}
+
+                {isSubmitting
+                  ? "Signing in..."
+                  : "Sign In"}
             </Button>
           </form>
 

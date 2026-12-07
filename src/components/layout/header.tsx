@@ -33,6 +33,10 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { navigation } from "@/constants/navigation";
 
 import {
+  useLogout,
+} from "@/features/auth/hooks/use-logout";
+
+import {
   ADMIN_ROLE_LABELS,
   type AdminProfile,
 } from "@/types/auth.types";
@@ -51,6 +55,11 @@ export function Header({
   onOpenMobile,
 }: HeaderProps) {
   const pathname = usePathname();
+
+  const {
+    logout,
+    isLoggingOut,
+  } = useLogout();
 
   const currentPage = navigation
     .flatMap((group) => group.items)
@@ -178,7 +187,7 @@ export function Header({
 
             <DropdownMenuSeparator />
 
-            <DropdownMenuItem
+            {/* <DropdownMenuItem
               className="text-destructive"
               onClick={() =>
                 toast.info("Authentication is not connected yet.")
@@ -186,6 +195,19 @@ export function Header({
             >
               <LogOut className="mr-2 size-4" />
               Sign out
+            </DropdownMenuItem> */}
+            <DropdownMenuItem
+              onSelect={() => {
+                void logout();
+              }}
+              disabled={isLoggingOut}
+              className="text-destructive"
+            >
+              <LogOut className="mr-2 size-4" />
+
+              {isLoggingOut
+                ? "Signing out..."
+                : "Sign Out"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

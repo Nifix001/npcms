@@ -20,6 +20,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+import {
+  useLogout,
+} from "@/features/auth/hooks/use-logout";
+
 interface SidebarProps {
   admin: AdminProfile;
   collapsed?: boolean;
@@ -32,6 +36,11 @@ export function Sidebar({
   onNavigate,
 }: SidebarProps) {
   const pathname = usePathname();
+
+  const {
+    logout,
+    isLoggingOut,
+  } = useLogout();
 
   return (
     <TooltipProvider>
@@ -145,9 +154,11 @@ export function Sidebar({
           <button
             type="button"
             aria-label="Sign out"
-            onClick={() =>
-              toast.info("Authentication is not connected yet.")
-            }
+            // onClick={() =>
+            //   toast.info("Authentication is not connected yet.")
+            // }
+            onClick={logout}
+            disabled={isLoggingOut}
             className={cn(
               "flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive",
               collapsed && "justify-center px-0"
