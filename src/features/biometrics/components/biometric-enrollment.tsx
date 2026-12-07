@@ -57,6 +57,22 @@ import {
   type ExemptionReason,
 } from "../types/biometric.types";
 
+import {
+  DocumentUpload,
+} from "@/features/documents/components/document-upload";
+
+import {
+  DocumentPreview,
+} from "@/features/documents/components/document-preview";
+
+import {
+  useParticipantDocument,
+} from "@/features/documents/hooks/use-participant-document";
+
+import {
+  getReferencedDocument,
+} from "@/features/documents/services/document-storage";
+
 export function BiometricEnrollmentPage({
   id,
 }: {
@@ -68,16 +84,45 @@ export function BiometricEnrollmentPage({
     (p) => p.id === id
   );
 
-  const enrollment = useNPCMSStore(
+  const exemption = useNPCMSStore(
     (state) =>
-      state.biometricEnrollments.find(
+      state.biometricExemptions.find(
         (item) => item.participantId === id
       )
   );
 
-  const exemption = useNPCMSStore(
+  const documents = useNPCMSStore(
+    (state) => state.documents
+  );
+
+  const latestEvidence = documents.find(
+    (document) =>
+      document.participantId === id &&
+      document.type ===
+      "BIOMETRIC_EXEMPTION_EVIDENCE"
+  );
+
+  const activeEvidenceReference =
+    exemption?.status === "PENDING" ||
+      exemption?.status === "APPROVED"
+      ? exemption.evidenceReference
+      : latestEvidence?.reference ?? "";
+
+  const {
+    document: exemptionDocument,
+    loading: exemptionDocumentLoading,
+  } = useParticipantDocument(
+    activeEvidenceReference,
+    participant?.id ?? "",
+    "BIOMETRIC_EXEMPTION_EVIDENCE"
+  );
+
+  const exemptionEvidenceAvailable =
+    !!exemptionDocument;
+
+  const enrollment = useNPCMSStore(
     (state) =>
-      state.biometricExemptions.find(
+      state.biometricEnrollments.find(
         (item) => item.participantId === id
       )
   );
@@ -302,11 +347,10 @@ export function BiometricEnrollmentPage({
 
             <div className="mt-1 flex items-center gap-2">
               <span
-                className={`size-2 rounded-full ${
-                  connected
+                className={`size-2 rounded-full ${connected
                     ? "bg-emerald-500"
                     : "bg-muted-foreground"
-                }`}
+                  }`}
               />
 
               <p className="text-sm text-muted-foreground">
@@ -356,11 +400,10 @@ export function BiometricEnrollmentPage({
 
                 <div className="relative flex h-52 items-center justify-center overflow-hidden rounded-xl border border-dashed bg-muted/30">
                   <Fingerprint
-                    className={`size-28 ${
-                      capture
+                    className={`size-28 ${capture
                         ? "text-emerald-500"
                         : "text-muted-foreground/40"
-                    }`}
+                      }`}
                     strokeWidth={1.2}
                   />
 
@@ -546,13 +589,10 @@ export function BiometricEnrollmentPage({
                   Supporting Evidence Reference
                 </Label>
 
-                <Input
-                  id="evidence"
-                  value={evidence}
-                  onChange={(e) =>
-                    setEvidence(e.target.value)
-                  }
-                  placeholder="DEMO-EVIDENCE-001"
+                <DocumentUpload
+                  key={`${participant.id}-exemption`}
+                  participant={participant}
+                  type="BIOMETRIC_EXEMPTION_EVIDENCE"
                 />
 
                 <p className="text-xs text-muted-foreground">

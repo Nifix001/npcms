@@ -59,6 +59,14 @@ import type {
   PhotoUploadJob,
 } from "@/features/photos/types/photo.types";
 
+import type {
+  DocumentRecord,
+} from "@/features/documents/types/document.types";
+
+import {
+  getDocumentId,
+} from "@/features/documents/services/document-storage";
+
 interface NPCMSStore {
   participants: Participant[];
   activities: ActivityLog[];
@@ -152,6 +160,14 @@ interface NPCMSStore {
     admin: AdminProfile
   ) => void;
 
+  documents: DocumentRecord[];
+
+  saveParticipantDocumentRecord: (
+    document: DocumentRecord,
+    expectedReference: string,
+    admin: AdminProfile
+  ) => void;
+
   resetDemoData: () => void;
 }
 
@@ -188,6 +204,7 @@ export const useNPCMSStore = create<NPCMSStore>()(
       verificationRecords: [],
       importJobs: [],
       photoUploadJobs: [],
+      documents: [],
 
 
       addParticipant: (values, admin) => {
@@ -273,6 +290,8 @@ export const useNPCMSStore = create<NPCMSStore>()(
           verifiedAt: null,
           verifiedBy: null,
           deletedAt: null,
+          passportPhoto: "",
+          signedForm: "",
         };
 
         set((state) => ({
@@ -359,15 +378,18 @@ export const useNPCMSStore = create<NPCMSStore>()(
                 ...data,
                 updatedAt: now,
 
-                // Updated records require another review.
-                // Preserve existing biometric enrolment.
+                passportPhoto: p.passportPhoto,
+                signedForm: p.signedForm,
+
                 biometricStatus: p.biometricStatus,
 
-                // Updated records require another review.
                 verificationStatus: "PENDING" as const,
                 verificationRemarks: "",
                 verifiedAt: null,
                 verifiedBy: null,
+                // Updated records require another review.
+                // Preserve existing biometric enrolment.
+
               }
               : p
           ),
@@ -954,6 +976,28 @@ export const useNPCMSStore = create<NPCMSStore>()(
               "The participant must belong to an active registered school."
             );
           }
+
+          const signedFormId = getDocumentId(
+            participant.signedForm
+          );
+
+          const signedFormRecord =
+            get().documents.find(
+              (document) =>
+                document.id === signedFormId &&
+                document.participantId ===
+                participant.id &&
+                document.type ===
+                "SIGNED_REGISTRATION_FORM" &&
+                document.reference ===
+                participant.signedForm
+            );
+
+          if (!signedFormRecord) {
+            throw new Error(
+              "A valid signed registration form is required."
+            );
+          }
         }
 
         const now = new Date().toISOString();
@@ -1210,6 +1254,182 @@ export const useNPCMSStore = create<NPCMSStore>()(
       },
 
 
+      saveParticipantDocumentRecord: (
+        document,
+        expectedReference,
+        admin
+      ) => {
+        const participant = get().participants.find(
+          (item) =>
+            item.id === document.participantId &&
+            !item.deletedAt
+        );
+
+        if (
+          !participant ||
+          !canAccessState(
+            admin,
+            participant.stateId
+          )
+        ) {
+          throw new Error(
+            "Participant unavailable."
+          );
+        }
+
+        if (
+          document.stateId !== participant.stateId ||
+          document.registrationId !==
+          participant.registrationId ||
+          document.uploadedBy !== admin.id
+        ) {
+          throw new Error(
+            "Invalid document metadata."
+          );
+        }
+
+        if (
+          getDocumentId(document.reference) !==
+          document.id
+        ) {
+          throw new Error(
+            "Invalid document reference."
+          );
+        }
+
+        if (
+          get().documents.some(
+            (item) => item.id === document.id
+          )
+        ) {
+          throw new Error(
+            "Document already exists."
+          );
+        }
+
+        const isSignedForm =
+          document.type ===
+          "SIGNED_REGISTRATION_FORM";
+
+        if (
+          !isSignedForm &&
+          document.type !==
+          "BIOMETRIC_EXEMPTION_EVIDENCE"
+        ) {
+          throw new Error(
+            "Unsupported document type."
+          );
+        }
+
+        if (isSignedForm) {
+          if (
+            participant.signedForm !==
+            expectedReference
+          ) {
+            throw new Error(
+              "The signed form has changed. Please try again."
+            );
+          }
+        } else {
+          const activeExemption =
+            get().biometricExemptions.find(
+              (item) =>
+                item.participantId ===
+                participant.id &&
+                (
+                  item.status === "PENDING" ||
+                  item.status === "APPROVED"
+                )
+            );
+
+          if (activeExemption) {
+            throw new Error(
+              "Evidence attached to an active exemption cannot be replaced."
+            );
+          }
+
+          const latestEvidence =
+            get().documents.find(
+              (item) =>
+                item.participantId ===
+                participant.id &&
+                item.type ===
+                "BIOMETRIC_EXEMPTION_EVIDENCE"
+            );
+
+          if (
+            (latestEvidence?.reference ?? "") !==
+            expectedReference
+          ) {
+            throw new Error(
+              "The exemption evidence has changed."
+            );
+          }
+        }
+
+        const now = new Date().toISOString();
+
+        set((state) => ({
+          documents: [
+            document,
+            ...state.documents,
+          ],
+
+          participants: isSignedForm
+            ? state.participants.map(
+              (item) =>
+                item.id === participant.id
+                  ? {
+                    ...item,
+
+                    signedForm:
+                      document.reference,
+
+                    biometricStatus:
+                      item.biometricStatus,
+
+                    verificationStatus:
+                      "PENDING" as const,
+
+                    verificationRemarks: "",
+                    verifiedAt: null,
+                    verifiedBy: null,
+
+                    updatedAt: now,
+                  }
+                  : item
+            )
+            : state.participants,
+
+          activities: [
+            {
+              id: crypto.randomUUID(),
+
+              action:
+                "DOCUMENT_UPLOAD" as const,
+
+              description: `${expectedReference
+                ? "Replaced"
+                : "Uploaded"
+                } ${isSignedForm
+                  ? "signed registration form"
+                  : "biometric exemption evidence"
+                } for ${participant.firstName} ${participant.surname
+                }`,
+
+              participantId: participant.id,
+              stateId: participant.stateId,
+
+              performedBy: admin.fullName,
+              createdAt: now,
+            },
+
+            ...state.activities,
+          ],
+        }));
+      },
+
+
 
       resetDemoData: () =>
         set({
@@ -1231,6 +1451,7 @@ export const useNPCMSStore = create<NPCMSStore>()(
 
           importJobs: [],
           photoUploadJobs: [],
+          documents: [],
         }),
     }),
 

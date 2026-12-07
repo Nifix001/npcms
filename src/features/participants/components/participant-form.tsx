@@ -600,35 +600,38 @@ export function ParticipantForm({
                       </div>
                     </div>
 
-                    <div className="space-y-4 rounded-xl border border-dashed p-6 text-center">
 
-                      <FileCheck className="mx-auto size-10 text-primary" />
-
-                      <h3 className="font-semibold">
+                    <div className="space-y-3 rounded-lg border p-4">
+                      <p className="font-medium">
                         Signed Registration Form
-                      </h3>
-
-                      <p className="text-xs text-muted-foreground">
-                        Form containing all three official signatures.
                       </p>
 
-                      <Input
-                        type="file"
-                        accept="application/pdf,image/jpeg,image/png"
-                        onChange={(event) =>
-                          void handleFile(
-                            event.target.files?.[0],
-                            "signedForm"
-                          )
-                        }
-                      />
+                      <p className="text-sm text-muted-foreground">
+                        Upload the official signed registration
+                        form through the Documents Management
+                        module after participant registration.
+                      </p>
 
-                      {values.signedForm && (
-                        <p className="break-all text-xs text-primary">
-                          {values.signedForm}
-                        </p>
+                      <p className="text-xs text-muted-foreground">
+                        The form must contain the signatures of
+                        the School Principal, NSSF Sports
+                        Coordinator and Commissioner for Education.
+                      </p>
+
+                      {participant && (
+                        <Button
+                          variant="outline"
+                          onClick={() =>
+                            router.push(
+                              `/documents?participant=${participant.id}`
+                            )
+                          }
+                        >
+                          Manage Registration Form
+                        </Button>
                       )}
                     </div>
+
                   </div>
 
                   <div className="flex gap-4 rounded-xl border bg-muted/30 p-5">

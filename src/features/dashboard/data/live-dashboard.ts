@@ -129,12 +129,13 @@ export function buildDashboardData(
     .map((activity) => ({
       id: activity.id,
 
-type:
+      type:
   activity.action === "VERIFY_PARTICIPANT"
     ? "VERIFICATION"
     : activity.action === "BIOMETRIC_UPDATE"
       ? "BIOMETRIC"
-      : activity.action === "PHOTO_UPLOAD"
+      : activity.action === "PHOTO_UPLOAD" ||
+          activity.action === "DOCUMENT_UPLOAD"
         ? "DOCUMENT"
         : "REGISTRATION",
 

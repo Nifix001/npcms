@@ -7,10 +7,7 @@ import {
   Pencil,
   UserRound,
   Fingerprint,
-  FileCheck,
   IdCard,
-  CheckCircle2,
-  Clock,
   ShieldCheck,
 } from "lucide-react";
 
@@ -42,6 +39,15 @@ import {
 import {
   ParticipantPhoto,
 } from "@/features/photos/components/participant-photo";
+
+import {
+  DocumentPreview,
+} from "@/features/documents/components/document-preview";
+
+import {
+  useNPCMSStore,
+} from "@/stores/npcms-store";
+
 
 function InformationGrid({
   items,
@@ -100,6 +106,30 @@ export function ParticipantDetails({
   const fullName = getParticipantName(participant);
 
   const { isNationalAdmin } = useAdmin();
+
+  const documents = useNPCMSStore(
+    (state) => state.documents
+  );
+
+  const exemptions = useNPCMSStore(
+    (state) => state.biometricExemptions
+  );
+
+  const exemption = exemptions.find(
+    (item) => item.participantId === id
+  );
+
+  const latestEvidence = documents.find(
+    (item) =>
+      item.participantId === id &&
+      item.type === "BIOMETRIC_EXEMPTION_EVIDENCE"
+  );
+
+  const exemptionEvidenceReference =
+    exemption?.status === "PENDING" ||
+      exemption?.status === "APPROVED"
+      ? exemption.evidenceReference
+      : latestEvidence?.reference ?? "";
 
   return (
     <div className="space-y-6">
@@ -284,49 +314,62 @@ export function ParticipantDetails({
               />
             </TabsContent>
 
-            <TabsContent value="documents">
-              <div className="space-y-4">
-                {[
-                  {
-                    label: "Passport Photograph",
-                    value: participant.passportPhoto,
-                  },
-                  {
-                    label: "Signed Registration Form",
-                    value: participant.signedForm,
-                  },
-                ].map((document) => (
-                  <div
-                    key={document.label}
-                    className="flex items-center gap-4 rounded-lg border p-4"
-                  >
-                    <FileCheck className="size-8 text-primary" />
 
-                    <div className="min-w-0 flex-1">
+            <TabsContent value="documents">
+              <div className="space-y-5">
+
+                <div className="rounded-lg border p-4">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+
+                    <ParticipantPhoto
+                      reference={participant.passportPhoto}
+                      participantId={participant.id}
+                      name={fullName}
+                      className="h-32 w-24 shrink-0"
+                    />
+
+                    <div className="flex-1">
                       <h3 className="font-medium">
-                        {document.label}
+                        Passport Photograph
                       </h3>
 
-                      <p className="mt-1 break-all text-xs text-muted-foreground">
-                        {document.value || "Not uploaded"}
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        Manage the participant's official
+                        passport photograph.
                       </p>
                     </div>
 
-                    {document.value ? (
-                      <CheckCircle2 className="size-5 text-emerald-500" />
-                    ) : (
-                      <Clock className="size-5 text-amber-500" />
-                    )}
+                    <Link
+                      href={`/photo-uploads?participant=${participant.id}`}
+                      className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    >
+                      Manage Photograph
+                    </Link>
                   </div>
-                ))}
+                </div>
 
-                <Button variant="outline">
-                  <Link href={`/participants/${id}/edit`} className="flex items-center">
-                    Update Documents
-                  </Link>
-                </Button>
+                <DocumentPreview
+                  reference={participant.signedForm}
+                  participantId={participant.id}
+                  type="SIGNED_REGISTRATION_FORM"
+                />
+
+                <DocumentPreview
+                  reference={exemptionEvidenceReference}
+                  participantId={participant.id}
+                  type="BIOMETRIC_EXEMPTION_EVIDENCE"
+                />
+
+                <Link
+                  href={`/documents?participant=${participant.id}`}
+                  className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  Manage Supporting Documents
+                </Link>
+
               </div>
             </TabsContent>
+
 
             <TabsContent value="biometrics">
               <div className="space-y-5">

@@ -54,7 +54,8 @@ export interface ActivityLog {
     | "DELETE_PARTICIPANT"
     | "VERIFY_PARTICIPANT"
     | "BIOMETRIC_UPDATE"
-    | "PHOTO_UPLOAD";
+    | "PHOTO_UPLOAD"
+    | "DOCUMENT_UPLOAD";
 
   description: string;
   participantId: string;

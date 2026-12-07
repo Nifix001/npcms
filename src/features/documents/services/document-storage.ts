@@ -1,4 +1,3 @@
-
 import {
   openDB,
   type DBSchema,

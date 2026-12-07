@@ -69,6 +69,13 @@ import {
 import {
   useParticipantPhoto,
 } from "@/features/photos/hooks/use-participant-photo";
+import {
+  DocumentPreview,
+} from "@/features/documents/components/document-preview";
+
+import {
+  useParticipantDocument,
+} from "@/features/documents/hooks/use-participant-document";
 
 export function VerificationReview({
   id,
@@ -80,6 +87,18 @@ export function VerificationReview({
   const participant = useParticipants().find(
     (p) => p.id === id
   );
+
+  const {
+    document: signedDocument,
+    loading: signedDocumentLoading,
+  } = useParticipantDocument(
+    participant?.signedForm ?? "",
+    participant?.id ?? "",
+    "SIGNED_REGISTRATION_FORM"
+  );
+
+  const signedFormAvailable =
+    !!signedDocument;
 
   const {
     url: passportUrl,
@@ -182,6 +201,18 @@ export function VerificationReview({
 
         return;
       }
+
+      if (
+        decision === "VERIFIED" &&
+        !signedFormAvailable
+      ) {
+        toast.error(
+          "Upload a valid signed registration form before verification."
+        );
+
+        return;
+      }
+
       reviewParticipant(
         id,
         decision,
@@ -254,6 +285,58 @@ export function VerificationReview({
           </Button>
         </CardContent>
       </Card>
+
+      <Card className="shadow-none">
+        <CardContent className="space-y-4 p-5">
+          <h3 className="font-semibold">
+            Signed Registration Form
+          </h3>
+
+          <DocumentPreview
+            reference={participant.signedForm}
+            participantId={participant.id}
+            type="SIGNED_REGISTRATION_FORM"
+          />
+
+          <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+            <p className="text-sm font-medium">
+              Required Signatures
+            </p>
+
+            <p className="text-xs text-muted-foreground">
+              School Principal
+            </p>
+
+            <p className="text-xs text-muted-foreground">
+              NSSF Sports Coordinator
+            </p>
+
+            <p className="text-xs text-muted-foreground">
+              Hon. Commissioner for Education
+            </p>
+          </div>
+
+          <p className="text-sm text-muted-foreground">
+            {signedDocumentLoading
+              ? "Loading registration form..."
+              : signedFormAvailable
+                ? "Document available for manual review."
+                : "No accessible registration form uploaded."}
+          </p>
+
+          <Button
+            variant="outline"
+            className="w-full"
+          >
+            <Link
+              href={`/documents?participant=${participant.id}`}
+            >
+              Manage Documents
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+
       <Card className="shadow-none">
         <CardContent className="flex flex-wrap items-center gap-4 p-6">
           <div className="flex size-16 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -367,7 +450,7 @@ export function VerificationReview({
               <div className="flex flex-wrap gap-3 border-t pt-5">
                 <Button
                   disabled={
-                    !checklistComplete || !biometricReady || passportLoading || !passportAvailable
+                    !checklistComplete || !biometricReady || passportLoading || !passportAvailable || signedDocumentLoading || !signedFormAvailable
                   }
                   onClick={() => setDecision("VERIFIED")}
                 >

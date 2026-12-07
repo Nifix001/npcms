@@ -1,4 +1,3 @@
-
 import {
   MAX_DOCUMENT_SIZE,
   type ValidatedDocument,
