@@ -49,6 +49,12 @@ import {
   VERIFICATION_CHECKLIST_ITEMS,
 } from "@/features/verification/types/verification.types";
 
+import type {
+  ImportJob,
+  ImportRow,
+  ImportResult,
+} from "@/features/imports/types/import.types";
+
 interface NPCMSStore {
   participants: Participant[];
   activities: ActivityLog[];
@@ -121,7 +127,13 @@ interface NPCMSStore {
     admin: AdminProfile
   ) => void;
 
+  importJobs: ImportJob[];
 
+  importParticipants: (
+    fileName: string,
+    rows: ImportRow[],
+    admin: AdminProfile
+  ) => ImportResult;
   resetDemoData: () => void;
 }
 
@@ -156,6 +168,7 @@ export const useNPCMSStore = create<NPCMSStore>()(
       biometricEnrollments: [],
       biometricExemptions: [],
       verificationRecords: [],
+      importJobs: [],
 
 
       addParticipant: (values, admin) => {
@@ -963,6 +976,102 @@ export const useNPCMSStore = create<NPCMSStore>()(
         }));
       },
 
+
+      importParticipants: (fileName, rows, admin) => {
+        if (!rows.length) {
+          throw new Error("There are no participant records to import.");
+        }
+
+        if (rows.length > 2000) {
+          throw new Error("Maximum import size is 2,000 participants.");
+        }
+
+        if (!rows.some((row) => row.status === "VALID")) {
+          throw new Error("There are no valid participants to import.");
+        }
+
+        const results: ImportRow[] = rows.map((row) => {
+          if (row.status !== "VALID" || !row.data) {
+            return row;
+          }
+
+          try {
+            // Reuse our existing registration method.
+            const participant = get().addParticipant(
+              row.data,
+              admin
+            );
+
+            return {
+              ...row,
+
+              status: "IMPORTED" as const,
+              registrationId: participant.registrationId,
+              errors: [],
+            };
+          } catch (error) {
+            return {
+              ...row,
+
+              status: "FAILED" as const,
+
+              errors: [
+                error instanceof Error
+                  ? error.message
+                  : "Unable to register participant.",
+              ],
+            };
+          }
+        });
+
+        const successfulRows = results.filter(
+          (row) => row.status === "IMPORTED"
+        ).length;
+
+        const failedRows = results.length - successfulRows;
+
+        const status: ImportJob["status"] =
+          successfulRows === 0
+            ? "FAILED"
+            : failedRows > 0
+              ? "PARTIALLY_COMPLETED"
+              : "COMPLETED";
+
+        const job: ImportJob = {
+          id: crypto.randomUUID(),
+
+          fileName,
+
+          totalRows: results.length,
+          successfulRows,
+          failedRows,
+
+          status,
+
+          stateId:
+            admin.role === "STATE_ADMIN"
+              ? admin.stateId
+              : null,
+
+          importedBy: admin.id,
+          importedByName: admin.fullName,
+
+          importedAt: new Date().toISOString(),
+        };
+
+        set((state) => ({
+          importJobs: [
+            job,
+            ...state.importJobs,
+          ],
+        }));
+
+        return {
+          rows: results,
+          job,
+        };
+      },
+
       resetDemoData: () =>
         set({
           participants: mockParticipants.map((p) => ({
@@ -980,6 +1089,8 @@ export const useNPCMSStore = create<NPCMSStore>()(
           biometricEnrollments: [],
           biometricExemptions: [],
           verificationRecords: [],
+
+          importJobs: [],
         }),
     }),
 

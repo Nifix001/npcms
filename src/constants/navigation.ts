@@ -72,7 +72,7 @@ export const navigation: NavigationGroup[] = [
     items: [
       {
         title: "Bulk Upload",
-        href: "/imports",
+        href: "/bulk-upload",
         icon: FileSpreadsheet,
       },
       {
