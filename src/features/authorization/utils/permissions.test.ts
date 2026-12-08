@@ -1,9 +1,17 @@
 
 import {
+  strict as assert,
+} from "node:assert";
+import {
   describe,
-  expect,
   it,
-} from "vitest";
+} from "node:test";
+
+const expect = (actual: unknown) => ({
+  toBe(expected: unknown) {
+    assert.equal(actual, expected);
+  },
+});
 
 import type {
   AdminProfile,
