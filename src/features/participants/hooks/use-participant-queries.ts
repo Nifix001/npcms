@@ -25,9 +25,6 @@ import type {
   ParticipantFilters,
 } from "../types/participant-database.types";
 
-import type {
-  ParticipantDatabaseInput,
-} from "../schemas/participant-database.schema";
 
 export function useCurrentEdition() {
   const { admin } = useAdmin();
