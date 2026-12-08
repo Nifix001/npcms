@@ -137,6 +137,42 @@ export async function createParticipantAction(
   return data;
 }
 
+// export async function getParticipantAction(id: string) {
+//   await requireAdmin();
+
+//   const participantId = z.string().uuid().parse(id);
+//   const supabase = await createClient();
+
+//   const { data, error } = await supabase
+//     .from("participants")
+//     .select(`
+//       *,
+//       schools (
+//         id,
+//         name,
+//         address,
+//         school_code
+//       ),
+//       states (
+//         id,
+//         code,
+//         name
+//       ),
+//       championship_editions (
+//         id,
+//         year,
+//         name
+//       ),
+//       participant_sports (*)
+//     `)
+//     .eq("id", participantId)
+//     .is("deleted_at", null)
+//     .maybeSingle();
+
+//   if (error) throwDatabaseError(error);
+
+//   return data;
+// }
 export async function getParticipantAction(id: string) {
   await requireAdmin();
 
@@ -162,16 +198,170 @@ export async function getParticipantAction(id: string) {
         id,
         year,
         name
-      ),
-      participant_sports (*)
+      )
     `)
     .eq("id", participantId)
     .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throwDatabaseError(error);
+  if (!data) return null;
 
-  return data;
+  await requireStateAccess(data.state_id);
+
+  const [
+    { data: measurement, error: measurementError },
+    { data: entries, error: entriesError },
+  ] = await Promise.all([
+    supabase
+      .from("participant_measurements")
+      .select("*")
+      .eq("participant_id", participantId)
+      .maybeSingle(),
+
+    supabase
+      .from("participant_sport_entries")
+      .select("*")
+      .eq("participant_id", participantId),
+  ]);
+
+  if (measurementError) throwDatabaseError(measurementError);
+  if (entriesError) throwDatabaseError(entriesError);
+
+  const sportIds = [
+    ...new Set((entries ?? []).map((entry) => entry.sport_id)),
+  ];
+
+  const eventIds = [
+    ...new Set(
+      (entries ?? [])
+        .map((entry) => entry.event_id)
+        .filter((eventId): eventId is string => Boolean(eventId))
+    ),
+  ];
+
+  const sportMap = new Map<
+    string,
+    { name: string; code: string }
+  >();
+
+  const eventMap = new Map<
+    string,
+    { name: string; discipline: string | null }
+  >();
+
+  if (sportIds.length > 0) {
+    const { data: sports, error: sportsError } = await supabase
+      .from("sports")
+      .select("id, name, code")
+      .in("id", sportIds);
+
+    if (sportsError) throwDatabaseError(sportsError);
+
+    for (const sport of sports ?? []) {
+      sportMap.set(sport.id, {
+        name: sport.name,
+        code: sport.code,
+      });
+    }
+  }
+
+  if (eventIds.length > 0) {
+    const { data: events, error: eventsError } = await supabase
+      .from("championship_events")
+      .select("id, name, discipline")
+      .in("id", eventIds);
+
+    if (eventsError) throwDatabaseError(eventsError);
+
+    for (const event of events ?? []) {
+      eventMap.set(event.id, {
+        name: event.name,
+        discipline: event.discipline,
+      });
+    }
+  }
+
+  const sportEntries = (entries ?? []).map((entry) => {
+    const sport = sportMap.get(entry.sport_id);
+    const event = entry.event_id
+      ? eventMap.get(entry.event_id)
+      : undefined;
+
+    return {
+      id: entry.id,
+      sportId: entry.sport_id,
+      sportName: sport?.name ?? "Unknown sport",
+      sportCode: sport?.code ?? "",
+      eventId: entry.event_id,
+      eventName: event?.name ?? "",
+      discipline: event?.discipline ?? "",
+      attributes: entry.registration_attributes,
+    };
+  });
+
+  return {
+    ...data,
+
+    // Frontend-compatible fields.
+    registrationId: data.registration_id,
+    edition: data.championship_editions?.year ?? 0,
+    stateId: data.state_id,
+    stateName: data.states?.name ?? "",
+    schoolId: data.school_id,
+    schoolName: data.schools?.name ?? "",
+    schoolAddress: data.schools?.address ?? "",
+    editionId: data.edition_id,
+
+    firstName: data.first_name,
+    otherNames: data.other_names ?? "",
+    dateOfBirth: data.date_of_birth,
+    placeOfBirth: data.place_of_birth,
+    admissionNumber: data.admission_number,
+    yearAdmitted: String(data.year_admitted),
+
+    verificationStatus: data.verification_status,
+    verificationRemarks: data.verification_remarks ?? "",
+    verifiedAt: data.verified_at,
+    verifiedBy: data.verified_by,
+    createdAt: data.created_at,
+    createdBy: data.created_by,
+    updatedAt: data.updated_at,
+    deletedAt: data.deleted_at,
+
+    email: data.email ?? "",
+    phone: data.phone ?? "",
+    nickname: data.nickname ?? "",
+    hobbies: data.hobbies ?? "",
+
+    // NIN is intentionally not retrieved or exposed here.
+    nin: "",
+
+    // These legacy fields are not participant-table columns.
+    passportPhoto: "",
+    signedForm: "",
+
+    height: measurement?.height_cm == null
+      ? ""
+      : String(measurement.height_cm),
+    weight: measurement?.weight_kg == null
+      ? ""
+      : String(measurement.weight_kg),
+    shoeSize: measurement?.shoe_size ?? "",
+    shirtSize: measurement?.shirt_size ?? "",
+
+    sportEntries,
+
+    // Biometric evidence is not returned by this participant query.
+    biometrics: {
+      leftThumb: false,
+      rightThumb: false,
+      exemptionReason: "",
+      exemptionEvidence: "",
+      exemptionApproved: false,
+    },
+    biometricStatus: data.biometric_status,
+  };
 }
 
 export async function updateParticipantAction(
