@@ -1,6 +1,9 @@
 
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import {
+  randomUUID,
+  randomInt,
+} from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 function env(name) {
@@ -55,6 +58,9 @@ async function getState(client, code) {
 
 function personalInput() {
   return {
+        nin: String(
+      randomInt(10_000_000_000, 99_999_999_999)
+    ),
     surname: "Test Participant",
     firstName: "Daniel",
     otherNames: "",

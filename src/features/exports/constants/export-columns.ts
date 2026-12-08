@@ -47,27 +47,9 @@ export const PARTICIPANT_EXPORT_COLUMNS: ExportColumn[] = [
     defaultSelected: false,
   },
   {
-    key: "position",
-    label: "Playing Position",
-    width: 20,
-    defaultSelected: false,
-  },
-  {
-    key: "jerseyNumber",
-    label: "Jersey Number",
-    width: 18,
-    defaultSelected: false,
-  },
-  {
     key: "admissionNumber",
     label: "Admission Number",
     width: 25,
-    defaultSelected: false,
-  },
-  {
-    key: "maskedNin",
-    label: "Masked NIN",
-    width: 20,
     defaultSelected: false,
   },
   {

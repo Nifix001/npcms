@@ -94,6 +94,178 @@ export type Database = {
         }
         Relationships: []
       }
+      championship_events: {
+        Row: {
+          age_category: string | null
+          created_at: string
+          discipline: string | null
+          edition_id: string
+          event_code: string
+          gender_category: string
+          id: string
+          is_active: boolean
+          name: string
+          registration_fields: NonNullable<Json>
+          sport_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          age_category?: string | null
+          created_at?: string
+          discipline?: string | null
+          edition_id: string
+          event_code: string
+          gender_category?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          registration_fields?: NonNullable<Json>
+          sport_id: string
+          updated_at?: string
+        }
+        Update: {
+          age_category?: string | null
+          created_at?: string
+          discipline?: string | null
+          edition_id?: string
+          event_code?: string
+          gender_category?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          registration_fields?: NonNullable<Json>
+          sport_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "championship_events_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "championship_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "championship_events_sport_id_fkey"
+            columns: ["sport_id"]
+            isOneToOne: false
+            referencedRelation: "sports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      participant_measurements: {
+        Row: {
+          created_at: string
+          height_cm: number | null
+          participant_id: string
+          shirt_size: Database["public"]["Enums"]["shirt_size"] | null
+          shoe_size: string | null
+          state_id: string
+          updated_at: string
+          weight_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          height_cm?: number | null
+          participant_id: string
+          shirt_size?: Database["public"]["Enums"]["shirt_size"] | null
+          shoe_size?: string | null
+          state_id: string
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Update: {
+          created_at?: string
+          height_cm?: number | null
+          participant_id?: string
+          shirt_size?: Database["public"]["Enums"]["shirt_size"] | null
+          shoe_size?: string | null
+          state_id?: string
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_measurements_state_fk"
+            columns: ["participant_id", "state_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id"]
+          },
+        ]
+      }
+      participant_sport_entries: {
+        Row: {
+          created_at: string
+          created_by: string
+          edition_id: string
+          event_id: string | null
+          id: string
+          participant_id: string
+          registration_attributes: NonNullable<Json>
+          sport_id: string
+          state_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          edition_id: string
+          event_id?: string | null
+          id?: string
+          participant_id: string
+          registration_attributes?: NonNullable<Json>
+          sport_id: string
+          state_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          edition_id?: string
+          event_id?: string | null
+          id?: string
+          participant_id?: string
+          registration_attributes?: NonNullable<Json>
+          sport_id?: string
+          state_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_sport_entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participant_sport_entries_sport_id_fkey"
+            columns: ["sport_id"]
+            isOneToOne: false
+            referencedRelation: "sports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sport_entry_event_fk"
+            columns: ["event_id", "edition_id", "sport_id"]
+            isOneToOne: false
+            referencedRelation: "championship_events"
+            referencedColumns: ["id", "edition_id", "sport_id"]
+          },
+          {
+            foreignKeyName: "sport_entry_participant_fk"
+            columns: ["participant_id", "state_id", "edition_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id", "edition_id"]
+          },
+        ]
+      }
       participant_sports: {
         Row: {
           created_at: string
@@ -406,6 +578,43 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      sports: {
+        Row: {
+          code: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          registration_fields: NonNullable<Json>
+          sport_format: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          registration_fields?: NonNullable<Json>
+          sport_format?: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          registration_fields?: NonNullable<Json>
+          sport_format?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       states: {
         Row: {

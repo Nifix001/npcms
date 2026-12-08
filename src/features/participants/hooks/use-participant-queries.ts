@@ -17,6 +17,9 @@ import {
   archiveParticipantAction,
   getCurrentEditionAction,
 } from "../actions/participant.actions";
+import type {
+  ParticipantUpdateDatabaseInput,
+} from "../schemas/participant-database.schema";
 
 import type {
   ParticipantFilters,
@@ -117,7 +120,8 @@ export function useParticipantMutations() {
       values,
     }: {
       id: string;
-      values: ParticipantDatabaseInput;
+      // values: ParticipantDatabaseInput;
+      values: ParticipantUpdateDatabaseInput;
     }) =>
       updateParticipantAction(id, values),
 

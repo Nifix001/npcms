@@ -82,8 +82,9 @@ export const mockParticipants: Participant[] =
         weight: String(40 + index),
         shoeSize: "40",
         shirtSize: "M",
-        position: "MIDFIELDER",
-        jerseyNumber: String(index + 1),
+        // position: "MIDFIELDER",
+        // jerseyNumber: String(index + 1),
+        sportEntries: [],
 
         passportPhoto: hasDocuments
           ? "demo-passport.jpg"

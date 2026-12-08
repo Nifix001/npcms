@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import type { Json } from "@/types/database.types";
 
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,37 +17,86 @@ import {
 
 import {
   participantDatabaseSchema,
+  participantUpdateDatabaseSchema,
   type ParticipantDatabaseInput,
+  type ParticipantUpdateDatabaseInput,
 } from "../schemas/participant-database.schema";
 
-function buildPayload(values: ParticipantDatabaseInput) {
+// function buildPayload(values: ParticipantDatabaseInput) {
+//   return {
+//     personal: {
+//       surname: values.surname,
+//       firstName: values.firstName,
+//       otherNames: values.otherNames,
+//       nickname: values.nickname,
+//       dateOfBirth: values.dateOfBirth,
+//       gender: values.gender,
+//       nationality: values.nationality,
+//       placeOfBirth: values.placeOfBirth,
+//       email: values.email,
+//       phone: values.phone,
+//       admissionNumber: values.admissionNumber,
+//       yearAdmitted: values.yearAdmitted,
+//       hobbies: values.hobbies,
+//     },
+
+//     sports: {
+//       height: values.height,
+//       weight: values.weight,
+//       shoeSize: values.shoeSize,
+//       shirtSize: values.shirtSize,
+//       position: values.position,
+//       jerseyNumber: values.jerseyNumber,
+//     },
+//   };
+// }
+
+function buildPayload(
+  values:
+    | ParticipantDatabaseInput
+    | ParticipantUpdateDatabaseInput
+) {
   return {
     personal: {
       surname: values.surname,
       firstName: values.firstName,
       otherNames: values.otherNames,
       nickname: values.nickname,
+
       dateOfBirth: values.dateOfBirth,
       gender: values.gender,
+
       nationality: values.nationality,
       placeOfBirth: values.placeOfBirth,
+
+      // NIN goes directly to the protected registration RPC.
+      nin: values.nin,
+
       email: values.email,
       phone: values.phone,
+
       admissionNumber: values.admissionNumber,
       yearAdmitted: values.yearAdmitted,
       hobbies: values.hobbies,
     },
 
     sports: {
-      height: values.height,
-      weight: values.weight,
-      shoeSize: values.shoeSize,
-      shirtSize: values.shirtSize,
-      position: values.position,
-      jerseyNumber: values.jerseyNumber,
+      measurements: {
+        height: values.height,
+        weight: values.weight,
+        shoeSize: values.shoeSize,
+        shirtSize: values.shirtSize,
+      },
+
+      entries: values.sportEntries.map((entry) => ({
+        sportId: entry.sportId,
+        eventId: entry.eventId,
+        attributes: (entry.attributes ?? {}) as Json,
+      })),
     },
   };
 }
+
 
 function refreshOperationalPages() {
   revalidatePath("/participants");
@@ -132,8 +182,10 @@ export async function updateParticipantAction(
 
   const participantId = z.string().uuid().parse(id);
 
-  const values =
-    participantDatabaseSchema.parse(input);
+  // const values =
+  //   participantDatabaseSchema.parse(input);
+
+  const values = participantUpdateDatabaseSchema.parse(input);
 
   const existing =
     await getParticipantAction(participantId);
@@ -358,5 +410,57 @@ export async function getParticipantsAction(
     totalPages: Math.ceil(
       (count ?? 0) / filters.pageSize
     ),
+  };
+}
+
+export async function getSportsCatalogAction(
+  editionId: string
+) {
+  await requireAdmin();
+
+  const id = z.string().uuid().parse(editionId);
+
+  const supabase = await createClient();
+
+  const [sportsResult, eventsResult] = await Promise.all([
+    supabase
+      .from("sports")
+      .select(`
+        id,
+        code,
+        name,
+        description,
+        sport_format,
+        registration_fields
+      `)
+      .eq("is_active", true)
+      .order("name"),
+
+    supabase
+      .from("championship_events")
+      .select(`
+        id,
+        sport_id,
+        name,
+        discipline,
+        gender_category,
+        registration_fields
+      `)
+      .eq("edition_id", id)
+      .eq("is_active", true)
+      .order("name"),
+  ]);
+
+  if (sportsResult.error) {
+    throwDatabaseError(sportsResult.error);
+  }
+
+  if (eventsResult.error) {
+    throwDatabaseError(eventsResult.error);
+  }
+
+  return {
+    sports: sportsResult.data ?? [],
+    events: eventsResult.data ?? [],
   };
 }

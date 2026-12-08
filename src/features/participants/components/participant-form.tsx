@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import {
+  get,
   useForm,
   useWatch,
   type FieldPath,
@@ -73,6 +74,10 @@ import {
   useParticipantMutations,
 } from "../hooks/use-participant-queries";
 
+import {
+  useSportsCatalog,
+} from "../hooks/use-sports-catalog";
+
 const steps = [
   "Personal Information",
   "School Information",
@@ -98,8 +103,12 @@ const stepFields: FieldPath<FormValues>[][] = [
     "admissionNumber", "yearAdmitted",
   ],
   [
-    "hobbies", "height", "weight", "shoeSize", "shirtSize",
-    "position", "jerseyNumber",
+    "hobbies",
+    "height",
+    "weight",
+    "shoeSize",
+    "shirtSize",
+    "sportEntries",
   ],
   [], // Documents
   [], // Review
@@ -153,7 +162,11 @@ export function ParticipantForm({
 
     defaultValues: participant
       ? {
-          ...participantSchema.parse(participant),
+          ...participantSchema.parse({
+            ...participant,
+            nin: "",
+            sportEntries: [],
+          }),
           editionId: edition?.id ?? "",
         }
       : {
@@ -176,6 +189,7 @@ export function ParticipantForm({
     register,
     trigger,
     setValue,
+    setError,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = form;
@@ -202,21 +216,141 @@ export function ParticipantForm({
     schoolResult?.totalPages ?? 1
   );
 
+  const {
+    data: sportsCatalog,
+    isPending: sportsLoading,
+  } = useSportsCatalog(edition?.id ?? "");
+
+  const availableSports = sportsCatalog?.sports ?? [];
+  const availableEvents = sportsCatalog?.events ?? [];
+
+  function handleSportToggle(
+  sportId: string,
+  checked: boolean
+) {
+  const current = values.sportEntries ?? [];
+
+  const updated = checked
+    ? [
+        ...current,
+        {
+          sportId,
+          eventId: null,
+          attributes: {},
+        },
+      ]
+    : current.filter(
+        (entry) => entry.sportId !== sportId
+      );
+
+  setValue("sportEntries", updated, {
+    shouldValidate: true,
+    shouldDirty: true,
+  });
+}
+
+function handleEventToggle(
+    sportId: string,
+    eventId: string,
+    checked: boolean
+  ) {
+    const current = values.sportEntries ?? [];
+
+    const otherSports = current.filter(
+      (entry) => entry.sportId !== sportId
+    );
+
+    const currentSportEvents = current.filter(
+      (entry) => entry.sportId === sportId
+    );
+
+    const updatedSportEvents = checked
+      ? [
+          ...currentSportEvents.filter(
+            (entry) => entry.eventId !== null
+          ),
+          {
+            sportId,
+            eventId,
+            attributes: {},
+          },
+        ]
+      : currentSportEvents.filter(
+          (entry) => entry.eventId !== eventId
+        );
+
+    setValue(
+      "sportEntries",
+      [
+        ...otherSports,
+        ...(updatedSportEvents.length
+          ? updatedSportEvents
+          : [
+              {
+                sportId,
+                eventId: null,
+                attributes: {},
+              },
+            ]),
+      ],
+      {
+        shouldValidate: true,
+        shouldDirty: true,
+      }
+    );
+  }
+
   const canArchive =
     Boolean(participant) &&
     can(PERMISSIONS.PARTICIPANTS_ARCHIVE) &&
     canAccessState(participant!.stateId);
 
+  // async function nextStep() {
+  //   const valid = await trigger(stepFields[step], {
+  //     shouldFocus: true,
+  //   });
+
+  //   if (valid) {
+  //     setStep((previous) =>
+  //       Math.min(previous + 1, steps.length - 1)
+  //     );
+  //   }
+  // }
   async function nextStep() {
     const valid = await trigger(stepFields[step], {
       shouldFocus: true,
     });
 
-    if (valid) {
-      setStep((previous) =>
-        Math.min(previous + 1, steps.length - 1)
-      );
+    if (!valid) return;
+
+    if (
+      step === 0 &&
+      !isEditing &&
+      !/^\d{11}$/.test(form.getValues("nin"))
+    ) {
+      setError("nin", {
+        type: "manual",
+        message: "Enter your 11-digit NIN.",
+      });
+
+      return;
     }
+
+    if (
+      step === 2 &&
+      (!form.getValues("sportEntries")?.length)
+    ) {
+      setError("sportEntries", {
+        type: "manual",
+        message: "Select at least one sport.",
+      });
+
+      return;
+    }
+
+    setStep((previous) =>
+      Math.min(previous + 1, steps.length - 1)
+    );
   }
 
   async function onSubmit(formValues: FormValues) {
@@ -281,6 +415,9 @@ export function ParticipantForm({
     type = "text",
     required = false
   ) {
+
+    const error = get(errors, name) as { message?: string } | undefined;
+
     return (
       <div className="space-y-2">
         <Label htmlFor={name}>
@@ -294,13 +431,13 @@ export function ParticipantForm({
           id={name}
           type={type}
           {...register(name)}
-          aria-invalid={Boolean(errors[name])}
+          aria-invalid={Boolean(error)}
           placeholder={`Enter ${label.toLowerCase()}`}
         />
 
-        {errors[name] && (
+        {error && (
           <p className="text-xs text-destructive">
-            {errors[name]?.message as string}
+            {error?.message as string}
           </p>
         )}
       </div>
@@ -313,6 +450,9 @@ export function ParticipantForm({
     options: { value: string; label: string }[],
     locked = false
   ) {
+
+    const error = get(errors, name) as { message?: string } | undefined;
+
     return (
       <div className="space-y-2">
         <Label htmlFor={name}>{label}</Label>
@@ -349,10 +489,8 @@ export function ParticipantForm({
           ))}
         </select>
 
-        {errors[name] && (
-          <p className="text-xs text-destructive">
-            {errors[name]?.message as string}
-          </p>
+        {error?.message && (
+          <p className="text-xs text-destructive">{error.message}</p>
         )}
       </div>
     );
@@ -479,20 +617,14 @@ export function ParticipantForm({
 
                   {renderInput("nationality", "Nationality", "text", true)}
                   {renderInput("placeOfBirth", "Place of Birth", "text", true)}
-                  <div className="space-y-2">
-                    <Label>National Identification Number</Label>
-
-                    <Input
-                      value=""
-                      disabled
-                      placeholder="Temporarily unavailable"
-                    />
-
-                    <p className="text-xs text-muted-foreground">
-                      NIN collection will be enabled after secure identity
-                      storage integration.
-                    </p>
-                  </div>
+                  {renderInput(
+                    "nin",
+                    isEditing
+                      ? "New NIN (leave blank to retain existing NIN)"
+                      : "National Identification Number",
+                    "text",
+                    !isEditing
+                  )}
                   {renderInput("phone", "Phone Number", "tel")}
                   {renderInput("email", "Email Address", "email")}
                 </div>
@@ -685,7 +817,7 @@ export function ParticipantForm({
               )}
 
               {/* Sports information */}
-              {step === 2 && (
+              {/* {step === 2 && (
                 <div className="grid gap-5 sm:grid-cols-2">
                   {renderInput("height", "Height (cm)", "number", true)}
                   {renderInput("weight", "Weight (kg)", "number", true)}
@@ -718,7 +850,169 @@ export function ParticipantForm({
                     {renderInput("hobbies", "Hobbies")}
                   </div>
                 </div>
+              )} */}
+
+              {/* Sports information */}
+              {step === 2 && (
+                <div className="space-y-6">
+
+                  {/* General measurements */}
+                  <div>
+                    <h3 className="font-semibold">
+                      General Athlete Measurements
+                    </h3>
+
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Measurements are optional where they are not
+                      applicable to a particular competition.
+                    </p>
+
+                    <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                      {renderInput("height", "Height (cm)", "number")}
+                      {renderInput("weight", "Weight (kg)", "number")}
+                      {renderInput("shoeSize", "Shoe Size")}
+
+                      {renderSelect(
+                        "shirtSize",
+                        "Shirt Size",
+                        ["XS", "S", "M", "L", "XL", "XXL"].map(
+                          (size) => ({
+                            value: size,
+                            label: size,
+                          })
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-5">
+                    <h3 className="font-semibold">
+                      Sports and Competition Events
+                    </h3>
+
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Select every sport in which the participant will compete.
+                      A participant may register for multiple sports and events.
+                    </p>
+                  </div>
+
+                  {sportsLoading ? (
+                    <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+                      <Loader2 className="size-4 animate-spin" />
+                      Loading available sports...
+                    </div>
+                  ) : availableSports.length === 0 ? (
+                    <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
+                      No active sports are currently configured for NPCMS.
+                    </div>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2">
+
+                      {availableSports.map((sport) => {
+                        const selectedEntries =
+                          values.sportEntries?.filter(
+                            (entry) => entry.sportId === sport.id
+                          ) ?? [];
+
+                        const selected = selectedEntries.length > 0;
+
+                        const events = availableEvents.filter(
+                          (event) => event.sport_id === sport.id
+                        );
+
+                        return (
+                          <div
+                            key={sport.id}
+                            className={cn(
+                              "rounded-xl border p-4 transition-colors",
+                              selected && "border-primary bg-primary/5"
+                            )}
+                          >
+                            <label className="flex cursor-pointer items-start gap-3">
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                onChange={(event) =>
+                                  handleSportToggle(
+                                    sport.id,
+                                    event.target.checked
+                                  )
+                                }
+                                className="mt-1 size-4 accent-primary"
+                              />
+
+                              <span className="min-w-0 flex-1">
+                                <span className="block font-medium">
+                                  {sport.name}
+                                </span>
+
+                                <span className="block text-xs text-muted-foreground">
+                                  {sport.sport_format.toLowerCase()}
+                                </span>
+                              </span>
+                            </label>
+
+                            {selected && events.length > 0 && (
+                              <div className="mt-4 space-y-2 border-t pt-3">
+                                <p className="text-xs font-medium">
+                                  Competition events
+                                </p>
+
+                                {events.map((event) => {
+                                  const eventSelected =
+                                    selectedEntries.some(
+                                      (entry) =>
+                                        entry.eventId === event.id
+                                    );
+
+                                  return (
+                                    <label
+                                      key={event.id}
+                                      className="flex cursor-pointer items-center gap-2 text-sm"
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={eventSelected}
+                                        onChange={(e) =>
+                                          handleEventToggle(
+                                            sport.id,
+                                            event.id,
+                                            e.target.checked
+                                          )
+                                        }
+                                        className="size-4 accent-primary"
+                                      />
+
+                                      <span>{event.name}</span>
+                                    </label>
+                                  );
+                                })}
+
+                                <p className="text-xs text-muted-foreground">
+                                  Leave events unselected for general
+                                  sport registration.
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                    </div>
+                  )}
+
+                  {errors.sportEntries && (
+                    <p className="text-sm text-destructive">
+                      {errors.sportEntries.message}
+                    </p>
+                  )}
+
+                  <div className="border-t pt-4">
+                    {renderInput("hobbies", "Hobbies")}
+                  </div>
+                </div>
               )}
+
 
               {/* Documents */}
               {step === 3 && (

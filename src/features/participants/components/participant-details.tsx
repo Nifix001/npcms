@@ -306,8 +306,6 @@ export function ParticipantDetails({ id }: { id: string }) {
                   { label: "Weight", value: `${participant.weight} kg` },
                   { label: "Shoe Size", value: participant.shoeSize },
                   { label: "Shirt Size", value: participant.shirtSize },
-                  { label: "Position", value: participant.position },
-                  { label: "Jersey Number", value: participant.jerseyNumber },
                   { label: "Hobbies", value: participant.hobbies },
                 ]}
               />
