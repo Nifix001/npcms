@@ -61,22 +61,24 @@ import {
 
 const PAGE_SIZE = 10;
 
-function PhotoPreview({
-  blob,
-}: {
-  blob?: Blob;
-}) {
+function PhotoPreview({ blob }: { blob?: Blob }) {
   const [url, setUrl] = useState("");
 
   useEffect(() => {
     if (!blob) return;
 
-    const objectUrl = URL.createObjectURL(blob);
+    let cancelled = false;
+    const reader = new FileReader();
 
-    setUrl(objectUrl);
+    reader.onload = () => {
+      if (!cancelled) setUrl(String(reader.result));
+    };
+
+    reader.readAsDataURL(blob);
 
     return () => {
-      URL.revokeObjectURL(objectUrl);
+      cancelled = true;
+      reader.abort();
     };
   }, [blob]);
 

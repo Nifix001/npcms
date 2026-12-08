@@ -81,10 +81,20 @@ import {
   type Participant,
 } from "../types/participant.types";
 
+import {
+  usePermissions,
+} from "@/features/authorization/hooks/use-permissions";
+
+import {
+  PERMISSIONS,
+} from "@/features/authorization/constants/permissions";
+
 const PAGE_SIZE = 10;
 
 export function ParticipantsPage() {
   const { admin, isNationalAdmin } = useAdmin();
+
+  const { can, canAccessState } = usePermissions();
 
   const participants = useParticipants();
 
@@ -96,6 +106,7 @@ export function ParticipantsPage() {
   const [status, setStatus] = useState("all");
   const [stateFilter, setStateFilter] = useState("all");
   const [page, setPage] = useState(1);
+
 
   const [deleteTarget, setDeleteTarget] =
     useState<Participant | null>(null);
@@ -237,13 +248,15 @@ export function ParticipantsPage() {
             Bulk Upload
           </Link>
 
-          <Link
-            href="/participants/new"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <Plus className="mr-2 size-4" />
-            Add Participant
-          </Link>
+          {can(PERMISSIONS.PARTICIPANTS_CREATE) && (
+            <Link
+              href="/participants/new"
+              className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <Plus className="mr-2 size-4" />
+              Add Participant
+            </Link>
+          )}
         </div>
       </div>
 
@@ -387,7 +400,16 @@ export function ParticipantsPage() {
               </TableHeader>
 
               <TableBody>
-                {visibleParticipants.map((participant) => (
+                {visibleParticipants.map((participant) => {
+                   const canEdit =
+                    can(PERMISSIONS.PARTICIPANTS_UPDATE) &&
+                    canAccessState(participant.stateId);
+
+                  const canArchive =
+                    can(PERMISSIONS.PARTICIPANTS_ARCHIVE) &&
+                    canAccessState(participant.stateId);
+                
+                return (
                   <TableRow key={participant.id}>
 
                     <TableCell>
@@ -457,7 +479,7 @@ export function ParticipantsPage() {
                             </Link>
                           </DropdownMenuItem>
 
-                          <DropdownMenuItem>
+                          {/* <DropdownMenuItem>
                             <Link
                               href={`/participants/${participant.id}/edit`}
                               className="flex items-center"
@@ -465,8 +487,21 @@ export function ParticipantsPage() {
                               <Pencil className="mr-2 size-4" />
                               Edit Participant
                             </Link>
-                          </DropdownMenuItem>
+                          </DropdownMenuItem> */}
 
+                           {canEdit && (
+                              <DropdownMenuItem>
+                                <Link
+                                  href={`/participants/${participant.id}/edit`}
+                                  className="flex items-center"
+                                >
+                                  <Pencil className="mr-2 size-4" />
+                                  Edit Participant
+                                </Link>
+                              </DropdownMenuItem>
+                            )}
+
+{/* 
                           <DropdownMenuItem
                             className="text-destructive"
                             onSelect={() =>
@@ -475,12 +510,21 @@ export function ParticipantsPage() {
                           >
                             <Trash2 className="mr-2 size-4" />
                             Delete Participant
-                          </DropdownMenuItem>
+                          </DropdownMenuItem> */}
+                           {canArchive && (
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onSelect={() => setDeleteTarget(participant)}
+                              >
+                                <Trash2 className="mr-2 size-4" />
+                                Delete Participant
+                              </DropdownMenuItem>
+                            )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                ))}
+                )})}
 
                 {!visibleParticipants.length && (
                   <TableRow>

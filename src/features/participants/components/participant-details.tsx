@@ -71,12 +71,20 @@ function InformationGrid({
   );
 }
 
-export function ParticipantDetails({
-  id,
-}: {
-  id: string;
-}) {
+// export function ParticipantDetails({
+//   id,
+// }: {
+//   id: string;
+// }) {
+//   const participant = useParticipant(id);
+export function ParticipantDetails({ id }: { id: string }) {
   const participant = useParticipant(id);
+  const { isNationalAdmin } = useAdmin();
+
+  const documents = useNPCMSStore((state) => state.documents);
+  const exemptions = useNPCMSStore(
+    (state) => state.biometricExemptions
+  );
 
   if (!participant) {
     return (
@@ -105,15 +113,6 @@ export function ParticipantDetails({
 
   const fullName = getParticipantName(participant);
 
-  const { isNationalAdmin } = useAdmin();
-
-  const documents = useNPCMSStore(
-    (state) => state.documents
-  );
-
-  const exemptions = useNPCMSStore(
-    (state) => state.biometricExemptions
-  );
 
   const exemption = exemptions.find(
     (item) => item.participantId === id
@@ -334,7 +333,7 @@ export function ParticipantDetails({
                       </h3>
 
                       <p className="mt-2 text-sm text-muted-foreground">
-                        Manage the participant's official
+                        Manage the participant&apos;s official
                         passport photograph.
                       </p>
                     </div>

@@ -2,7 +2,6 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 
 import {
     Card,
@@ -33,6 +32,7 @@ import type {
     RecentParticipant,
     ParticipantStatus,
 } from "../types/dashboard.types";
+import { useRouter } from "next/navigation";
 
 const statusStyles: Record<
     ParticipantStatus,
@@ -67,6 +67,9 @@ export function RecentParticipants({
     data,
     showState = true,
 }: RecentParticipantsProps) {
+    
+    const router = useRouter();
+
     return (
         <Card className="min-w-0 shadow-none">
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -85,7 +88,7 @@ export function RecentParticipants({
                     size="sm"
                     className="text-primary"
                     onClick={() => {
-                        window.location.href = "/participants";
+                        router.push("/participants");
                     }}
                 >
                     View all

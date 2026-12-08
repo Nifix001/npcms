@@ -10,7 +10,7 @@ import {
   Save,
 } from "lucide-react";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
@@ -48,9 +48,10 @@ export function SchoolForm({
     (state) => state.updateSchool
   );
 
+
   const {
     register,
-    watch,
+    control,
     setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
@@ -76,6 +77,9 @@ export function SchoolForm({
             : "",
         },
   });
+
+  const stateId = useWatch({ control, name: "stateId" });
+
 
   function submit(values: SchoolFormValues) {
     try {
@@ -181,7 +185,8 @@ export function SchoolForm({
 
                 <select
                   id="stateId"
-                  value={watch("stateId")}
+                  // value={watch("stateId")}
+                  value={stateId}
                   disabled={isStateAdmin || Boolean(school)}
                   onChange={(event) =>
                     setValue("stateId", event.target.value, {

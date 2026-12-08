@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import {
   Eye,
   EyeOff,
-  ArrowRight,
+  // ArrowRight,
   ShieldCheck,
   Trophy,
   Loader2,

@@ -1,9 +1,7 @@
-import { notFound } from "next/navigation";
-
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { AdminProvider } from "@/providers/admin-provider";
 
-import type { AdminProfile } from "@/types/auth.types";
+// import type { AdminProfile } from "@/types/auth.types";
 
 // const mockAdmin: AdminProfile = {
 //   id: "demo-admin-002",
@@ -14,14 +12,14 @@ import type { AdminProfile } from "@/types/auth.types";
 //   stateName: "Ondo State",
 // };
 
-const mockAdmin: AdminProfile = {
-  id: "demo-admin-001",
-  fullName: "National Admin",
-  email: "admin@example.com",
-  role: "NATIONAL_ADMIN",
-  stateId: null,
-  stateName: null,
-};
+// const mockAdmin: AdminProfile = {
+//   id: "demo-admin-001",
+//   fullName: "National Admin",
+//   email: "admin@example.com",
+//   role: "NATIONAL_ADMIN",
+//   stateId: null,
+//   stateName: null,
+// };
 
 
 import type {

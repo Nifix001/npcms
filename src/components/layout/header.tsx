@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { navigation } from "@/constants/navigation";
+import { navigationGroups } from "@/constants/navigation";
 
 import {
   useLogout,
@@ -61,7 +61,7 @@ export function Header({
     isLoggingOut,
   } = useLogout();
 
-  const currentPage = navigation
+  const currentPage = navigationGroups
     .flatMap((group) => group.items)
     .filter(
       (item) =>

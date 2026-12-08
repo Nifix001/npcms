@@ -93,19 +93,23 @@ export function IndividualPhotoUpload({
         .includes(search.toLowerCase())
   );
 
+  // useEffect(() => {
+  //   if (!photo) return;
+
+  //   const url = URL.createObjectURL(
+  //     photo.blob
+  //   );
+  //   setPreview(url);
+
+  //   return () => {
+  //     URL.revokeObjectURL(url);
+  //   };
+  // }, [photo]);
   useEffect(() => {
-    if (!photo) return;
-
-    const url = URL.createObjectURL(
-      photo.blob
-    );
-
-    setPreview(url);
-
     return () => {
-      URL.revokeObjectURL(url);
+      if (preview) URL.revokeObjectURL(preview);
     };
-  }, [photo]);
+  }, [preview]);
 
   function selectParticipant(id: string) {
     setParticipantId(id);
@@ -130,11 +134,9 @@ export function IndividualPhotoUpload({
     setProcessing(true);
 
     try {
-      const result =
-        await processPassportPhoto(file);
-
+      const result = await processPassportPhoto(file);
       setPhoto(result);
-
+      setPreview(URL.createObjectURL(result.blob));
       setExpectedReference(
         participant.passportPhoto
       );
