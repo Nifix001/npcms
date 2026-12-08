@@ -23,6 +23,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -138,36 +139,45 @@ export function Header({
         <div className="hidden h-8 w-px bg-border sm:block" />
 
         <DropdownMenu>
-          <DropdownMenuTrigger render={<button className="flex items-center gap-3 rounded-lg p-1 text-left"/>}>
+          <DropdownMenuTrigger
+            render={
+              <button
+                type="button"
+                aria-label="Open account menu"
+                className="flex items-center gap-3 rounded-lg p-1 text-left"
+              />
+            }
+          >
+            <Avatar className="size-9">
+              <AvatarImage src={admin.avatarUrl} />
 
-              <Avatar className="size-9">
-                <AvatarImage src={admin.avatarUrl} />
+              <AvatarFallback className="bg-accent font-semibold text-accent-foreground">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
 
-                <AvatarFallback className="bg-accent font-semibold text-accent-foreground">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
+            <div className="hidden md:block">
+              <p className="text-sm font-semibold">
+                {admin.fullName}
+              </p>
 
-              <div className="hidden md:block">
-                <p className="text-sm font-semibold">
-                  {admin.fullName}
-                </p>
+              <p className="text-[11px] text-muted-foreground">
+                {ADMIN_ROLE_LABELS[admin.role]}
+              </p>
+            </div>
 
-                <p className="text-[11px] text-muted-foreground">
-                  {ADMIN_ROLE_LABELS[admin.role]}
-                </p>
-              </div>
-
-              <ChevronDown className="hidden size-4 text-muted-foreground md:block" />
+            <ChevronDown className="hidden size-4 text-muted-foreground md:block" />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>
-              <p>{admin.fullName}</p>
-              <p className="mt-1 truncate text-xs font-normal text-muted-foreground">
-                {admin.email}
-              </p>
-            </DropdownMenuLabel>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>
+                <p>{admin.fullName}</p>
+                <p className="mt-1 truncate text-xs font-normal text-muted-foreground">
+                  {admin.email}
+                </p>
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
 
             <DropdownMenuSeparator />
 
@@ -187,19 +197,8 @@ export function Header({
 
             <DropdownMenuSeparator />
 
-            {/* <DropdownMenuItem
-              className="text-destructive"
-              onClick={() =>
-                toast.info("Authentication is not connected yet.")
-              }
-            >
-              <LogOut className="mr-2 size-4" />
-              Sign out
-            </DropdownMenuItem> */}
             <DropdownMenuItem
-              onSelect={() => {
-                void logout();
-              }}
+              onClick={logout}
               disabled={isLoggingOut}
               className="text-destructive"
             >
