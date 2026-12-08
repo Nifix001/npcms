@@ -31,7 +31,20 @@ import { RegistrationTable } from "./registration-table";
 import { RecentParticipants } from "./recent-participants";
 import { RecentActivities } from "./recent-activities";
 import { QuickActions } from "./quick-actions";
+
 import { useSchools } from "@/features/schools/hooks/use-schools";
+import { useCurrentEdition } from "@/features/participants/hooks/use-participant-queries";
+import { useDashboardStats } from "../hooks/use-dashboard-stats";
+import type { DashboardStats } from "../types/dashboard.types";
+import { useStates } from "@/features/states/hooks/use-states";
+
+const EMPTY_STATS: DashboardStats = {
+  totalParticipants: 0,
+  totalSchools: 0,
+  verifiedParticipants: 0,
+  pendingParticipants: 0,
+  rejectedParticipants: 0,
+};
 
 export function DashboardOverview() {
   const {
@@ -40,10 +53,13 @@ export function DashboardOverview() {
     isStateAdmin,
   } = useAdmin();
 
+  const { data: edition } = useCurrentEdition();
+  const { data: states = [] } = useStates();
+
   const [selectedState, setSelectedState] =
     useState("all");
-  const participants = useParticipants();
 
+  const participants = useParticipants();
   const schools = useSchools();
 
   const activities = useNPCMSStore(
@@ -56,6 +72,26 @@ export function DashboardOverview() {
     ? admin.stateId
     : selectedState;
 
+  // Resolve the selected state UUID before calling hooks.
+  // An empty string means the UUID is not yet available
+  // or the state administrator has no valid assignment.
+  const selectedStateUuid = isStateAdmin
+    ? admin.stateUuid ?? ""
+    : selectedState === "all"
+      ? null
+      : states.find(
+          (state) => state.code === selectedState
+        )?.id ?? "";
+
+  // Always call this hook before any conditional return.
+  const { data: liveStats } = useDashboardStats(
+    edition?.id ?? "",
+    selectedStateUuid
+  );
+
+  const stats = liveStats ?? EMPTY_STATS;
+
+  // State assignment validation.
   if (
     !effectiveState ||
     (effectiveState !== "all" &&
@@ -81,13 +117,11 @@ export function DashboardOverview() {
   }
 
   const data = buildDashboardData(
-  participants,
-  activities,
-  effectiveState,
-  schools
-);
-
-  const { stats } = data;
+    participants,
+    activities,
+    effectiveState,
+    schools
+  );
 
   const isNationalOverview =
     isNationalAdmin && effectiveState === "all";

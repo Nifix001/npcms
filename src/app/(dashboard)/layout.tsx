@@ -1,5 +1,6 @@
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { AdminProvider } from "@/providers/admin-provider";
+import { QueryProvider } from "@/providers/query-provider";
 
 // import type { AdminProfile } from "@/types/auth.types";
 
@@ -48,33 +49,35 @@ export default async function DashboardLayout({
 
   return (
     <AdminProvider admin={admin}>
-      <DashboardShell admin={admin}>
-        {demoEnabled ? (
-          <>
-            <div className="mb-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-              Development mode: authentication
-              is connected to Supabase, but
-              operational records are still
-              demonstration data.
+      <QueryProvider key={admin.id}>
+        <DashboardShell admin={admin}>
+          {demoEnabled ? (
+            <>
+              <div className="mb-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
+                Development mode: authentication
+                is connected to Supabase, but
+                operational records are still
+                demonstration data.
+              </div>
+
+              {children}
+            </>
+          ) : (
+            <div className="space-y-3 rounded-xl border p-6">
+              <h1 className="text-xl font-semibold">
+                Welcome, {admin.fullName}
+              </h1>
+
+              <p className="text-sm text-muted-foreground">
+                Your administrator account is
+                authenticated successfully.
+                Operational modules will become
+                available after database integration.
+              </p>
             </div>
-
-            {children}
-          </>
-        ) : (
-          <div className="space-y-3 rounded-xl border p-6">
-            <h1 className="text-xl font-semibold">
-              Welcome, {admin.fullName}
-            </h1>
-
-            <p className="text-sm text-muted-foreground">
-              Your administrator account is
-              authenticated successfully.
-              Operational modules will become
-              available after database integration.
-            </p>
-          </div>
-        )}
-      </DashboardShell>
+          )}
+        </DashboardShell>
+      </QueryProvider>
     </AdminProvider>
   );
 }

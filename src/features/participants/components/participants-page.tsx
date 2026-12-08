@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 
 import {
@@ -63,23 +63,10 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { useAdmin } from "@/providers/admin-provider";
-import { useNPCMSStore } from "@/stores/npcms-store";
-
-import {
-  NIGERIAN_STATES,
-  getStateName,
-} from "@/constants/states";
-
 import { StatCard } from "@/features/dashboard/components/stat-card";
 
-import { useParticipants } from "../hooks/use-participants";
 import { ParticipantStatus } from "./participant-status";
-
-import {
-  getParticipantName,
-  getBiometricStatus,
-  type Participant,
-} from "../types/participant.types";
+import { useStates } from "@/features/states/hooks/use-states";
 
 import {
   usePermissions,
@@ -88,90 +75,124 @@ import {
 import {
   PERMISSIONS,
 } from "@/features/authorization/constants/permissions";
+import { useCurrentEdition, useParticipantsQuery, useParticipantMutations } from "../hooks/use-participant-queries";
+import { useDebounce } from "@/hooks/use-debounce";
+import { ParticipantFilters } from "../types/participant-database.types";
 
 const PAGE_SIZE = 10;
 
 export function ParticipantsPage() {
-  const { admin, isNationalAdmin } = useAdmin();
+  const { admin, isNationalAdmin, isStateAdmin } = useAdmin();
 
   const { can, canAccessState } = usePermissions();
 
-  const participants = useParticipants();
+  const { data: states = [] } = useStates();
+  const { data: edition } = useCurrentEdition();
 
-  const deleteParticipant = useNPCMSStore(
-    (state) => state.deleteParticipant
-  );
+  const { archiveParticipant } = useParticipantMutations();
 
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] =
+    useState<ParticipantFilters["verificationStatus"]>("all");
+
   const [stateFilter, setStateFilter] = useState("all");
   const [page, setPage] = useState(1);
 
+  const [biometricStatus] =
+    useState<ParticipantFilters["biometricStatus"]>("all");
 
   const [deleteTarget, setDeleteTarget] =
-    useState<Participant | null>(null);
+    useState<ParticipantRow | null>(null);
 
-  const filtered = useMemo(() => {
-    return participants
-      .filter((participant) => {
-        const text = [
-          getParticipantName(participant),
-          participant.registrationId,
-          participant.schoolName,
-          getStateName(participant.stateId),
-        ]
-          .join(" ")
-          .toLowerCase();
+  const debouncedSearch = useDebounce(search);
 
-        return (
-          text.includes(search.toLowerCase()) &&
-          (
-            status === "all" ||
-            participant.verificationStatus === status
-          ) &&
-          (
-            !isNationalAdmin ||
-            stateFilter === "all" ||
-            participant.stateId === stateFilter
-          )
-        );
-      })
-      .sort((a, b) =>
-        b.createdAt.localeCompare(a.createdAt)
-      );
-  }, [
-    participants,
-    search,
-    status,
-    stateFilter,
-    isNationalAdmin,
-  ]);
+  // The UI uses state codes, while Supabase uses UUIDs.
+  const selectedStateUuid = isStateAdmin
+    ? admin.stateUuid ?? ""
+    : stateFilter === "all"
+      ? "all"
+      : states.find(
+          (state) => state.code === stateFilter
+        )?.id ?? "";
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filtered.length / PAGE_SIZE)
-  );
+  const {
+    data,
+  } = useParticipantsQuery({
+    editionId: edition?.id ?? "",
+    stateId: selectedStateUuid,
+    schoolId: "all",
+    verificationStatus: status,
+    biometricStatus,
+    search: debouncedSearch,
+    page,
+    pageSize: PAGE_SIZE,
+  });
 
-  const currentPage = Math.min(page, totalPages);
-  const start = (currentPage - 1) * PAGE_SIZE;
+  const participants = data?.data ?? [];
+  const totalParticipants = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
 
-  const visibleParticipants = filtered.slice(
-    start,
-    start + PAGE_SIZE
-  );
+  const start = (page - 1) * PAGE_SIZE;
 
-  function handleDelete() {
+  type ParticipantRow = NonNullable<
+    typeof data
+  >["data"][number];
+
+  function rowName(row: ParticipantRow) {
+    return [
+      row.surname,
+      row.first_name,
+      row.other_names,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    setPage(1);
+  }
+
+  // Base UI permits null when the selection is cleared.
+  function handleStateChange(value: string | null) {
+    setStateFilter(value ?? "all");
+    setPage(1);
+  }
+
+  function handleVerificationChange(
+    value: string | null
+  ) {
+    setStatus(
+      (value ?? "all") as ParticipantFilters["verificationStatus"]
+    );
+    setPage(1);
+  }
+
+  function handleReset() {
+    setSearch("");
+    setStatus("all");
+    setStateFilter("all");
+    setPage(1);
+  }
+
+  async function handleArchive() {
     if (!deleteTarget) return;
 
     try {
-      deleteParticipant(deleteTarget.id, admin);
-      toast.success("Participant deleted successfully.");
+      await archiveParticipant.mutateAsync(
+        deleteTarget.id
+      );
+
+      toast.success(
+        "Participant archived successfully."
+      );
+
       setDeleteTarget(null);
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Unable to delete participant."
+          : "Unable to archive participant."
       );
     }
   }
@@ -179,7 +200,7 @@ export function ParticipantsPage() {
   const stats = [
     {
       title: "Total Participants",
-      value: participants.length,
+      value: totalParticipants,
       description: "Active participant registrations",
       icon: Users,
       variant: "blue" as const,
@@ -187,31 +208,32 @@ export function ParticipantsPage() {
     {
       title: "Verified",
       value: participants.filter(
-        (p) => p.verificationStatus === "VERIFIED"
+        (p) => p.verification_status === "VERIFIED"
       ).length,
-      description: "Approved participants",
+      description: "On this page",
       icon: ShieldCheck,
       variant: "green" as const,
     },
     {
       title: "Pending",
       value: participants.filter(
-        (p) => p.verificationStatus === "PENDING"
+        (p) => p.verification_status === "PENDING"
       ).length,
-      description: "Awaiting verification",
+      description: "On this page",
       icon: Clock,
       variant: "amber" as const,
     },
     {
       title: "Rejected",
       value: participants.filter(
-        (p) => p.verificationStatus === "REJECTED"
+        (p) => p.verification_status === "REJECTED"
       ).length,
-      description: "Rejected applications",
+      description: "On this page",
       icon: CircleX,
       variant: "red" as const,
     },
   ];
+
 
   return (
     <div className="space-y-6">
@@ -295,51 +317,48 @@ export function ParticipantsPage() {
                 value={search}
                 placeholder="Search name, school or registration ID..."
                 className="pl-9"
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
+                // onChange={(event) => {
+                //   setSearch(event.target.value);
+                //   setPage(1);
+                // }}
+                onChange={(event) =>
+                  handleSearchChange(event.target.value)
+                }
               />
             </div>
 
             {isNationalAdmin && (
-              <Select
-                value={stateFilter}
-                onValueChange={(value) => {
-                  setStateFilter(value ?? "all");
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="w-full lg:w-47.5">
-                  <SelectValue placeholder="Select state" />
-                </SelectTrigger>
+                <Select
+                  value={stateFilter}
+                  onValueChange={handleStateChange}
+                >
+                  <SelectTrigger className="w-full lg:w-47.5">
+                    <SelectValue placeholder="Select state" />
+                  </SelectTrigger>
 
-                <SelectContent>
-                  <SelectItem value="all">
-                    All States & FCT
-                  </SelectItem>
-
-                  {NIGERIAN_STATES.map((state) => (
-                    <SelectItem
-                      key={state.code}
-                      value={state.code}
-                    >
-                      {state.name}
+                  <SelectContent>
+                    <SelectItem value="all">
+                      All States & FCT
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+
+                    {states.map((state) => (
+                      <SelectItem
+                        key={state.id}
+                        value={state.code}
+                      >
+                        {state.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
 
             <Select
               value={status}
-              onValueChange={(value) => {
-                setStatus(value ?? "all");
-                setPage(1);
-              }}
+              onValueChange={handleVerificationChange}
             >
               <SelectTrigger className="w-full lg:w-45">
-                <SelectValue />
+                <SelectValue placeholder="All Statuses" />
               </SelectTrigger>
 
               <SelectContent>
@@ -365,7 +384,7 @@ export function ParticipantsPage() {
               </SelectContent>
             </Select>
 
-            <Button
+            {/* <Button
               variant="ghost"
               onClick={() => {
                 setSearch("");
@@ -373,6 +392,12 @@ export function ParticipantsPage() {
                 setStateFilter("all");
                 setPage(1);
               }}
+            >
+              Reset
+            </Button> */}
+            <Button
+              variant="ghost"
+              onClick={handleReset}
             >
               Reset
             </Button>
@@ -400,14 +425,22 @@ export function ParticipantsPage() {
               </TableHeader>
 
               <TableBody>
-                {visibleParticipants.map((participant) => {
+                {participants.map((participant) => {
                    const canEdit =
                     can(PERMISSIONS.PARTICIPANTS_UPDATE) &&
-                    canAccessState(participant.stateId);
+                    canAccessState(participant.state_id);
 
                   const canArchive =
                     can(PERMISSIONS.PARTICIPANTS_ARCHIVE) &&
-                    canAccessState(participant.stateId);
+                    canAccessState(participant.state_id);
+
+                    const fullName = [
+                      participant.surname,
+                      participant.first_name,
+                      participant.other_names,
+                      ]
+                      .filter(Boolean)
+                      .join(" ");
                 
                 return (
                   <TableRow key={participant.id}>
@@ -418,41 +451,41 @@ export function ParticipantsPage() {
                         className="flex min-w-55 items-center gap-3"
                       >
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                          {participant.firstName[0]}
+                          {participant.first_name[0]}
                           {participant.surname[0]}
                         </div>
 
                         <div>
                           <p className="font-medium hover:text-primary">
-                            {getParticipantName(participant)}
+                            {/* {rowName(participant)} */}
+                            {fullName}
                           </p>
 
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {participant.registrationId}
+                            {participant.registration_id}
                           </p>
                         </div>
                       </Link>
                     </TableCell>
 
                     <TableCell className="min-w-40">
-                      {participant.schoolName}
+                      {/* {participant.schools?.name ?? "—"} */}
+                      {participant.schools?.name ?? "Unavailable"}
                     </TableCell>
 
                     {isNationalAdmin && (
                       <TableCell>
-                        {getStateName(participant.stateId)}
+                        {participant.states?.name ?? "Unavailable"}
                       </TableCell>
                     )}
 
                     <TableCell className="text-xs">
-                      {getBiometricStatus(
-                        participant.biometrics
-                      ).replaceAll("_", " ")}
+                      {participant.biometric_status.replaceAll("_", " ")}
                     </TableCell>
 
                     <TableCell>
                       <ParticipantStatus
-                        status={participant.verificationStatus}
+                        status={participant.verification_status}
                       />
                     </TableCell>
 
@@ -501,7 +534,7 @@ export function ParticipantsPage() {
                               </DropdownMenuItem>
                             )}
 
-{/* 
+                        {/* 
                           <DropdownMenuItem
                             className="text-destructive"
                             onSelect={() =>
@@ -526,7 +559,7 @@ export function ParticipantsPage() {
                   </TableRow>
                 )})}
 
-                {!visibleParticipants.length && (
+                {!participants.length && (
                   <TableRow>
                     <TableCell
                       colSpan={isNationalAdmin ? 6 : 5}
@@ -551,32 +584,32 @@ export function ParticipantsPage() {
           {/* Pagination */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              Showing {filtered.length ? start + 1 : 0}
+              Showing {totalParticipants ? start + 1 : 0}
               {"–"}
-              {Math.min(start + PAGE_SIZE, filtered.length)}
+              {Math.min(start + participants.length, totalParticipants)}
               {" of "}
-              {filtered.length} participants
+              {totalParticipants} participants
             </p>
 
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="icon"
-                disabled={currentPage === 1}
-                onClick={() => setPage(currentPage - 1)}
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
               >
                 <ChevronLeft className="size-4" />
               </Button>
 
               <span className="text-sm">
-                {currentPage} / {totalPages}
+                {page} / {totalPages}
               </span>
 
               <Button
                 variant="outline"
                 size="icon"
-                disabled={currentPage === totalPages}
-                onClick={() => setPage(currentPage + 1)}
+                disabled={page === totalPages}
+                onClick={() => setPage(page + 1)}
               >
                 <ChevronRight className="size-4" />
               </Button>
@@ -594,30 +627,74 @@ export function ParticipantsPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete participant?
-            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will archive{" "}
+              {deleteTarget
+                ? rowName(deleteTarget)
+                : "this participant"}.
+              The record will be retained for authorized historical
+              review and will no longer appear in the active directory.
+            </AlertDialogDescription>
 
             <AlertDialogDescription>
               This will remove{" "}
               {deleteTarget
-                ? getParticipantName(deleteTarget)
+                ? rowName(deleteTarget)
                 : "this participant"}{" "}
               from the active participant directory.
               The record will be retained for audit purposes.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+          
+        {/* Archive confirmation */}
+        <AlertDialog
+          open={Boolean(deleteTarget)}
+          onOpenChange={(open) => {
+            if (!open && !archiveParticipant.isPending) {
+              setDeleteTarget(null);
+            }
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Archive participant?
+              </AlertDialogTitle>
 
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-white hover:bg-destructive/90"
-            >
-              Delete Participant
-            </AlertDialogAction>
-          </AlertDialogFooter>
+              <AlertDialogDescription>
+                This will archive{" "}
+                {deleteTarget
+                  ? rowName(deleteTarget)
+                  : "this participant"}.
+                The record will be retained for authorized historical
+                review and will no longer appear in the active directory.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+
+            <AlertDialogFooter>
+              <AlertDialogCancel
+                disabled={archiveParticipant.isPending}
+              >
+                Cancel
+              </AlertDialogCancel>
+
+              <AlertDialogAction
+                onClick={(event) => {
+                  event.preventDefault();
+                  void handleArchive();
+                }}
+                disabled={archiveParticipant.isPending}
+                className="bg-destructive text-white hover:bg-destructive/90"
+              >
+                {archiveParticipant.isPending
+                  ? "Archiving..."
+                  : "Archive Participant"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         </AlertDialogContent>
       </AlertDialog>
     </div>
