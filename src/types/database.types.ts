@@ -119,6 +119,96 @@ export type Database = {
         }
         Relationships: []
       }
+      schools: {
+        Row: {
+          address: string
+          contact_person: string | null
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          deleted_by: string | null
+          email: string | null
+          id: string
+          lga: string
+          name: string
+          phone: string | null
+          principal_name: string | null
+          school_code: string
+          school_type: Database["public"]["Enums"]["school_type"]
+          state_id: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          contact_person?: string | null
+          created_at?: string
+          created_by: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          email?: string | null
+          id?: string
+          lga: string
+          name: string
+          phone?: string | null
+          principal_name?: string | null
+          school_code: string
+          school_type?: Database["public"]["Enums"]["school_type"]
+          state_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          address?: string
+          contact_person?: string | null
+          created_at?: string
+          created_by?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          email?: string | null
+          id?: string
+          lga?: string
+          name?: string
+          phone?: string | null
+          principal_name?: string | null
+          school_code?: string
+          school_type?: Database["public"]["Enums"]["school_type"]
+          state_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schools_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schools_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schools_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schools_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       states: {
         Row: {
           code: string
@@ -162,6 +252,7 @@ export type Database = {
         | "REGISTRATION_CLOSED"
         | "COMPLETED"
         | "ARCHIVED"
+      school_type: "PUBLIC" | "PRIVATE"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -297,6 +388,7 @@ export const Constants = {
         "COMPLETED",
         "ARCHIVED",
       ],
+      school_type: ["PUBLIC", "PRIVATE"],
     },
   },
 } as const
