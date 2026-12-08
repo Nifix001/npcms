@@ -21,16 +21,17 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 
-import { getStateName } from "@/constants/states";
+// import { getStateName } from "@/constants/states";
 
-import { useParticipant } from "../hooks/use-participants";
+// import { useParticipant } from "../hooks/use-participants";
+import { useParticipantQuery } from "../hooks/use-participant-queries";
 import { ParticipantStatus } from "./participant-status";
 import { useAdmin } from "@/providers/admin-provider";
 
-import {
-  getParticipantName,
-  getBiometricStatus,
-} from "../types/participant.types";
+// import {
+//   getParticipantName,
+//   getBiometricStatus,
+// } from "../types/participant.types";
 
 import {
   ImagePlus,
@@ -78,7 +79,11 @@ function InformationGrid({
 // }) {
 //   const participant = useParticipant(id);
 export function ParticipantDetails({ id }: { id: string }) {
-  const participant = useParticipant(id);
+  const {
+    data: participant,
+    isPending,
+    isError,
+  } = useParticipantQuery(id);
   const { isNationalAdmin } = useAdmin();
 
   const documents = useNPCMSStore((state) => state.documents);
@@ -86,7 +91,17 @@ export function ParticipantDetails({ id }: { id: string }) {
     (state) => state.biometricExemptions
   );
 
-  if (!participant) {
+  if (isPending) {
+    return (
+      <Card>
+        <CardContent className="p-10 text-center">
+          Loading participant details...
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (isError || !participant) {
     return (
       <Card>
         <CardContent className="space-y-4 p-10 text-center">
@@ -111,7 +126,14 @@ export function ParticipantDetails({ id }: { id: string }) {
     );
   }
 
-  const fullName = getParticipantName(participant);
+  // const fullName = getParticipantName(participant);
+  const fullName = [
+    participant.surname,
+    participant.firstName,
+    participant.otherNames,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
 
   const exemption = exemptions.find(
@@ -162,7 +184,8 @@ export function ParticipantDetails({ id }: { id: string }) {
 
             <p className="mt-2 text-sm text-emerald-100">
               {participant.schoolName} ·{" "}
-              {getStateName(participant.stateId)}
+              {/* {getStateName(participant.stateId)} */}
+              {participant.stateName}
             </p>
 
             <div className="mt-3 inline-block rounded-full bg-white px-1">
@@ -289,7 +312,8 @@ export function ParticipantDetails({ id }: { id: string }) {
                 items={[
                   {
                     label: "State / FCT",
-                    value: getStateName(participant.stateId) ?? "",
+                    value: participant.stateName,
+                    // value: getStateName(participant.stateId) ?? "",
                   },
                   { label: "School", value: participant.schoolName },
                   { label: "Address", value: participant.schoolAddress },
@@ -307,6 +331,16 @@ export function ParticipantDetails({ id }: { id: string }) {
                   { label: "Shoe Size", value: participant.shoeSize },
                   { label: "Shirt Size", value: participant.shirtSize },
                   { label: "Hobbies", value: participant.hobbies },
+                  {
+                    label: "Registered Sports and Events",
+                    value: participant.sportEntries
+                      .map((entry) =>
+                        entry.eventName
+                          ? `${entry.sportName} — ${entry.eventName}`
+                          : entry.sportName
+                      )
+                      .join(", "),
+                  },
                 ]}
               />
             </TabsContent>
@@ -409,9 +443,10 @@ export function ParticipantDetails({ id }: { id: string }) {
                   items={[
                     {
                       label: "Biometric Status",
-                      value: getBiometricStatus(
-                        participant.biometrics
-                      ).replaceAll("_", " "),
+                      value: participant.biometricStatus.replaceAll("_", " "),
+                      // value: getBiometricStatus(
+                      //   participant.biometrics
+                      // ).replaceAll("_", " "),
                     },
                     {
                       label: "Exemption Reason",
