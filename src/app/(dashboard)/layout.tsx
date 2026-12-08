@@ -42,16 +42,13 @@ export default async function DashboardLayout({
 }: DashboardLayoutProps) {
   const admin = await requireAdmin();
 
-  const demoEnabled =
-    process.env.NODE_ENV === "development" &&
-    process.env.NPCMS_ENABLE_DEMO_DATA ===
-      "true";
+  // const demoEnabled = process.env.NODE_ENV === "development" && process.env.NPCMS_ENABLE_DEMO_DATA === "true";
 
   return (
     <AdminProvider admin={admin}>
       <QueryProvider key={admin.id}>
         <DashboardShell admin={admin}>
-          {demoEnabled ? (
+          {/* {demoEnabled ? (
             <>
               <div className="mb-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
                 Development mode: authentication
@@ -59,10 +56,11 @@ export default async function DashboardLayout({
                 operational records are still
                 demonstration data.
               </div>
-
               {children}
-            </>
-          ) : (
+              
+              </>
+              ) : ( */}
+          <>
             <div className="space-y-3 rounded-xl border p-6">
               <h1 className="text-xl font-semibold">
                 Welcome, {admin.fullName}
@@ -75,7 +73,9 @@ export default async function DashboardLayout({
                 available after database integration.
               </p>
             </div>
-          )}
+              {children}
+          </>
+          {/* )} */}
         </DashboardShell>
       </QueryProvider>
     </AdminProvider>
