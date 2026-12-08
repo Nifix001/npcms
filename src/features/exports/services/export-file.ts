@@ -1,5 +1,4 @@
 import ExcelJS from "exceljs";
-import Papa from "papaparse";
 
 import type {
   ExportCell,
@@ -133,15 +132,24 @@ function generateCsv(
   columns: ExportColumn[],
   fileName: string
 ): void {
-  const csv = Papa.unparse({
-    fields: columns.map((column) => column.label),
+  const escapeCsvValue = (value: ExportCell): string => {
+    const text = String(value ?? "");
 
-    data: rows.map((row) =>
-      columns.map((column) =>
-        sanitizeCell(row[column.key] ?? "")
-      )
+    return /[",\r\n]/.test(text)
+      ? `"${text.replace(/"/g, '""')}"`
+      : text;
+  };
+
+  const csv = [
+    columns.map((column) => escapeCsvValue(column.label)).join(","),
+    ...rows.map((row) =>
+      columns
+        .map((column) =>
+          escapeCsvValue(sanitizeCell(row[column.key] ?? ""))
+        )
+        .join(",")
     ),
-  });
+  ].join("\r\n");
 
   const blob = new Blob(["\uFEFF", csv], {
     type: "text/csv;charset=utf-8;",
