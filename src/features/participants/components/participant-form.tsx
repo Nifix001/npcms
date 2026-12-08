@@ -479,7 +479,20 @@ export function ParticipantForm({
 
                   {renderInput("nationality", "Nationality", "text", true)}
                   {renderInput("placeOfBirth", "Place of Birth", "text", true)}
-                  {renderInput("nin", "National Identification Number")}
+                  <div className="space-y-2">
+                    <Label>National Identification Number</Label>
+
+                    <Input
+                      value=""
+                      disabled
+                      placeholder="Temporarily unavailable"
+                    />
+
+                    <p className="text-xs text-muted-foreground">
+                      NIN collection will be enabled after secure identity
+                      storage integration.
+                    </p>
+                  </div>
                   {renderInput("phone", "Phone Number", "tel")}
                   {renderInput("email", "Email Address", "email")}
                 </div>

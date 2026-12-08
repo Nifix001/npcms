@@ -5,7 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useAdmin } from "@/providers/admin-provider";
 
 import {
-  getDashboardStatsAction,
+//   getDashboardStatsAction,
+getDashboardOverviewAction 
 } from "../actions/dashboard.actions";
 
 export function useDashboardStats(
@@ -23,7 +24,7 @@ export function useDashboardStats(
     ],
 
     queryFn: () =>
-      getDashboardStatsAction(
+      getDashboardOverviewAction(
         editionId,
         stateId
       ),

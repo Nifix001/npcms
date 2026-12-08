@@ -17,10 +17,6 @@ import { Button } from "@/components/ui/button";
 import { useAdmin } from "@/providers/admin-provider";
 import { getStateName } from "@/constants/states";
 
-import { buildDashboardData } from "../data/live-dashboard";
-import { useNPCMSStore } from "@/stores/npcms-store";
-import { useParticipants } from "@/features/participants/hooks/use-participants";
-
 import { DashboardFilters } from "./dashboard-filters";
 import { WelcomeBanner } from "./welcome-banner";
 import { StatCard } from "./stat-card";
@@ -32,18 +28,29 @@ import { RecentParticipants } from "./recent-participants";
 import { RecentActivities } from "./recent-activities";
 import { QuickActions } from "./quick-actions";
 
-import { useSchools } from "@/features/schools/hooks/use-schools";
 import { useCurrentEdition } from "@/features/participants/hooks/use-participant-queries";
-import { useDashboardStats } from "../hooks/use-dashboard-stats";
-import type { DashboardStats } from "../types/dashboard.types";
 import { useStates } from "@/features/states/hooks/use-states";
 
-const EMPTY_STATS: DashboardStats = {
-  totalParticipants: 0,
-  totalSchools: 0,
-  verifiedParticipants: 0,
-  pendingParticipants: 0,
-  rejectedParticipants: 0,
+import { useDashboardOverview } from "../hooks/use-dashboard-overview";
+
+import type {
+  // DashboardStats,
+  BiometricStats,
+} from "../types/dashboard.types";
+
+// const EMPTY_STATS: DashboardStats = {
+//   totalParticipants: 0,
+//   totalSchools: 0,
+//   verifiedParticipants: 0,
+//   pendingParticipants: 0,
+//   rejectedParticipants: 0,
+// };
+
+const EMPTY_BIOMETRICS: BiometricStats = {
+  enrolled: 0,
+  partial: 0,
+  exempted: 0,
+  notEnrolled: 0,
 };
 
 export function DashboardOverview() {
@@ -53,29 +60,28 @@ export function DashboardOverview() {
     isStateAdmin,
   } = useAdmin();
 
-  const { data: edition } = useCurrentEdition();
-  const { data: states = [] } = useStates();
+  const {
+    data: edition,
+    isPending: editionLoading,
+    isError: editionError,
+  } = useCurrentEdition();
+
+  const {
+    data: states = [],
+    isPending: statesLoading,
+  } = useStates();
 
   const [selectedState, setSelectedState] =
     useState("all");
 
-  const participants = useParticipants();
-  const schools = useSchools();
-
-  const activities = useNPCMSStore(
-    (state) => state.activities
-  );
-
   // State administrators must always use their
-  // assigned state, regardless of filter state.
+  // assigned state.
   const effectiveState = isStateAdmin
     ? admin.stateId
     : selectedState;
 
-  // Resolve the selected state UUID before calling hooks.
-  // An empty string means the UUID is not yet available
-  // or the state administrator has no valid assignment.
-  const selectedStateUuid = isStateAdmin
+  // Resolve state code to its database UUID.
+  const selectedStateUuid: string | null = isStateAdmin
     ? admin.stateUuid ?? ""
     : selectedState === "all"
       ? null
@@ -83,21 +89,33 @@ export function DashboardOverview() {
           (state) => state.code === selectedState
         )?.id ?? "";
 
-  // Always call this hook before any conditional return.
-  const { data: liveStats } = useDashboardStats(
+  // All hooks must execute before conditional returns.
+  const {
+    data: dashboardData,
+    isPending: dashboardLoading,
+    isError: dashboardError,
+    refetch,
+  } = useDashboardOverview(
     edition?.id ?? "",
     selectedStateUuid
   );
 
-  const stats = liveStats ?? EMPTY_STATS;
-
-  // State assignment validation.
-  if (
+  // Validate administrator jurisdiction.
+  const invalidWorkspace =
     !effectiveState ||
-    (effectiveState !== "all" &&
-      !getStateName(effectiveState)) ||
-    (isStateAdmin && effectiveState === "all")
-  ) {
+    (
+      effectiveState !== "all" &&
+      !getStateName(effectiveState)
+    ) ||
+    (
+      isStateAdmin &&
+      (
+        effectiveState === "all" ||
+        !admin.stateUuid
+      )
+    );
+
+  if (invalidWorkspace) {
     return (
       <div className="flex items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5">
         <AlertCircle className="size-5 text-destructive" />
@@ -116,15 +134,111 @@ export function DashboardOverview() {
     );
   }
 
-  const data = buildDashboardData(
-    participants,
-    activities,
-    effectiveState,
-    schools
-  );
+  // Wait for required database context.
+  if (
+    editionLoading ||
+    (isNationalAdmin && statesLoading)
+  ) {
+    return (
+      <div className="flex min-h-64 items-center justify-center">
+        <p className="text-sm text-muted-foreground">
+          Loading dashboard...
+        </p>
+      </div>
+    );
+  }
+
+  if (editionError || !edition?.id) {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5">
+        <AlertCircle className="size-5 text-destructive" />
+
+        <div>
+          <h2 className="font-semibold">
+            Championship edition unavailable
+          </h2>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            No active championship edition could be retrieved.
+            Check your championship edition configuration.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    isNationalAdmin &&
+    selectedState !== "all" &&
+    !selectedStateUuid
+  ) {
+    return (
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-5">
+        <h2 className="font-semibold">
+          State unavailable
+        </h2>
+
+        <p className="mt-1 text-sm text-muted-foreground">
+          The selected state could not be matched to an
+          active database record.
+        </p>
+
+        <Button
+          className="mt-3"
+          size="sm"
+          variant="outline"
+          onClick={() => setSelectedState("all")}
+        >
+          Return to national overview
+        </Button>
+      </div>
+    );
+  }
+
+  if (dashboardLoading) {
+    return (
+      <div className="flex min-h-64 items-center justify-center">
+        <p className="text-sm text-muted-foreground">
+          Loading live dashboard statistics...
+        </p>
+      </div>
+    );
+  }
+
+  if (dashboardError || !dashboardData) {
+    return (
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-destructive/30 bg-destructive/5 p-5">
+        <div className="flex items-center gap-3">
+          <AlertCircle className="size-5 text-destructive" />
+
+          <div>
+            <h2 className="font-semibold">
+              Dashboard data unavailable
+            </h2>
+
+            <p className="mt-1 text-sm text-muted-foreground">
+              Unable to retrieve the latest operational data.
+            </p>
+          </div>
+        </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void refetch()}
+        >
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  // All dashboard information now comes from Supabase.
+  const stats = dashboardData.stats;
 
   const isNationalOverview =
-    isNationalAdmin && effectiveState === "all";
+    isNationalAdmin &&
+    effectiveState === "all";
 
   const workspaceName = isNationalOverview
     ? "National"
@@ -141,7 +255,7 @@ export function DashboardOverview() {
     {
       title: "Registered Schools",
       value: stats.totalSchools,
-      description: "Participating schools",
+      description: "Active registered schools",
       icon: School,
       variant: "blue" as const,
     },
@@ -211,7 +325,7 @@ export function DashboardOverview() {
         {/* Welcome banner */}
         <WelcomeBanner />
 
-        {/* Statistics */}
+        {/* Live database statistics */}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {statCards.map((stat, index) => (
             <StatCard
@@ -225,10 +339,14 @@ export function DashboardOverview() {
         {/* Registration and verification analytics */}
         <div className="grid gap-5 xl:grid-cols-3">
           <div className="min-w-0 xl:col-span-2">
-            <RegistrationChart data={data.trends} />
+            <RegistrationChart
+              data={dashboardData.trends}
+            />
           </div>
 
-          <VerificationChart stats={stats} />
+          <VerificationChart
+            stats={stats}
+          />
         </div>
 
         {/* Quick actions */}
@@ -237,7 +355,7 @@ export function DashboardOverview() {
         {/* State or school registration table */}
         <RegistrationTable
           key={effectiveState}
-          data={data.registrationSummary}
+          data={dashboardData.registrationSummary}
           mode={isNationalOverview ? "state" : "school"}
           onSelectState={
             isNationalAdmin
@@ -248,25 +366,26 @@ export function DashboardOverview() {
 
         {/* Biometric statistics and activities */}
         <div className="grid gap-5 lg:grid-cols-2">
-          <BiometricOverview data={data.biometrics} />
+          <BiometricOverview
+            data={dashboardData.biometrics ?? EMPTY_BIOMETRICS}
+          />
 
           <RecentActivities
-            data={data.recentActivities}
+            data={dashboardData.recentActivities}
           />
         </div>
 
         {/* Recent participant registrations */}
         <RecentParticipants
-          data={data.recentParticipants}
+          data={dashboardData.recentParticipants}
           showState={isNationalOverview}
         />
 
-        {/* Development notice */}
+        {/* Database source indicator */}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <AlertCircle className="size-3.5" />
+          <ShieldCheck className="size-3.5 text-green-600" />
 
-          Development preview — all participant records and
-          statistics are fictional.
+          Live operational data from NPCMS database.
         </div>
       </motion.div>
     </MotionConfig>

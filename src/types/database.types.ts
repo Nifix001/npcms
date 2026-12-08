@@ -444,6 +444,10 @@ export type Database = {
         Args: { p_participant_id: string }
         Returns: string
       }
+      get_dashboard_overview: {
+        Args: { p_edition_id: string; p_state_id?: string }
+        Returns: Json
+      }
       get_dashboard_statistics: {
         Args: { p_edition_id: string; p_state_id?: string }
         Returns: Json
