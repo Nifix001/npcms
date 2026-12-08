@@ -67,6 +67,10 @@ import {
   getDocumentId,
 } from "@/features/documents/services/document-storage";
 
+import type {
+  ExportJob,
+} from "@/features/exports/types/export.types";
+
 interface NPCMSStore {
   participants: Participant[];
   activities: ActivityLog[];
@@ -168,6 +172,13 @@ interface NPCMSStore {
     admin: AdminProfile
   ) => void;
 
+  exportJobs: ExportJob[];
+
+  addExportJob: (
+    job: ExportJob,
+    admin: AdminProfile
+  ) => void;
+
   resetDemoData: () => void;
 }
 
@@ -205,6 +216,7 @@ export const useNPCMSStore = create<NPCMSStore>()(
       importJobs: [],
       photoUploadJobs: [],
       documents: [],
+      exportJobs: [],
 
 
       addParticipant: (values, admin) => {
@@ -1429,7 +1441,32 @@ export const useNPCMSStore = create<NPCMSStore>()(
         }));
       },
 
+      addExportJob: (job, admin) => {
+        if (job.exportedBy !== admin.id) {
+          throw new Error(
+            "Invalid export administrator."
+          );
+        }
 
+        if (
+          admin.role === "STATE_ADMIN" &&
+          (
+            !admin.stateId ||
+            job.stateId !== admin.stateId
+          )
+        ) {
+          throw new Error(
+            "Unauthorized export jurisdiction."
+          );
+        }
+
+        set((state) => ({
+          exportJobs: [
+            job,
+            ...state.exportJobs,
+          ],
+        }));
+      },
 
       resetDemoData: () =>
         set({
@@ -1452,6 +1489,7 @@ export const useNPCMSStore = create<NPCMSStore>()(
           importJobs: [],
           photoUploadJobs: [],
           documents: [],
+          exportJobs: [],
         }),
     }),
 
