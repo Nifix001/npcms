@@ -19,7 +19,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,7 +36,6 @@ import { useAdmin } from "@/providers/admin-provider";
 
 import {
   useNPCMSStore,
-  canVerifyParticipant,
 } from "@/stores/npcms-store";
 
 import {
@@ -47,6 +45,14 @@ import {
 import {
   getParticipantName,
 } from "@/features/participants/types/participant.types";
+
+import {
+  usePermissions,
+} from "@/features/authorization/hooks/use-permissions";
+
+import {
+  PERMISSIONS,
+} from "@/features/authorization/constants/permissions";
 
 import { mockScanner } from "../services/mock-scanner";
 
@@ -61,17 +67,12 @@ import {
   DocumentUpload,
 } from "@/features/documents/components/document-upload";
 
-import {
-  DocumentPreview,
-} from "@/features/documents/components/document-preview";
 
-import {
-  useParticipantDocument,
-} from "@/features/documents/hooks/use-participant-document";
+// import {
+//   useParticipantDocument,
+// } from "@/features/documents/hooks/use-participant-document";
 
-import {
-  getReferencedDocument,
-} from "@/features/documents/services/document-storage";
+
 
 export function BiometricEnrollmentPage({
   id,
@@ -79,6 +80,8 @@ export function BiometricEnrollmentPage({
   id: string;
 }) {
   const { admin } = useAdmin();
+
+  const { can, canVerifyState } = usePermissions();
 
   const participant = useParticipants().find(
     (p) => p.id === id
@@ -91,34 +94,33 @@ export function BiometricEnrollmentPage({
       )
   );
 
-  const documents = useNPCMSStore(
-    (state) => state.documents
-  );
+  // const documents = useNPCMSStore(
+  //   (state) => state.documents
+  // );
 
-  const latestEvidence = documents.find(
-    (document) =>
-      document.participantId === id &&
-      document.type ===
-      "BIOMETRIC_EXEMPTION_EVIDENCE"
-  );
+  // const latestEvidence = documents.find(
+  //   (document) =>
+  //     document.participantId === id &&
+  //     document.type ===
+  //     "BIOMETRIC_EXEMPTION_EVIDENCE"
+  // );
 
-  const activeEvidenceReference =
-    exemption?.status === "PENDING" ||
-      exemption?.status === "APPROVED"
-      ? exemption.evidenceReference
-      : latestEvidence?.reference ?? "";
+  // const activeEvidenceReference =
+  //   exemption?.status === "PENDING" ||
+  //     exemption?.status === "APPROVED"
+  //     ? exemption.evidenceReference
+  //     : latestEvidence?.reference ?? "";
 
-  const {
-    document: exemptionDocument,
-    loading: exemptionDocumentLoading,
-  } = useParticipantDocument(
-    activeEvidenceReference,
-    participant?.id ?? "",
-    "BIOMETRIC_EXEMPTION_EVIDENCE"
-  );
+  // const {
+  //   document: exemptionDocument,
+  //   loading: exemptionDocumentLoading,
+  // } = useParticipantDocument(
+  //   activeEvidenceReference,
+  //   participant?.id ?? "",
+  //   "BIOMETRIC_EXEMPTION_EVIDENCE"
+  // );
 
-  const exemptionEvidenceAvailable =
-    !!exemptionDocument;
+
 
   const enrollment = useNPCMSStore(
     (state) =>
@@ -175,6 +177,14 @@ export function BiometricEnrollmentPage({
     );
   }
 
+  const canApproveExemption =
+    can(PERMISSIONS.BIOMETRICS_APPROVE_EXEMPTION) &&
+    canVerifyState(participant.stateId);
+
+  const canRejectExemption =
+    can(PERMISSIONS.BIOMETRICS_REJECT_EXEMPTION) &&
+    canVerifyState(participant.stateId);
+
   const status = getBiometricStatus(
     enrollment,
     exemption
@@ -188,10 +198,6 @@ export function BiometricEnrollmentPage({
     exemption?.status === "PENDING" ||
     exemption?.status === "APPROVED";
 
-  const canReview = canVerifyParticipant(
-    admin,
-    participant.stateId
-  );
 
   async function toggleScanner() {
     setConnecting(true);
@@ -270,6 +276,16 @@ export function BiometricEnrollmentPage({
     decision: "APPROVED" | "REJECTED"
   ) {
     if (!exemption) return;
+
+     const allowed =
+      decision === "APPROVED"
+        ? canApproveExemption
+        : canRejectExemption;
+
+    if (!allowed) {
+      toast.error("You do not have permission to perform this action.");
+      return;
+    }
 
     try {
       reviewExemption(
@@ -644,7 +660,7 @@ export function BiometricEnrollmentPage({
               )}
 
               {exemption.status === "PENDING" &&
-                canReview && (
+                (canApproveExemption || canRejectExemption) && (
                   <div className="space-y-3 border-t pt-4">
                     <Label htmlFor="exemption-remarks">
                       State Administrator Remarks
@@ -660,15 +676,24 @@ export function BiometricEnrollmentPage({
                     />
 
                     <div className="flex flex-wrap gap-3">
-                      <Button
+                      {/* <Button
                         disabled={!reviewRemarks.trim()}
                         onClick={() =>
                           submitExemptionReview("APPROVED")
                         }
                       >
                         Approve Exemption
-                      </Button>
+                      </Button> */}
+                        {canApproveExemption && (
+                          <Button
+                            disabled={!reviewRemarks.trim()}
+                            onClick={() => submitExemptionReview("APPROVED")}
+                          >
+                            Approve Exemption
+                          </Button>
+                        )}
 
+{/* 
                       <Button
                         variant="destructive"
                         disabled={!reviewRemarks.trim()}
@@ -677,13 +702,30 @@ export function BiometricEnrollmentPage({
                         }
                       >
                         Reject Exemption
-                      </Button>
+                      </Button> */}
+
+                      {canRejectExemption && (
+                        <Button
+                          variant="destructive"
+                          disabled={!reviewRemarks.trim()}
+                          onClick={() => submitExemptionReview("REJECTED")}
+                        >
+                          Reject Exemption
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )}
 
-              {exemption.status === "PENDING" &&
+              {/* {exemption.status === "PENDING" &&
                 !canReview && (
+                  <p className="text-sm text-muted-foreground">
+                    Awaiting review by the assigned state administrator.
+                  </p>
+                )} */}
+                {exemption.status === "PENDING" &&
+                !canApproveExemption &&
+                !canRejectExemption && (
                   <p className="text-sm text-muted-foreground">
                     Awaiting review by the assigned state administrator.
                   </p>

@@ -153,7 +153,7 @@ export function DocumentPreview({
 
                   <p className="mt-2 text-sm text-muted-foreground">
                     Open the document using your
-                    browser's PDF viewer.
+                    browser&apos;s PDF viewer.
                   </p>
 
                   <Button

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { toast } from "sonner";
+// import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
-import { navigation } from "@/constants/navigation";
+import { navigationGroups } from "@/constants/navigation";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import {
   ADMIN_ROLE_LABELS,
@@ -23,6 +23,10 @@ import {
 import {
   useLogout,
 } from "@/features/auth/hooks/use-logout";
+
+import {
+  usePermissions,
+} from "@/features/authorization/hooks/use-permissions";
 
 interface SidebarProps {
   admin: AdminProfile;
@@ -41,6 +45,18 @@ export function Sidebar({
     logout,
     isLoggingOut,
   } = useLogout();
+
+  const { can } = usePermissions();
+
+  const visibleNavigation = navigationGroups
+    .map((group) => ({
+      ...group,
+
+      items: group.items.filter((item) =>
+        can(item.permission)
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <TooltipProvider>
@@ -75,13 +91,13 @@ export function Sidebar({
 
         {/* Navigation */}
         <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5">
-          {navigation.map((group) => {
-            const items = group.items.filter(
-              (item) =>
-                !item.roles || item.roles.includes(admin.role)
-            );
+          {visibleNavigation.map((group) => {
+            // const items = group.items.filter(
+            //   (item) =>
+            //     !item.roles || item.roles.includes(admin.role)
+            // );
 
-            if (!items.length) return null;
+            // if (!items.length) return null;
 
             return (
               <div key={group.title}>
@@ -92,7 +108,7 @@ export function Sidebar({
                 )}
 
                 <div className="space-y-1">
-                  {items.map((item) => {
+                  {group.items.map((item) => {
                     const isActive =
                       item.href === "/dashboard"
                         ? pathname === item.href

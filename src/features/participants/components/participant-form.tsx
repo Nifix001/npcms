@@ -9,7 +9,7 @@ import {
   ArrowRight,
   Check,
   Fingerprint,
-  FileCheck,
+  // FileCheck,
   ImagePlus,
   ClipboardCheck,
 } from "lucide-react";
@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import {
   useForm,
+  useWatch,
   type FieldPath,
 } from "react-hook-form";
 
@@ -66,44 +67,19 @@ const steps = [
 
 const stepFields: FieldPath<ParticipantFormValues>[][] = [
   [
-    "surname",
-    "firstName",
-    "otherNames",
-    "nickname",
-    "dateOfBirth",
-    "gender",
-    "nationality",
-    "placeOfBirth",
-    "nin",
-    "email",
-    "phone",
+    "surname", "firstName", "otherNames", "nickname", "dateOfBirth",
+    "gender", "nationality", "placeOfBirth", "nin", "email", "phone",
   ],
   [
-    "stateId",
-    "schoolName",
-    "schoolAddress",
-    "admissionNumber",
-    "yearAdmitted",
+    "stateId", "schoolId", "schoolName", "schoolAddress",
+    "admissionNumber", "yearAdmitted",
   ],
   [
-    "hobbies",
-    "height",
-    "weight",
-    "shoeSize",
-    "shirtSize",
-    "position",
-    "jerseyNumber",
+    "hobbies", "height", "weight", "shoeSize", "shirtSize",
+    "position", "jerseyNumber",
   ],
-  [
-    "stateId",
-    "schoolId",
-    "schoolName",
-    "schoolAddress",
-    "admissionNumber",
-    "yearAdmitted",
-  ],
-  ["passportPhoto", "signedForm"],
-  [],
+  [], // Documents
+  [], // Review
 ];
 
 interface ParticipantFormProps {
@@ -128,7 +104,7 @@ export function ParticipantForm({
 
   const [step, setStep] = useState(0);
 
-  const [photoPreview, setPhotoPreview] = useState("");
+  const [photoPreview ] = useState("");
 
   const isEditing = Boolean(participant);
 
@@ -154,14 +130,17 @@ export function ParticipantForm({
 
   const {
     register,
-    watch,
     trigger,
     setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = form;
 
-  const values = watch();
+  // const values = watch();
+
+  const values = useWatch({
+    control: form.control,
+  }) as ParticipantFormValues;
 
   async function nextStep() {
     const valid = await trigger(stepFields[step], {
@@ -282,48 +261,6 @@ export function ParticipantForm({
     );
   }
 
-  async function handleFile(
-    file: File | undefined,
-    field: "passportPhoto" | "signedForm"
-  ) {
-    if (!file) return;
-
-    const allowedTypes =
-      field === "passportPhoto"
-        ? ["image/jpeg", "image/png", "image/webp"]
-        : [
-          "application/pdf",
-          "image/jpeg",
-          "image/png",
-        ];
-
-    if (!allowedTypes.includes(file.type)) {
-      toast.error("Unsupported file format.");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("File must not exceed 5MB.");
-      return;
-    }
-
-    // Only store the fictional file name in this prototype.
-    setValue(field, file.name, {
-      shouldValidate: true,
-    });
-
-    if (field === "passportPhoto") {
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        setPhotoPreview(String(reader.result));
-      };
-
-      reader.readAsDataURL(file);
-    }
-
-    toast.success("Demo file selected.");
-  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">

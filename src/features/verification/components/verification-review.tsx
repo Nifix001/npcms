@@ -36,7 +36,7 @@ import { useAdmin } from "@/providers/admin-provider";
 
 import {
   useNPCMSStore,
-  canVerifyParticipant,
+  // canVerifyParticipant,
 } from "@/stores/npcms-store";
 
 import {
@@ -77,12 +77,22 @@ import {
   useParticipantDocument,
 } from "@/features/documents/hooks/use-participant-document";
 
+import {
+  usePermissions,
+} from "@/features/authorization/hooks/use-permissions";
+
+import {
+  PERMISSIONS,
+} from "@/features/authorization/constants/permissions";
+
 export function VerificationReview({
   id,
 }: {
   id: string;
 }) {
   const { admin } = useAdmin();
+
+  const { can, canVerifyState } = usePermissions();
 
   const participant = useParticipants().find(
     (p) => p.id === id
@@ -157,14 +167,27 @@ export function VerificationReview({
     );
   }
 
-  const canReview = canVerifyParticipant(
-    admin,
-    participant.stateId
-  );
+  // const canReview = canVerifyParticipant(
+  //   admin,
+  //   participant.stateId
+  // );
+
+  const canReview =
+    canVerifyState(participant.stateId) &&
+    can(PERMISSIONS.PARTICIPANTS_VERIFY);
+
+  // const canReject =
+  //   canVerifyState(participant.stateId) &&
+  //   can(PERMISSIONS.PARTICIPANTS_REJECT);
+
+  // const canRequestCorrection =
+  //   canVerifyState(participant.stateId) &&
+  //   can(PERMISSIONS.PARTICIPANTS_REQUEST_CORRECTION);
 
   const editable =
     canReview &&
     participant.verificationStatus !== "VERIFIED";
+
 
   const biometricStatus = getBiometricStatus(
     enrollment,
@@ -597,7 +620,7 @@ export function VerificationReview({
             <AlertDialogDescription>
               You are about to record the decision{" "}
               {decision?.replaceAll("_", " ").toLowerCase()}.
-              This action will be added to the participant's
+              This action will be added to the participant&apos;s
               verification history.
             </AlertDialogDescription>
           </AlertDialogHeader>
