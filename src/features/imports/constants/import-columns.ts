@@ -29,8 +29,8 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
   { header: "Weight (kg)", key: "weight", width: 16 },
   { header: "Shoe Size", key: "shoeSize", width: 14 },
   { header: "Shirt Size", key: "shirtSize", width: 14 },
-  { header: "Position", key: "position", width: 22 },
-  { header: "Jersey Number", key: "jerseyNumber", width: 18 },
+  // { header: "Position", key: "position", width: 22 },
+  // { header: "Jersey Number", key: "jerseyNumber", width: 18 },
 ];
 
 export const MAX_IMPORT_FILE_SIZE = 5 * 1024 * 1024;

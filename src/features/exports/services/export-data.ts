@@ -38,14 +38,6 @@ function canAccessState(
   );
 }
 
-function maskNin(nin: string): string {
-  if (!/^\d{11}$/.test(nin)) {
-    return "";
-  }
-
-  return `*******${nin.slice(-4)}`;
-}
-
 export function filterParticipants(
   participants: Participant[],
   filters: ExportFilters,
@@ -127,11 +119,8 @@ export function buildParticipantExportRows(
       participant.biometricStatus,
 
     dateOfBirth: participant.dateOfBirth,
-    position: participant.position,
-    jerseyNumber: participant.jerseyNumber,
-    admissionNumber: participant.admissionNumber,
 
-    maskedNin: maskNin(participant.nin),
+    admissionNumber: participant.admissionNumber,
 
     registeredAt: participant.createdAt,
   }));

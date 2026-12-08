@@ -75,15 +75,20 @@ import {
   useParticipants,
 } from "@/features/participants/hooks/use-participants";
 
-import { useSchools } from "../hooks/use-schools";
+// import { useSchools } from "../hooks/use-schools";
 import type { School } from "../types/school.types";
+import { useSchoolsQuery } from "../hooks/use-school-queries";
+import { mapSchool } from "../services/school.mapper";
+
 
 const PAGE_SIZE = 10;
 
 export function SchoolsPage() {
   const { admin, isNationalAdmin } = useAdmin();
 
-  const schools = useSchools();
+  // const schools = useSchools();
+
+
   const participants = useParticipants();
 
   const deleteSchool = useNPCMSStore(
@@ -92,8 +97,24 @@ export function SchoolsPage() {
 
   const [search, setSearch] = useState("");
   const [stateFilter, setStateFilter] = useState("all");
-  const [typeFilter, setTypeFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "PUBLIC" | "PRIVATE">("all");
   const [page, setPage] = useState(1);
+
+   const { data } =
+    useSchoolsQuery({
+      stateId: stateFilter,
+      schoolType: typeFilter,
+      search,
+      page,
+      pageSize: 10,
+    });
+
+  const schools = useMemo(
+    () => (data?.data ?? []).map(mapSchool),
+    [data]
+  );
+  // const totalSchools = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 0;
 
   const [deleteTarget, setDeleteTarget] =
     useState<School | null>(null);
@@ -146,10 +167,10 @@ export function SchoolsPage() {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filtered.length / PAGE_SIZE)
-  );
+  // const totalPages = Math.max(
+  //   1,
+  //   Math.ceil(filtered.length / PAGE_SIZE)
+  // );
 
   const currentPage = Math.min(page, totalPages);
   const start = (currentPage - 1) * PAGE_SIZE;

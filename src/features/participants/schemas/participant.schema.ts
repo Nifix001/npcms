@@ -1,6 +1,6 @@
 
 import { z } from "zod";
-import { NIGERIAN_STATES } from "@/constants/states";
+// import { NIGERIAN_STATES } from "@/constants/states";
 
 export const participantSchema = z.object({
   // Personal information
@@ -37,15 +37,18 @@ export const participantSchema = z.object({
   ),
 
   // School information
-  stateId: z.string().refine(
-    (value) =>
-      NIGERIAN_STATES.some((state) => state.code === value),
+  stateId: z.string().uuid(
     "Select a valid state"
   ),
 
   schoolName: z.string().trim().min(2, "Enter school name"),
-  schoolId: z.string().min(1, "Select a registered school"),
+
+  schoolId: z.string().uuid(
+    "Select a registered school"
+  ),
+
   schoolAddress: z.string().trim().min(5, "Enter school address"),
+
   admissionNumber: z.string().trim().min(1, "Enter admission number"),
 
   yearAdmitted: z.string().refine(
@@ -72,20 +75,34 @@ export const participantSchema = z.object({
   shoeSize: z.string().min(1, "Enter shoe size"),
   shirtSize: z.enum(["XS", "S", "M", "L", "XL", "XXL"]),
 
-  position: z.enum([
-    "GOALKEEPER",
-    "DEFENDER",
-    "MIDFIELDER",
-    "FORWARD",
-  ]),
+  // position: z.enum([
+  //   "GOALKEEPER",
+  //   "DEFENDER",
+  //   "MIDFIELDER",
+  //   "FORWARD",
+  // ]),
 
-  jerseyNumber: z.string().refine(
-    (value) =>
-      /^\d{1,2}$/.test(value) &&
-      Number(value) >= 1 &&
-      Number(value) <= 99,
-    "Enter a jersey number between 1 and 99"
+  // jerseyNumber: z.string().refine(
+  //   (value) =>
+  //     /^\d{1,2}$/.test(value) &&
+  //     Number(value) >= 1 &&
+  //     Number(value) <= 99,
+  //   "Enter a jersey number between 1 and 99"
+  // ),
+
+  sportEntries: z.array(
+    z.object({
+      sportId: z.string().uuid(),
+
+      eventId: z.string().uuid().nullable(),
+
+      attributes: z.record(
+        z.string(),
+        z.unknown()
+      ),
+    })
   ),
+
 
   // Temporary document references
   passportPhoto: z.string(),
@@ -119,8 +136,9 @@ export const participantDefaults: ParticipantFormValues = {
   weight: "",
   shoeSize: "",
   shirtSize: "M",
-  position: "MIDFIELDER",
-  jerseyNumber: "",
+  sportEntries: [],
+  // position: "MIDFIELDER",
+  // jerseyNumber: "",
   passportPhoto: "",
   signedForm: "",
 };

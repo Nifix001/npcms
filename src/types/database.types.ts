@@ -94,6 +94,376 @@ export type Database = {
         }
         Relationships: []
       }
+      championship_events: {
+        Row: {
+          age_category: string | null
+          created_at: string
+          discipline: string | null
+          edition_id: string
+          event_code: string
+          gender_category: string
+          id: string
+          is_active: boolean
+          name: string
+          registration_fields: NonNullable<Json>
+          sport_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          age_category?: string | null
+          created_at?: string
+          discipline?: string | null
+          edition_id: string
+          event_code: string
+          gender_category?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          registration_fields?: NonNullable<Json>
+          sport_id: string
+          updated_at?: string
+        }
+        Update: {
+          age_category?: string | null
+          created_at?: string
+          discipline?: string | null
+          edition_id?: string
+          event_code?: string
+          gender_category?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          registration_fields?: NonNullable<Json>
+          sport_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "championship_events_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "championship_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "championship_events_sport_id_fkey"
+            columns: ["sport_id"]
+            isOneToOne: false
+            referencedRelation: "sports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      participant_measurements: {
+        Row: {
+          created_at: string
+          height_cm: number | null
+          participant_id: string
+          shirt_size: Database["public"]["Enums"]["shirt_size"] | null
+          shoe_size: string | null
+          state_id: string
+          updated_at: string
+          weight_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          height_cm?: number | null
+          participant_id: string
+          shirt_size?: Database["public"]["Enums"]["shirt_size"] | null
+          shoe_size?: string | null
+          state_id: string
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Update: {
+          created_at?: string
+          height_cm?: number | null
+          participant_id?: string
+          shirt_size?: Database["public"]["Enums"]["shirt_size"] | null
+          shoe_size?: string | null
+          state_id?: string
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_measurements_state_fk"
+            columns: ["participant_id", "state_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id"]
+          },
+        ]
+      }
+      participant_sport_entries: {
+        Row: {
+          created_at: string
+          created_by: string
+          edition_id: string
+          event_id: string | null
+          id: string
+          participant_id: string
+          registration_attributes: NonNullable<Json>
+          sport_id: string
+          state_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          edition_id: string
+          event_id?: string | null
+          id?: string
+          participant_id: string
+          registration_attributes?: NonNullable<Json>
+          sport_id: string
+          state_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          edition_id?: string
+          event_id?: string | null
+          id?: string
+          participant_id?: string
+          registration_attributes?: NonNullable<Json>
+          sport_id?: string
+          state_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_sport_entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participant_sport_entries_sport_id_fkey"
+            columns: ["sport_id"]
+            isOneToOne: false
+            referencedRelation: "sports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sport_entry_event_fk"
+            columns: ["event_id", "edition_id", "sport_id"]
+            isOneToOne: false
+            referencedRelation: "championship_events"
+            referencedColumns: ["id", "edition_id", "sport_id"]
+          },
+          {
+            foreignKeyName: "sport_entry_participant_fk"
+            columns: ["participant_id", "state_id", "edition_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id", "edition_id"]
+          },
+        ]
+      }
+      participant_sports: {
+        Row: {
+          created_at: string
+          height_cm: number
+          jersey_number: number
+          participant_id: string
+          position: Database["public"]["Enums"]["playing_position"]
+          shirt_size: Database["public"]["Enums"]["shirt_size"]
+          shoe_size: string
+          state_id: string
+          updated_at: string
+          weight_kg: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          height_cm: number
+          jersey_number: number
+          participant_id: string
+          position: Database["public"]["Enums"]["playing_position"]
+          shirt_size: Database["public"]["Enums"]["shirt_size"]
+          shoe_size: string
+          state_id: string
+          updated_at?: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          height_cm?: number
+          jersey_number?: number
+          participant_id?: string
+          position?: Database["public"]["Enums"]["playing_position"]
+          shirt_size?: Database["public"]["Enums"]["shirt_size"]
+          shoe_size?: string
+          state_id?: string
+          updated_at?: string
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_sports_state_fk"
+            columns: ["participant_id", "state_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id"]
+          },
+        ]
+      }
+      participants: {
+        Row: {
+          admission_number: string
+          biometric_status: Database["public"]["Enums"]["biometric_status"]
+          created_at: string
+          created_by: string
+          date_of_birth: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edition_id: string
+          email: string | null
+          first_name: string
+          gender: Database["public"]["Enums"]["participant_gender"]
+          hobbies: string | null
+          id: string
+          nationality: string
+          nickname: string | null
+          other_names: string | null
+          phone: string | null
+          place_of_birth: string
+          registration_id: string
+          school_id: string
+          search_text: string | null
+          state_id: string
+          surname: string
+          updated_at: string
+          updated_by: string
+          verification_remarks: string | null
+          verification_status: Database["public"]["Enums"]["verification_status"]
+          verified_at: string | null
+          verified_by: string | null
+          year_admitted: number
+        }
+        ComputedFields: never
+        Insert: {
+          admission_number: string
+          biometric_status?: Database["public"]["Enums"]["biometric_status"]
+          created_at?: string
+          created_by: string
+          date_of_birth: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edition_id: string
+          email?: string | null
+          first_name: string
+          gender: Database["public"]["Enums"]["participant_gender"]
+          hobbies?: string | null
+          id?: string
+          nationality: string
+          nickname?: string | null
+          other_names?: string | null
+          phone?: string | null
+          place_of_birth: string
+          registration_id: string
+          school_id: string
+          search_text?: never
+          state_id: string
+          surname: string
+          updated_at?: string
+          updated_by: string
+          verification_remarks?: string | null
+          verification_status?: Database["public"]["Enums"]["verification_status"]
+          verified_at?: string | null
+          verified_by?: string | null
+          year_admitted: number
+        }
+        Update: {
+          admission_number?: string
+          biometric_status?: Database["public"]["Enums"]["biometric_status"]
+          created_at?: string
+          created_by?: string
+          date_of_birth?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edition_id?: string
+          email?: string | null
+          first_name?: string
+          gender?: Database["public"]["Enums"]["participant_gender"]
+          hobbies?: string | null
+          id?: string
+          nationality?: string
+          nickname?: string | null
+          other_names?: string | null
+          phone?: string | null
+          place_of_birth?: string
+          registration_id?: string
+          school_id?: string
+          search_text?: never
+          state_id?: string
+          surname?: string
+          updated_at?: string
+          updated_by?: string
+          verification_remarks?: string | null
+          verification_status?: Database["public"]["Enums"]["verification_status"]
+          verified_at?: string | null
+          verified_by?: string | null
+          year_admitted?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_school_state_fk"
+            columns: ["school_id", "state_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id", "state_id"]
+          },
+          {
+            foreignKeyName: "participants_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participants_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participants_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "championship_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participants_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participants_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participants_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -209,6 +579,43 @@ export type Database = {
           },
         ]
       }
+      sports: {
+        Row: {
+          code: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          registration_fields: NonNullable<Json>
+          sport_format: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          registration_fields?: NonNullable<Json>
+          sport_format?: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          registration_fields?: NonNullable<Json>
+          sport_format?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       states: {
         Row: {
           code: string
@@ -242,17 +649,175 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      archive_participant: {
+        Args: { p_participant_id: string }
+        Returns: string
+      }
+      get_dashboard_overview: {
+        Args: { p_edition_id: string; p_state_id?: string }
+        Returns: Json
+      }
+      get_dashboard_statistics: {
+        Args: { p_edition_id: string; p_state_id?: string }
+        Returns: Json
+      }
+      register_participant: {
+        Args: {
+          p_edition_id: string
+          p_personal: Json
+          p_school_id: string
+          p_sports: Json
+          p_state_id: string
+        }
+        Returns: {
+          admission_number: string
+          biometric_status: Database["public"]["Enums"]["biometric_status"]
+          created_at: string
+          created_by: string
+          date_of_birth: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edition_id: string
+          email: string | null
+          first_name: string
+          gender: Database["public"]["Enums"]["participant_gender"]
+          hobbies: string | null
+          id: string
+          nationality: string
+          nickname: string | null
+          other_names: string | null
+          phone: string | null
+          place_of_birth: string
+          registration_id: string
+          school_id: string
+          search_text: string | null
+          state_id: string
+          surname: string
+          updated_at: string
+          updated_by: string
+          verification_remarks: string | null
+          verification_status: Database["public"]["Enums"]["verification_status"]
+          verified_at: string | null
+          verified_by: string | null
+          year_admitted: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "participants"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      register_school: {
+        Args: {
+          p_address: string
+          p_contact_person?: string
+          p_email?: string
+          p_lga: string
+          p_name: string
+          p_phone?: string
+          p_principal_name?: string
+          p_school_type: Database["public"]["Enums"]["school_type"]
+          p_state_id: string
+        }
+        Returns: {
+          address: string
+          contact_person: string | null
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          deleted_by: string | null
+          email: string | null
+          id: string
+          lga: string
+          name: string
+          phone: string | null
+          principal_name: string | null
+          school_code: string
+          school_type: Database["public"]["Enums"]["school_type"]
+          state_id: string
+          updated_at: string
+          updated_by: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "schools"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_participant: {
+        Args: {
+          p_participant_id: string
+          p_personal: Json
+          p_school_id: string
+          p_sports: Json
+        }
+        Returns: {
+          admission_number: string
+          biometric_status: Database["public"]["Enums"]["biometric_status"]
+          created_at: string
+          created_by: string
+          date_of_birth: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edition_id: string
+          email: string | null
+          first_name: string
+          gender: Database["public"]["Enums"]["participant_gender"]
+          hobbies: string | null
+          id: string
+          nationality: string
+          nickname: string | null
+          other_names: string | null
+          phone: string | null
+          place_of_birth: string
+          registration_id: string
+          school_id: string
+          search_text: string | null
+          state_id: string
+          surname: string
+          updated_at: string
+          updated_by: string
+          verification_remarks: string | null
+          verification_status: Database["public"]["Enums"]["verification_status"]
+          verified_at: string | null
+          verified_by: string | null
+          year_admitted: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "participants"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       admin_role: "SUPER_ADMIN" | "NATIONAL_ADMIN" | "STATE_ADMIN"
+      biometric_status:
+        | "NOT_ENROLLED"
+        | "PARTIALLY_ENROLLED"
+        | "ENROLLED"
+        | "CAPTURE_FAILED"
+        | "REVIEW_REQUIRED"
+        | "EXEMPTION_PENDING"
+        | "EXEMPTED"
       championship_status:
         | "DRAFT"
         | "REGISTRATION_OPEN"
         | "REGISTRATION_CLOSED"
         | "COMPLETED"
         | "ARCHIVED"
+      participant_gender: "MALE" | "FEMALE"
+      playing_position: "GOALKEEPER" | "DEFENDER" | "MIDFIELDER" | "FORWARD"
       school_type: "PUBLIC" | "PRIVATE"
+      shirt_size: "XS" | "S" | "M" | "L" | "XL" | "XXL"
+      verification_status:
+        | "PENDING"
+        | "VERIFIED"
+        | "REJECTED"
+        | "CORRECTION_REQUIRED"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -381,6 +946,15 @@ export const Constants = {
   public: {
     Enums: {
       admin_role: ["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"],
+      biometric_status: [
+        "NOT_ENROLLED",
+        "PARTIALLY_ENROLLED",
+        "ENROLLED",
+        "CAPTURE_FAILED",
+        "REVIEW_REQUIRED",
+        "EXEMPTION_PENDING",
+        "EXEMPTED",
+      ],
       championship_status: [
         "DRAFT",
         "REGISTRATION_OPEN",
@@ -388,7 +962,16 @@ export const Constants = {
         "COMPLETED",
         "ARCHIVED",
       ],
+      participant_gender: ["MALE", "FEMALE"],
+      playing_position: ["GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD"],
       school_type: ["PUBLIC", "PRIVATE"],
+      shirt_size: ["XS", "S", "M", "L", "XL", "XXL"],
+      verification_status: [
+        "PENDING",
+        "VERIFIED",
+        "REJECTED",
+        "CORRECTION_REQUIRED",
+      ],
     },
   },
 } as const

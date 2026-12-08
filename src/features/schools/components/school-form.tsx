@@ -21,16 +21,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 
 import { useAdmin } from "@/providers/admin-provider";
-import { useNPCMSStore } from "@/stores/npcms-store";
-import { NIGERIAN_STATES } from "@/constants/states";
+// import { useNPCMSStore } from "@/stores/npcms-store";
+// import { NIGERIAN_STATES } from "@/constants/states";
 
 import {
-  schoolSchema,
+  // schoolSchema,
   schoolDefaults,
   type SchoolFormValues,
 } from "../schemas/school.schema";
 
 import type { School } from "../types/school.types";
+import { useSchoolMutations } from "../hooks/use-school-queries";
+import { schoolDatabaseSchema } from "../schemas/school-database.schema";
+import { useStates } from "@/features/states/hooks/use-states";
 
 export function SchoolForm({
   school,
@@ -40,13 +43,15 @@ export function SchoolForm({
   const router = useRouter();
   const { admin, isStateAdmin } = useAdmin();
 
-  const addSchool = useNPCMSStore(
-    (state) => state.addSchool
-  );
+  const { data: states = [] } = useStates();
 
-  const updateSchool = useNPCMSStore(
-    (state) => state.updateSchool
-  );
+  // const addSchool = useNPCMSStore(
+  //   (state) => state.addSchool
+  // );
+
+  // const updateSchool = useNPCMSStore(
+  //   (state) => state.updateSchool
+  // );
 
 
   const {
@@ -56,7 +61,7 @@ export function SchoolForm({
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<SchoolFormValues>({
-    resolver: zodResolver(schoolSchema),
+    resolver: zodResolver(schoolDatabaseSchema),
 
     defaultValues: school
       ? {
@@ -80,22 +85,45 @@ export function SchoolForm({
 
   const stateId = useWatch({ control, name: "stateId" });
 
+  // function submit(values: SchoolFormValues) {
+  //   try {
+  //     if (school) {
+  //       updateSchool(school.id, values, admin);
 
-  function submit(values: SchoolFormValues) {
-    try {
-      if (school) {
-        updateSchool(school.id, values, admin);
+  //       toast.success("School updated successfully.");
 
-        toast.success("School updated successfully.");
+  //       router.push(`/schools/${school.id}`);
+  //     } else {
+  //       const created = addSchool(values, admin);
 
-        router.push(`/schools/${school.id}`);
-      } else {
-        const created = addSchool(values, admin);
+  //       toast.success("School registered successfully.");
 
-        toast.success("School registered successfully.");
+  //       router.push(`/schools/${created.id}`);
+  //     }
+  //   } catch (error) {
+  //     toast.error(
+  //       error instanceof Error
+  //         ? error.message
+  //         : "Unable to save school."
+  //     );
+  //   }
+  // }
 
-        router.push(`/schools/${created.id}`);
-      }
+  const { createSchool, updateSchool } = useSchoolMutations();
+
+  async function onSubmit(values: SchoolFormValues) {
+  try {
+    const result = school
+      ? await updateSchool.mutateAsync({ id: school.id, values })
+      : await createSchool.mutateAsync(values);
+
+      toast.success(
+        school
+          ? "School updated successfully."
+          : "School registered successfully."
+      );
+
+      router.push(`/schools/${result.id}`);
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -155,7 +183,7 @@ export function SchoolForm({
         <CardContent className="p-5 sm:p-8">
 
           <form
-            onSubmit={handleSubmit(submit)}
+            onSubmit={handleSubmit(onSubmit)}
             className="space-y-8"
           >
             <div className="flex items-center gap-3">
@@ -197,10 +225,18 @@ export function SchoolForm({
                 >
                   <option value="">Select state</option>
 
-                  {NIGERIAN_STATES.map((state) => (
+                  {/* {NIGERIAN_STATES.map((state) => (
                     <option
                       key={state.code}
                       value={state.code}
+                    >
+                      {state.name}
+                    </option>
+                  ))} */}
+                  {states?.map((state) => (
+                    <option
+                      key={state.id}
+                      value={state.id}
                     >
                       {state.name}
                     </option>
@@ -282,7 +318,8 @@ export function SchoolForm({
 
               <Button
                 type="submit"
-                disabled={isSubmitting}
+                // disabled={isSubmitting}
+                disabled={isSubmitting || createSchool.isPending || updateSchool.isPending}
               >
                 <Save className="mr-2 size-4" />
 
