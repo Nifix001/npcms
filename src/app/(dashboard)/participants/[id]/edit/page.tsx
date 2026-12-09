@@ -5,20 +5,28 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 
-import {
-  ParticipantForm,
-} from "@/features/participants/components/participant-form";
+import { ParticipantForm } from "@/features/participants/components/participant-form";
 
-import {
-  useParticipant,
-} from "@/features/participants/hooks/use-participants";
+import { useParticipantQuery } from "@/features/participants/hooks/use-participant-queries";
 
 export default function EditParticipantPage() {
   const params = useParams<{ id: string }>();
 
-  const participant = useParticipant(params.id);
+  const {
+    data: participant,
+    isPending,
+    isError,
+  } = useParticipantQuery(params.id);
 
-  if (!participant) {
+  if (isPending) {
+    return (
+      <div className="rounded-xl border bg-card p-8 text-center">
+        Loading participant...
+      </div>
+    );
+  }
+
+  if (isError || !participant) {
     return (
       <div className="space-y-4 rounded-xl border bg-card p-8 text-center">
         <h2 className="text-xl font-semibold">
@@ -26,11 +34,11 @@ export default function EditParticipantPage() {
         </h2>
 
         <p className="text-sm text-muted-foreground">
-          The requested participant could not be found.
+          The participant could not be found or accessed.
         </p>
 
         <Button>
-          <Link href="/participants" className="flex items-center">
+          <Link href="/participants">
             Back to Participants
           </Link>
         </Button>

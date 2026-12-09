@@ -39,6 +39,8 @@ export interface Participant extends ParticipantFormValues {
   updatedAt: string;
   createdBy: string;
 
+  ninLast4?: string | null;
+
   verifiedAt: string | null;
   verifiedBy: string | null;
 

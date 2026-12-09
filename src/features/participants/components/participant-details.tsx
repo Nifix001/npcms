@@ -298,10 +298,10 @@ export function ParticipantDetails({ id }: { id: string }) {
                   { label: "Email", value: participant.email },
                   { label: "Phone", value: participant.phone },
                   {
-                    label: "NIN",
-                    value: participant.nin
-                      ? `*******${participant.nin.slice(-4)}`
-                      : "",
+                    label: "National Identification Number",
+                    value: participant.ninLast4
+                      ? `*******${participant.ninLast4}`
+                      : "No NIN on record",
                   },
                 ]}
               />

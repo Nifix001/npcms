@@ -38,7 +38,7 @@ const participantDatabaseFields = {
   ),
 
   nin: z.string().regex(
-    /^\d{11}$/,
+    /^$|^\d{11}$/,
     "NIN must contain exactly 11 digits"
   ),
 

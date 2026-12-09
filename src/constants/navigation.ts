@@ -132,6 +132,7 @@ import {
   FileText,
   IdCard,
   Download,
+  Trophy,
   UserCog,
   History,
   Settings,
@@ -232,6 +233,18 @@ export const navigationGroups: NavigationGroup[] = [
         href: "/exports",
         icon: Download,
         permission: PERMISSIONS.EXPORTS_VIEW,
+      },
+    ],
+  },
+
+  {
+    title: "Competition Setup",
+    items: [
+      {
+        title: "Sports & Events",
+        href: "/sports-events",
+        icon: Trophy,
+        permission: PERMISSIONS.SPORTS_VIEW,
       },
     ],
   },

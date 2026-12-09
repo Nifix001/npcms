@@ -649,6 +649,124 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_create_championship_event: {
+        Args: {
+          p_age_category: string
+          p_discipline: string
+          p_edition_id: string
+          p_event_code: string
+          p_gender_category: string
+          p_name: string
+          p_registration_fields: Json
+          p_sport_id: string
+        }
+        Returns: {
+          age_category: string | null
+          created_at: string
+          discipline: string | null
+          edition_id: string
+          event_code: string
+          gender_category: string
+          id: string
+          is_active: boolean
+          name: string
+          registration_fields: NonNullable<Json>
+          sport_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "championship_events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_create_sport: {
+        Args: {
+          p_code: string
+          p_description: string
+          p_name: string
+          p_registration_fields: Json
+          p_sport_format: string
+        }
+        Returns: {
+          code: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          registration_fields: NonNullable<Json>
+          sport_format: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sports"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_update_championship_event: {
+        Args: {
+          p_age_category: string
+          p_discipline: string
+          p_event_code: string
+          p_event_id: string
+          p_gender_category: string
+          p_is_active: boolean
+          p_name: string
+          p_registration_fields: Json
+        }
+        Returns: {
+          age_category: string | null
+          created_at: string
+          discipline: string | null
+          edition_id: string
+          event_code: string
+          gender_category: string
+          id: string
+          is_active: boolean
+          name: string
+          registration_fields: NonNullable<Json>
+          sport_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "championship_events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_update_sport: {
+        Args: {
+          p_code: string
+          p_description: string
+          p_is_active: boolean
+          p_name: string
+          p_registration_fields: Json
+          p_sport_format: string
+          p_sport_id: string
+        }
+        Returns: {
+          code: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          registration_fields: NonNullable<Json>
+          sport_format: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sports"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       archive_participant: {
         Args: { p_participant_id: string }
         Returns: string
@@ -660,6 +778,10 @@ export type Database = {
       get_dashboard_statistics: {
         Args: { p_edition_id: string; p_state_id?: string }
         Returns: Json
+      }
+      get_participant_nin_last4: {
+        Args: { p_participant_id: string }
+        Returns: string
       }
       register_participant: {
         Args: {

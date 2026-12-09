@@ -11,6 +11,8 @@ import {
   requireStateAccess,
 } from "@/features/auth/services/auth.service";
 
+import type { ParticipantFormValues } from "../schemas/participant.schema";
+
 import {
   throwDatabaseError,
 } from "@/lib/database/database-error";
@@ -212,6 +214,7 @@ export async function getParticipantAction(id: string) {
   const [
     { data: measurement, error: measurementError },
     { data: entries, error: entriesError },
+    { data: ninLast4, error: ninError },
   ] = await Promise.all([
     supabase
       .from("participant_measurements")
@@ -223,10 +226,15 @@ export async function getParticipantAction(id: string) {
       .from("participant_sport_entries")
       .select("*")
       .eq("participant_id", participantId),
+
+    supabase.rpc("get_participant_nin_last4", {
+      p_participant_id: participantId,
+    }),
   ]);
 
   if (measurementError) throwDatabaseError(measurementError);
   if (entriesError) throwDatabaseError(entriesError);
+  if (ninError) throwDatabaseError(ninError);
 
   const sportIds = [
     ...new Set((entries ?? []).map((entry) => entry.sport_id)),
@@ -284,9 +292,19 @@ export async function getParticipantAction(id: string) {
 
   const sportEntries = (entries ?? []).map((entry) => {
     const sport = sportMap.get(entry.sport_id);
+
     const event = entry.event_id
       ? eventMap.get(entry.event_id)
       : undefined;
+
+    const rawAttributes = entry.registration_attributes;
+
+    const attributes: Record<string, unknown> =
+      rawAttributes !== null &&
+      typeof rawAttributes === "object" &&
+      !Array.isArray(rawAttributes)
+        ? (rawAttributes as Record<string, unknown>)
+        : {};
 
     return {
       id: entry.id,
@@ -296,10 +314,9 @@ export async function getParticipantAction(id: string) {
       eventId: entry.event_id,
       eventName: event?.name ?? "",
       discipline: event?.discipline ?? "",
-      attributes: entry.registration_attributes,
+      attributes,
     };
   });
-
   return {
     ...data,
 
@@ -336,6 +353,7 @@ export async function getParticipantAction(id: string) {
 
     // NIN is intentionally not retrieved or exposed here.
     nin: "",
+    ninLast4: ninLast4 ?? null,
 
     // These legacy fields are not participant-table columns.
     passportPhoto: "",
@@ -348,7 +366,10 @@ export async function getParticipantAction(id: string) {
       ? ""
       : String(measurement.weight_kg),
     shoeSize: measurement?.shoe_size ?? "",
-    shirtSize: measurement?.shirt_size ?? "",
+    // shirtSize: measurement?.shirt_size ?? "",
+    shirtSize: (
+      measurement?.shirt_size ?? ""
+    ) as ParticipantFormValues["shirtSize"],
 
     sportEntries,
 

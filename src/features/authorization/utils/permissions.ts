@@ -89,10 +89,19 @@ export function canVerifyStateCode(
   admin: AdminProfile,
   stateCode: string
 ): boolean {
+  if (!isActiveAdmin(admin) || !stateCode.trim()) {
+    return false;
+  }
+
+  if (
+    admin.role === "SUPER_ADMIN" ||
+    admin.role === "NATIONAL_ADMIN"
+  ) {
+    return true;
+  }
+
   return (
-    isActiveAdmin(admin) &&
     admin.role === "STATE_ADMIN" &&
-    Boolean(stateCode) &&
     admin.stateId === stateCode
   );
 }
@@ -101,10 +110,19 @@ export function canVerifyStateUuid(
   admin: AdminProfile,
   stateUuid: string
 ): boolean {
+  if (!isActiveAdmin(admin) || !stateUuid.trim()) {
+    return false;
+  }
+
+  if (
+    admin.role === "SUPER_ADMIN" ||
+    admin.role === "NATIONAL_ADMIN"
+  ) {
+    return true;
+  }
+
   return (
-    isActiveAdmin(admin) &&
     admin.role === "STATE_ADMIN" &&
-    Boolean(stateUuid) &&
     admin.stateUuid === stateUuid
   );
 }

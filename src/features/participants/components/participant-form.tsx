@@ -621,9 +621,16 @@ function handleEventToggle(
                     "nin",
                     isEditing
                       ? "New NIN (leave blank to retain existing NIN)"
-                      : "National Identification Number",
+                      : "National Identification Number (Optional)",
                     "text",
-                    !isEditing
+                    false
+                  )}
+                  {isEditing && (
+                    <p className="text-xs text-muted-foreground">
+                      {participant?.ninLast4
+                        ? `An NIN ending in ${participant.ninLast4} is already registered. Leave this field blank to retain it.`
+                        : "No NIN is recorded, or it is unavailable. Leave blank only if the existing record should remain unchanged."}
+                    </p>
                   )}
                   {renderInput("phone", "Phone Number", "tel")}
                   {renderInput("email", "Email Address", "email")}
@@ -1108,29 +1115,67 @@ function handleEventToggle(
                     </div>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {Object.entries(values)
-                      .filter(
-                        ([key]) => !REVIEW_HIDDEN_FIELDS.includes(key)
-                      )
-                      .map(([key, value]) => {
-                        const text = String(value ?? "");
+                 <div className="grid gap-4 sm:grid-cols-2">
+                  {Object.entries(values)
+                    .filter(
+                      ([key]) => !REVIEW_HIDDEN_FIELDS.includes(key)
+                    )
+                    .map(([key, value]) => {
+                      const text = String(value ?? "");
 
-                        return (
-                          <div
-                            key={key}
-                            className="rounded-lg border p-3"
-                          >
-                            <p className="text-xs capitalize text-muted-foreground">
-                              {key.replace(/([A-Z])/g, " $1")}
-                            </p>
+                      const entriesForReview =
+                        key === "sportEntries" && Array.isArray(value)
+                          ? (value as FormValues["sportEntries"])
+                          : [];
 
-                            <p className="mt-1 wrap-break-word text-sm font-medium">
-                              {key === "stateId"
-                                ? states.find((s) => s.id === text)
-                                    ?.name ?? (text || "Not provided")
-                                : text || "Not provided"}
-                            </p>
+                      return (
+                        <div
+                          key={key}
+                          className="rounded-lg border p-3"
+                        >
+                          <p className="text-xs capitalize text-muted-foreground">
+                            {key.replace(/([A-Z])/g, " $1")}
+                          </p>
+
+                          {key === "sportEntries" ? (
+                            <div className="mt-2 space-y-2">
+                              {entriesForReview.length > 0 ? (
+                                entriesForReview.map((entry) => {
+                                    const sport = availableSports.find(
+                                      (item) => item.id === entry.sportId
+                                    );
+
+                                    const event = availableEvents.find(
+                                      (item) => item.id === entry.eventId
+                                    );
+
+                                    return (
+                                      <p
+                                        key={`${entry.sportId}-${entry.eventId ?? "general"}`}
+                                        className="text-sm font-medium"
+                                      >
+                                        {sport?.name ?? "Unknown sport"}
+                                        {" — "}
+                                        {entry.eventId
+                                          ? event?.name ?? "Event unavailable"
+                                          : "General registration"}
+                                      </p>
+                                    );
+                                  })
+                                ) : (
+                                  <p className="text-sm text-muted-foreground">
+                                    No sports selected
+                                  </p>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="mt-1 wrap-break-word text-sm font-medium">
+                                {key === "stateId"
+                                  ? states.find((s) => s.id === text)?.name ??
+                                    (text || "Not provided")
+                                  : text || "Not provided"}
+                              </p>
+                            )}
                           </div>
                         );
                       })}

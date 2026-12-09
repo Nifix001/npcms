@@ -73,7 +73,10 @@ export const participantSchema = z.object({
   ),
 
   shoeSize: z.string().min(1, "Enter shoe size"),
-  shirtSize: z.enum(["XS", "S", "M", "L", "XL", "XXL"]),
+  // shirtSize: z.enum(["XS", "S", "M", "L", "XL", "XXL"]),
+  shirtSize: z.enum(["XS", "S", "M", "L", "XL", "XXL"]).or(
+    z.literal("")
+  ),
 
   // position: z.enum([
   //   "GOALKEEPER",
@@ -135,7 +138,7 @@ export const participantDefaults: ParticipantFormValues = {
   height: "",
   weight: "",
   shoeSize: "",
-  shirtSize: "M",
+  shirtSize: "",
   sportEntries: [],
   // position: "MIDFIELDER",
   // jerseyNumber: "",
