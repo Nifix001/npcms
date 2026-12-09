@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
 import {
@@ -32,19 +33,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { useAdmin } from "@/providers/admin-provider";
 
+import { useParticipantQuery } from "@/features/participants/hooks/use-participant-queries";
 import {
-  useNPCMSStore,
-} from "@/stores/npcms-store";
-
+  useParticipantBiometricData,
+} from "../hooks/use-biometric-queries";
+import { recordThumbprintCaptureAction } from "../actions/biometric-capture.actions";
 import {
-  useParticipants,
-} from "@/features/participants/hooks/use-participants";
-
-import {
-  getParticipantName,
-} from "@/features/participants/types/participant.types";
+  requestBiometricExemptionAction,
+  reviewBiometricExemptionAction,
+} from "../actions/biometric-exemption.actions";
+import { getSupabaseDocumentId } from "@/features/documents/services/document-reference";
 
 import {
   usePermissions,
@@ -57,11 +56,9 @@ import {
 import { mockScanner } from "../services/mock-scanner";
 
 import {
-  getBiometricStatus,
   BIOMETRIC_STATUS_LABELS,
   type ThumbPosition,
   type ExemptionReason,
-  type FingerprintCapture,
 } from "../types/biometric.types";
 
 import {
@@ -80,67 +77,46 @@ export function BiometricEnrollmentPage({
 }: {
   id: string;
 }) {
-  const { admin } = useAdmin();
+  return <BiometricEnrollmentForm key={id} id={id} />;
+}
+
+function BiometricEnrollmentForm({
+  id,
+}: {
+  id: string;
+}) {
+  const queryClient = useQueryClient();
 
   const { can, canVerifyState } = usePermissions();
 
-  const participant = useParticipants().find(
-    (p) => p.id === id
-  );
+  const participantQuery = useParticipantQuery(id);
+  const biometricQuery = useParticipantBiometricData(id);
 
-  const exemption = useNPCMSStore(
-    (state) =>
-      state.biometricExemptions.find(
-        (item) => item.participantId === id
-      )
-  );
+  const participant = participantQuery.data;
+  const biometricData = biometricQuery.data;
+  const exemption = biometricData?.exemption ?? null;
 
-  // const documents = useNPCMSStore(
-  //   (state) => state.documents
-  // );
+  const captures = biometricData?.captures ?? [];
 
-  // const latestEvidence = documents.find(
-  //   (document) =>
-  //     document.participantId === id &&
-  //     document.type ===
-  //     "BIOMETRIC_EXEMPTION_EVIDENCE"
-  // );
+  const leftCapture = captures.find(
+    (capture) => capture.thumb_position === "LEFT"
+      && capture.capture_status === "CAPTURED"
+  ) ?? null;
 
-  // const activeEvidenceReference =
-  //   exemption?.status === "PENDING" ||
-  //     exemption?.status === "APPROVED"
-  //     ? exemption.evidenceReference
-  //     : latestEvidence?.reference ?? "";
+  const rightCapture = captures.find(
+    (capture) => capture.thumb_position === "RIGHT"
+      && capture.capture_status === "CAPTURED"
+  ) ?? null;
 
-  // const {
-  //   document: exemptionDocument,
-  //   loading: exemptionDocumentLoading,
-  // } = useParticipantDocument(
-  //   activeEvidenceReference,
-  //   participant?.id ?? "",
-  //   "BIOMETRIC_EXEMPTION_EVIDENCE"
-  // );
+  const capturedCount =
+    Number(Boolean(leftCapture)) +
+    Number(Boolean(rightCapture));
 
+  const status = participant?.biometric_status ?? "NOT_ENROLLED";
 
-
-  const enrollment = useNPCMSStore(
-    (state) =>
-      state.biometricEnrollments.find(
-        (item) => item.participantId === id
-      )
-  );
-
-  const saveFingerprint = useNPCMSStore(
-    (state) => state.saveFingerprint
-  );
-
-  const requestExemption = useNPCMSStore(
-    (state) => state.requestBiometricExemption
-  );
-
-  const reviewExemption = useNPCMSStore(
-    (state) => state.reviewBiometricExemption
-  );
+  const activeExemption =
+    exemption?.status === "PENDING" ||
+    exemption?.status === "APPROVED";
 
   const [connected, setConnected] = useState(
     () => mockScanner.isConnected()
@@ -161,7 +137,37 @@ export function BiometricEnrollmentPage({
   const [evidence, setEvidence] = useState("");
   const [reviewRemarks, setReviewRemarks] = useState("");
 
-  if (!participant) {
+  if (participantQuery.isLoading || biometricQuery.isLoading) {
+    return (
+      <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">
+        Loading participant biometric records...
+      </div>
+    );
+  }
+
+  if (participantQuery.isError || biometricQuery.isError) {
+    return (
+      <div className="space-y-4 rounded-xl border bg-card p-10 text-center">
+        <h2 className="text-xl font-semibold">
+          Unable to load biometric records
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Please refresh the page or try again.
+        </p>
+        <Button
+          variant="outline"
+          onClick={() => {
+            void participantQuery.refetch();
+            void biometricQuery.refetch();
+          }}
+        >
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  if (!participant || !biometricData) {
     return (
       <div className="space-y-4 rounded-xl border bg-card p-10 text-center">
         <h2 className="text-xl font-semibold">
@@ -186,20 +192,6 @@ export function BiometricEnrollmentPage({
     can(PERMISSIONS.BIOMETRICS_REJECT_EXEMPTION) &&
     canVerifyState(participant.stateId);
 
-  const status = getBiometricStatus(
-    enrollment,
-    exemption
-  );
-
-  const capturedCount =
-    Number(Boolean(enrollment?.leftThumb)) +
-    Number(Boolean(enrollment?.rightThumb));
-
-  const activeExemption =
-    exemption?.status === "PENDING" ||
-    exemption?.status === "APPROVED";
-
-
   async function toggleScanner() {
     setConnecting(true);
 
@@ -222,9 +214,30 @@ export function BiometricEnrollmentPage({
     }
   }
 
-  async function captureThumb(
-    position: ThumbPosition
-  ) {
+  async function invalidateBiometricQueries() {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ["participant-biometric-data"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["participant"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["participants"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["biometric-capture-indicators"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["biometric-queue-summary"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["dashboard"],
+      }),
+    ]);
+  }
+
+  async function captureThumb(position: ThumbPosition) {
     setCapturing(position);
 
     try {
@@ -232,24 +245,23 @@ export function BiometricEnrollmentPage({
 
       if (result.source !== "SIMULATED") {
         throw new Error(
-          "Hardware captures cannot be saved through the demo enrollment workflow."
+          "Hardware captures cannot be saved until trusted hardware integration is implemented."
         );
       }
 
-      const capture: FingerprintCapture = {
-        id: result.id,
-        position: result.position,
+      await recordThumbprintCaptureAction({
+        participantId: id,
+        position,
+        captureStatus: "CAPTURED",
+        captureSource: "SIMULATED",
         quality: result.quality,
-        capturedAt: result.capturedAt,
-        capturedBy: admin.id,
         deviceId: result.deviceId,
-        simulated: true,
-      };
+      });
 
-      saveFingerprint(id, capture, admin);
+      await invalidateBiometricQueries();
 
       toast.success(
-        `${position === "LEFT" ? "Left" : "Right"} thumbprint enrolled.`
+        `${position === "LEFT" ? "Left" : "Right"} thumbprint saved.`
       );
     } catch (error) {
       toast.error(
@@ -262,15 +274,23 @@ export function BiometricEnrollmentPage({
     }
   }
 
-  function submitExemption() {
+  async function submitExemption() {
+    const evidenceDocumentId = getSupabaseDocumentId(evidence);
+
+    if (!evidenceDocumentId) {
+      toast.error("Upload valid supporting evidence before submitting.");
+      return;
+    }
+
     try {
-      requestExemption(
-        id,
+      await requestBiometricExemptionAction({
+        participantId: id,
         reason,
         description,
-        evidence,
-        admin
-      );
+        evidenceDocumentId,
+      });
+
+      await invalidateBiometricQueries();
 
       setShowExemption(false);
       setDescription("");
@@ -286,12 +306,12 @@ export function BiometricEnrollmentPage({
     }
   }
 
-  function submitExemptionReview(
+  async function submitExemptionReview(
     decision: "APPROVED" | "REJECTED"
   ) {
     if (!exemption) return;
 
-     const allowed =
+    const allowed =
       decision === "APPROVED"
         ? canApproveExemption
         : canRejectExemption;
@@ -302,12 +322,13 @@ export function BiometricEnrollmentPage({
     }
 
     try {
-      reviewExemption(
-        exemption.id,
+      await reviewBiometricExemptionAction({
+        exemptionId: exemption.id,
         decision,
         reviewRemarks,
-        admin
-      );
+      });
+
+      await invalidateBiometricQueries();
 
       setReviewRemarks("");
 
@@ -338,7 +359,7 @@ export function BiometricEnrollmentPage({
           </h1>
 
           <p className="mt-2 text-sm text-muted-foreground">
-            {getParticipantName(participant)}
+            {[participant.surname, participant.firstName, participant.otherNames].filter(Boolean).join(" ")}
             {" · "}
             {participant.registrationId}
           </p>
@@ -407,8 +428,8 @@ export function BiometricEnrollmentPage({
         {(["LEFT", "RIGHT"] as const).map((position) => {
           const capture =
             position === "LEFT"
-              ? enrollment?.leftThumb
-              : enrollment?.rightThumb;
+              ? leftCapture
+              : rightCapture;
 
           const isCapturing = capturing === position;
 
@@ -464,16 +485,16 @@ export function BiometricEnrollmentPage({
                       </span>
 
                       <span className="font-medium">
-                        {capture.quality}%
+                        {capture.quality ?? 0}%
                       </span>
                     </div>
 
-                    <Progress value={capture.quality} />
+                    <Progress value={capture.quality ?? 0} />
 
                     <p className="text-xs text-muted-foreground">
                       Captured{" "}
                       {new Date(
-                        capture.capturedAt
+                        capture.captured_at
                       ).toLocaleString("en-NG")}
                     </p>
                   </div>
@@ -665,12 +686,12 @@ export function BiometricEnrollmentPage({
               </p>
 
               <p className="text-xs text-muted-foreground">
-                Evidence: {exemption.evidenceReference}
+                Evidence: Supporting evidence attached
               </p>
 
-              {exemption.reviewRemarks && (
+              {exemption.review_remarks && (
                 <p className="text-sm">
-                  Review remarks: {exemption.reviewRemarks}
+                  Review remarks: {exemption.review_remarks}
                 </p>
               )}
 

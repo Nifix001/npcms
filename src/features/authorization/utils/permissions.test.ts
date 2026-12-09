@@ -11,6 +11,7 @@ import {
   canVerifyStateCode,
   canAccessStateUuid,
   canVerifyStateUuid,
+  canReviewParticipantVerificationStateUuid,
 } from "./permissions";
 
 const ONDO_UUID = "00000000-0000-4000-8000-000000000001";
@@ -46,7 +47,7 @@ const superAdmin: AdminProfile = {
 
 describe("NPCMS role permissions", () => {
   describe("Participant verification", () => {
-    it.each(["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"] as const)(
+    it.each(["SUPER_ADMIN", "STATE_ADMIN"] as const)(
       "allows %s to verify participants",
       (role) => {
         expect(
@@ -55,7 +56,7 @@ describe("NPCMS role permissions", () => {
       }
     );
 
-    it.each(["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"] as const)(
+    it.each(["SUPER_ADMIN", "STATE_ADMIN"] as const)(
       "allows %s to reject participants",
       (role) => {
         expect(
@@ -64,7 +65,7 @@ describe("NPCMS role permissions", () => {
       }
     );
 
-    it.each(["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"] as const)(
+    it.each(["SUPER_ADMIN", "STATE_ADMIN"] as const)(
       "allows %s to request participant corrections",
       (role) => {
         expect(
@@ -238,14 +239,19 @@ describe("NPCMS jurisdiction authorization", () => {
 
       expect(canVerifyStateUuid(ondoAdmin, ONDO_UUID)).toBe(true);
       expect(canVerifyStateUuid(ondoAdmin, LAGOS_UUID)).toBe(false);
+      expect(canReviewParticipantVerificationStateUuid(ondoAdmin, ONDO_UUID)).toBe(true);
+      expect(canReviewParticipantVerificationStateUuid(ondoAdmin, LAGOS_UUID)).toBe(false);
     });
 
-    it("allows national administrators to verify participants across states", () => {
-      expect(canVerifyStateCode(nationalAdmin, "ON")).toBe(true);
-      expect(canVerifyStateCode(nationalAdmin, "LA")).toBe(true);
-
+    it("allows national administrators to access states but denies verification decisions", () => {
+      expect(canAccessStateCode(nationalAdmin, "ON")).toBe(true);
+      expect(canAccessStateUuid(nationalAdmin, ONDO_UUID)).toBe(true);
+      expect(canVerifyStateCode(nationalAdmin, "ON")).toBe(false);
+      expect(canVerifyStateCode(nationalAdmin, "LA")).toBe(false);
       expect(canVerifyStateUuid(nationalAdmin, ONDO_UUID)).toBe(true);
       expect(canVerifyStateUuid(nationalAdmin, LAGOS_UUID)).toBe(true);
+      expect(canReviewParticipantVerificationStateUuid(nationalAdmin, ONDO_UUID)).toBe(false);
+      expect(canReviewParticipantVerificationStateUuid(nationalAdmin, LAGOS_UUID)).toBe(false);
     });
 
     it("allows super administrators to verify participants across states", () => {
@@ -254,6 +260,8 @@ describe("NPCMS jurisdiction authorization", () => {
 
       expect(canVerifyStateUuid(superAdmin, ONDO_UUID)).toBe(true);
       expect(canVerifyStateUuid(superAdmin, LAGOS_UUID)).toBe(true);
+      expect(canReviewParticipantVerificationStateUuid(superAdmin, ONDO_UUID)).toBe(true);
+      expect(canReviewParticipantVerificationStateUuid(superAdmin, LAGOS_UUID)).toBe(true);
     });
   });
 

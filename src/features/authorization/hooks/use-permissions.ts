@@ -16,6 +16,7 @@ import {
   canAccessStateUuid,
   canVerifyStateCode,
   canVerifyStateUuid,
+  canReviewParticipantVerificationStateUuid,
 } from "../utils/permissions";
 
 export function usePermissions() {
@@ -70,5 +71,13 @@ export function usePermissions() {
 
     canVerifyStateUuid: (stateUuid: string) =>
       canVerifyStateUuid(admin, stateUuid),
+
+    canReviewParticipantVerificationStateUuid: (
+      stateUuid: string
+    ) =>
+      canReviewParticipantVerificationStateUuid(
+        admin,
+        stateUuid
+      ),
   };
 }

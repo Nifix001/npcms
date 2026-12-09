@@ -93,10 +93,7 @@ export function canVerifyStateCode(
     return false;
   }
 
-  if (
-    admin.role === "SUPER_ADMIN" ||
-    admin.role === "NATIONAL_ADMIN"
-  ) {
+  if (admin.role === "SUPER_ADMIN") {
     return true;
   }
 
@@ -118,6 +115,25 @@ export function canVerifyStateUuid(
     admin.role === "SUPER_ADMIN" ||
     admin.role === "NATIONAL_ADMIN"
   ) {
+    return true;
+  }
+
+  return (
+    admin.role === "STATE_ADMIN" &&
+    admin.stateUuid === stateUuid
+  );
+}
+
+
+export function canReviewParticipantVerificationStateUuid(
+  admin: AdminProfile,
+  stateUuid: string
+): boolean {
+  if (!isActiveAdmin(admin) || !stateUuid.trim()) {
+    return false;
+  }
+
+  if (admin.role === "SUPER_ADMIN") {
     return true;
   }
 

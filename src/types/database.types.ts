@@ -300,6 +300,87 @@ export type Database = {
           },
         ]
       }
+      participant_biometric_exemptions: {
+        Row: {
+          created_at: string
+          description: string
+          evidence_document_id: string
+          id: string
+          participant_id: string
+          reason: string
+          requested_at: string
+          requested_by: string
+          review_remarks: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          state_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          evidence_document_id: string
+          id?: string
+          participant_id: string
+          reason: string
+          requested_at?: string
+          requested_by: string
+          review_remarks?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          state_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          evidence_document_id?: string
+          id?: string
+          participant_id?: string
+          reason?: string
+          requested_at?: string
+          requested_by?: string
+          review_remarks?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          state_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_biometric_exemptions_evidence_document_id_fkey"
+            columns: ["evidence_document_id"]
+            isOneToOne: false
+            referencedRelation: "participant_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participant_biometric_exemptions_participant_state_fk"
+            columns: ["participant_id", "state_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id"]
+          },
+          {
+            foreignKeyName: "participant_biometric_exemptions_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participant_biometric_exemptions_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       participant_documents: {
         Row: {
           bucket_id: string
@@ -526,6 +607,58 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "participants"
             referencedColumns: ["id", "state_id"]
+          },
+        ]
+      }
+      participant_verification_history: {
+        Row: {
+          created_at: string
+          decision: Database["public"]["Enums"]["verification_status"]
+          id: string
+          participant_id: string
+          previous_status: Database["public"]["Enums"]["verification_status"]
+          remarks: string | null
+          reviewed_at: string
+          reviewed_by: string
+          state_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decision: Database["public"]["Enums"]["verification_status"]
+          id?: string
+          participant_id: string
+          previous_status: Database["public"]["Enums"]["verification_status"]
+          remarks?: string | null
+          reviewed_at?: string
+          reviewed_by: string
+          state_id: string
+        }
+        Update: {
+          created_at?: string
+          decision?: Database["public"]["Enums"]["verification_status"]
+          id?: string
+          participant_id?: string
+          previous_status?: Database["public"]["Enums"]["verification_status"]
+          remarks?: string | null
+          reviewed_at?: string
+          reviewed_by?: string
+          state_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_verification_history_participant_fk"
+            columns: ["participant_id", "state_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id"]
+          },
+          {
+            foreignKeyName: "participant_verification_history_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1166,6 +1299,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      request_participant_biometric_exemption: {
+        Args: {
+          p_description: string
+          p_evidence_document_id: string
+          p_participant_id: string
+          p_reason: string
+        }
+        Returns: {
+          biometric_status: Database["public"]["Enums"]["biometric_status"]
+          exemption_id: string
+          exemption_status: string
+        }[]
+      }
       reserve_participant_document_upload: {
         Args: {
           p_content_type: string
@@ -1178,6 +1324,33 @@ export type Database = {
           bucket_id: string
           document_id: string
           object_path: string
+        }[]
+      }
+      review_participant_biometric_exemption: {
+        Args: {
+          p_decision: string
+          p_exemption_id: string
+          p_review_remarks: string
+        }
+        Returns: {
+          biometric_status: Database["public"]["Enums"]["biometric_status"]
+          exemption_id: string
+          exemption_status: string
+        }[]
+      }
+      review_participant_verification: {
+        Args: {
+          p_decision: string
+          p_participant_id: string
+          p_review_remarks?: string
+        }
+        Returns: {
+          history_id: string
+          participant_id: string
+          previous_status: Database["public"]["Enums"]["verification_status"]
+          verification_status: Database["public"]["Enums"]["verification_status"]
+          verified_at: string
+          verified_by: string
         }[]
       }
       update_participant: {

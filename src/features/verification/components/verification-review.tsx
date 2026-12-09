@@ -32,27 +32,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import { useAdmin } from "@/providers/admin-provider";
-
-import {
-  useNPCMSStore,
-  // canVerifyParticipant,
-} from "@/stores/npcms-store";
-
-import {
-  useParticipants,
-} from "@/features/participants/hooks/use-participants";
-
-import {
-  getParticipantName,
-} from "@/features/participants/types/participant.types";
-
 import {
   ParticipantStatus,
 } from "@/features/participants/components/participant-status";
 
 import {
-  getBiometricStatus,
   BIOMETRIC_STATUS_LABELS,
 } from "@/features/biometrics/types/biometric.types";
 
@@ -85,18 +69,28 @@ import {
   PERMISSIONS,
 } from "@/features/authorization/constants/permissions";
 
+import {
+  useVerificationReview,
+} from "../hooks/use-verification-review";
+
 export function VerificationReview({
   id,
 }: {
   id: string;
 }) {
-  const { admin } = useAdmin();
+  const {
+    can,
+    canReviewParticipantVerificationStateUuid,
+  } = usePermissions();
 
-  const { can, canVerifyState } = usePermissions();
+  const {
+    data: reviewData,
+    isLoading: reviewLoading,
+    error: reviewLoadError,
+    reviewMutation,
+  } = useVerificationReview(id);
 
-  const participant = useParticipants().find(
-    (p) => p.id === id
-  );
+  const participant = reviewData?.participant;
 
   const {
     document: signedDocument,
@@ -119,27 +113,6 @@ export function VerificationReview({
   );
 
   const passportAvailable = !!passportUrl;
-  const enrollment = useNPCMSStore(
-    (state) =>
-      state.biometricEnrollments.find(
-        (item) => item.participantId === id
-      )
-  );
-
-  const exemption = useNPCMSStore(
-    (state) =>
-      state.biometricExemptions.find(
-        (item) => item.participantId === id
-      )
-  );
-
-  const records = useNPCMSStore(
-    (state) => state.verificationRecords
-  );
-
-  const reviewParticipant = useNPCMSStore(
-    (state) => state.reviewParticipant
-  );
 
   const [checklist, setChecklist] = useState(
     DEFAULT_VERIFICATION_CHECKLIST
@@ -150,12 +123,26 @@ export function VerificationReview({
   const [decision, setDecision] =
     useState<VerificationDecision | null>(null);
 
-  if (!participant) {
+  if (reviewLoading) {
+    return (
+      <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">
+        Loading participant verification record...
+      </div>
+    );
+  }
+
+  if (!participant || !reviewData) {
     return (
       <div className="space-y-4 rounded-xl border bg-card p-10 text-center">
         <h2 className="text-xl font-semibold">
           Participant unavailable
         </h2>
+
+        <p className="text-sm text-muted-foreground">
+          {reviewLoadError instanceof Error
+            ? reviewLoadError.message
+            : "The participant could not be loaded for this edition or is outside your access scope."}
+        </p>
 
         <Link
           href="/verification"
@@ -167,36 +154,30 @@ export function VerificationReview({
     );
   }
 
-  // const canReview = canVerifyParticipant(
-  //   admin,
-  //   participant.stateId
-  // );
-
   const canReview =
-    canVerifyState(participant.stateId) &&
+    canReviewParticipantVerificationStateUuid(
+      participant.stateUuid
+    ) &&
     can(PERMISSIONS.PARTICIPANTS_VERIFY);
-
-  // const canReject =
-  //   canVerifyState(participant.stateId) &&
-  //   can(PERMISSIONS.PARTICIPANTS_REJECT);
-
-  // const canRequestCorrection =
-  //   canVerifyState(participant.stateId) &&
-  //   can(PERMISSIONS.PARTICIPANTS_REQUEST_CORRECTION);
 
   const editable =
     canReview &&
     participant.verificationStatus !== "VERIFIED";
 
-
-  const biometricStatus = getBiometricStatus(
-    enrollment,
-    exemption
-  );
+  const enrollment = reviewData.enrollment;
+  const biometricStatus = participant.biometricStatus;
 
   const biometricReady =
     biometricStatus === "ENROLLED" ||
     biometricStatus === "EXEMPTED";
+
+  const history = reviewData.history;
+
+  const participantName = [
+    participant.surname,
+    participant.firstName,
+    participant.otherNames,
+  ].filter(Boolean).join(" ");
 
   const completed = Object.values(checklist)
     .filter(Boolean).length;
@@ -206,43 +187,59 @@ export function VerificationReview({
       ({ key }) => checklist[key]
     );
 
-  const history = records.filter(
-    (item) => item.participantId === id
-  );
 
-  function submitDecision() {
+  async function submitDecision() {
     if (!decision) return;
 
-    try {
-      if (
-        decision === "VERIFIED" &&
-        !passportAvailable
-      ) {
-        toast.error(
-          "Upload a valid passport photograph before verification."
-        );
+    if (
+      decision === "VERIFIED" &&
+      !checklistComplete
+    ) {
+      toast.error("Complete the verification checklist first.");
+      return;
+    }
 
-        return;
-      }
-
-      if (
-        decision === "VERIFIED" &&
-        !signedFormAvailable
-      ) {
-        toast.error(
-          "Upload a valid signed registration form before verification."
-        );
-
-        return;
-      }
-
-      reviewParticipant(
-        id,
-        decision,
-        checklist,
-        remarks,
-        admin
+    if (
+      decision === "VERIFIED" &&
+      (!passportAvailable || passportLoading)
+    ) {
+      toast.error(
+        "Upload a valid passport photograph before verification."
       );
+      return;
+    }
+
+    if (
+      decision === "VERIFIED" &&
+      (!signedFormAvailable || signedDocumentLoading)
+    ) {
+      toast.error(
+        "Upload a valid signed registration form before verification."
+      );
+      return;
+    }
+
+    if (decision === "VERIFIED" && !biometricReady) {
+      toast.error(
+        "Complete biometric enrolment or obtain an approved exemption first."
+      );
+      return;
+    }
+
+    if (
+      decision !== "VERIFIED" &&
+      !remarks.trim()
+    ) {
+      toast.error("Remarks are required for this decision.");
+      return;
+    }
+
+    try {
+      await reviewMutation.mutateAsync({
+        participantId: id,
+        decision,
+        reviewRemarks: remarks,
+      });
 
       toast.success("Verification decision recorded.");
 
@@ -286,7 +283,7 @@ export function VerificationReview({
           <ParticipantPhoto
             reference={participant.passportPhoto}
             participantId={participant.id}
-            name={getParticipantName(participant)}
+            name={participantName}
             className="mx-auto aspect-3/4 w-full max-w-44"
           />
 
@@ -368,7 +365,7 @@ export function VerificationReview({
 
           <div className="flex-1">
             <h2 className="text-xl font-semibold">
-              {getParticipantName(participant)}
+              {participantName}
             </h2>
 
             <p className="text-sm text-muted-foreground">
@@ -465,8 +462,8 @@ export function VerificationReview({
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Development mode: checklist confirmations
-              represent simulated document and eligibility reviews.
+              Checklist confirmations are a local review aid and
+              are not stored in the verification history.
             </p>
 
             {editable && (
@@ -521,8 +518,8 @@ export function VerificationReview({
               </div>
 
               {[
-                ["Left Thumb", enrollment?.leftThumb],
-                ["Right Thumb", enrollment?.rightThumb],
+                ["Left Thumb", enrollment.leftThumb],
+                ["Right Thumb", enrollment.rightThumb],
               ].map(([label, capture]) => (
                 <div
                   key={String(label)}
@@ -628,8 +625,13 @@ export function VerificationReview({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
 
-            <AlertDialogAction onClick={submitDecision}>
-              Confirm Decision
+            <AlertDialogAction
+              onClick={submitDecision}
+              disabled={reviewMutation.isPending}
+            >
+              {reviewMutation.isPending
+                ? "Saving Decision..."
+                : "Confirm Decision"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

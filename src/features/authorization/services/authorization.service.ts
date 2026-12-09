@@ -23,6 +23,7 @@ import {
   hasAnyPermission,
   canAccessStateUuid,
   canVerifyStateUuid,
+  canReviewParticipantVerificationStateUuid,
 } from "../utils/permissions";
 
 export class AuthorizationError extends Error {
@@ -152,7 +153,7 @@ export async function authorizeVerification(
 
   const admin = await authorizeAction(permission);
 
-  if (!canVerifyStateUuid(admin, stateUuid)) {
+  if (!canReviewParticipantVerificationStateUuid(admin, stateUuid)) {
     throw new AuthorizationError(
       "Only the assigned state administrator can review this participant."
     );
@@ -183,7 +184,7 @@ export async function authorizeExemptionReview(
 
   if (!canVerifyStateUuid(admin, stateUuid)) {
     throw new AuthorizationError(
-      "Only the assigned state administrator can review this exemption."
+      "You are not authorized to review this exemption."
     );
   }
 

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -40,17 +39,17 @@ import {
 import { useAdmin } from "@/providers/admin-provider";
 
 import {
-  NIGERIAN_STATES,
-  getStateName,
-} from "@/constants/states";
+  useCurrentEdition,
+  useParticipantsQuery,
+} from "@/features/participants/hooks/use-participant-queries";
+
+import type {
+  ParticipantFilters,
+} from "@/features/participants/types/participant-database.types";
 
 import {
-  useParticipants,
-} from "@/features/participants/hooks/use-participants";
-
-import {
-  getParticipantName,
-} from "@/features/participants/types/participant.types";
+  useStates,
+} from "@/features/states/hooks/use-states";
 
 import {
   ParticipantStatus,
@@ -64,73 +63,143 @@ import {
   BIOMETRIC_STATUS_LABELS,
 } from "@/features/biometrics/types/biometric.types";
 
+import {
+  useVerificationQueueSummary,
+} from "../hooks/use-verification-queue-summary";
+
 const PAGE_SIZE = 10;
 
-export function VerificationPage() {
-  const { isNationalAdmin, admin } = useAdmin();
+const STATS = [
+  {
+    title: "Pending Verification",
+    key: "pending",
+    status: "PENDING",
+    icon: Clock,
+    variant: "amber" as const,
+  },
+  {
+    title: "Verified Participants",
+    key: "verified",
+    status: "VERIFIED",
+    icon: ShieldCheck,
+    variant: "green" as const,
+  },
+  {
+    title: "Correction Required",
+    key: "correctionRequired",
+    status: "CORRECTION_REQUIRED",
+    icon: FilePenLine,
+    variant: "blue" as const,
+  },
+  {
+    title: "Rejected Participants",
+    key: "rejected",
+    status: "REJECTED",
+    icon: ShieldX,
+    variant: "red" as const,
+  },
+] as const;
 
-  const participants = useParticipants();
+export function VerificationPage() {
+  const { admin } = useAdmin();
+
+  const isNationalAdmin = admin.role === "NATIONAL_ADMIN";
+  const isNationwideAdmin =
+    admin.role === "SUPER_ADMIN" ||
+    isNationalAdmin;
 
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] =
+    useState<ParticipantFilters["verificationStatus"]>("all");
   const [stateFilter, setStateFilter] = useState("all");
   const [page, setPage] = useState(1);
 
-  const stats = [
-    {
-      title: "Pending Verification",
-      status: "PENDING",
-      icon: Clock,
-      variant: "amber" as const,
-    },
-    {
-      title: "Verified Participants",
-      status: "VERIFIED",
-      icon: ShieldCheck,
-      variant: "green" as const,
-    },
-    {
-      title: "Correction Required",
-      status: "CORRECTION_REQUIRED",
-      icon: FilePenLine,
-      variant: "blue" as const,
-    },
-    {
-      title: "Rejected Participants",
-      status: "REJECTED",
-      icon: ShieldX,
-      variant: "red" as const,
-    },
-  ];
+  const editionQuery = useCurrentEdition();
+  const statesQuery = useStates();
 
-  const filtered = participants.filter((p) => {
-    const text = [
-      getParticipantName(p),
-      p.registrationId,
-      p.schoolName,
-    ].join(" ").toLowerCase();
+  const editionId = editionQuery.data?.id ?? "";
 
-    return (
-      text.includes(search.toLowerCase()) &&
-      (status === "all" ||
-        p.verificationStatus === status) &&
-      (!isNationalAdmin ||
-        stateFilter === "all" ||
-        p.stateId === stateFilter)
-    );
-  });
+  const effectiveStateId = isNationwideAdmin
+    ? stateFilter
+    : admin.stateUuid ?? "";
 
+  const participantFilters: ParticipantFilters = {
+    editionId,
+    stateId: effectiveStateId,
+    schoolId: "all",
+    verificationStatus: status,
+    biometricStatus: "all",
+    search: search.trim(),
+    page,
+    pageSize: PAGE_SIZE,
+  };
+
+  const participantsQuery =
+    useParticipantsQuery(participantFilters);
+
+  const summaryQuery = useVerificationQueueSummary(
+    editionId,
+    effectiveStateId
+  );
+
+  const participants = participantsQuery.data?.data ?? [];
+  const total = participantsQuery.data?.total ?? 0;
   const totalPages = Math.max(
     1,
-    Math.ceil(filtered.length / PAGE_SIZE)
+    participantsQuery.data?.totalPages ?? 1
   );
-
   const currentPage = Math.min(page, totalPages);
+  const summary = summaryQuery.data;
 
-  const visible = filtered.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
-  );
+  function resetPageAndSetSearch(value: string) {
+    setSearch(value);
+    setPage(1);
+  }
+
+  function setVerificationStatus(
+    value: string | null
+  ) {
+    if (
+      value === "all" ||
+      value === "PENDING" ||
+      value === "VERIFIED" ||
+      value === "REJECTED" ||
+      value === "CORRECTION_REQUIRED"
+    ) {
+      setStatus(value);
+      setPage(1);
+    }
+  }
+
+  function resetFilters() {
+    setSearch("");
+    setStatus("all");
+    setStateFilter("all");
+    setPage(1);
+  }
+
+  if (editionQuery.isLoading) {
+    return (
+      <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">
+        Loading active championship edition...
+      </div>
+    );
+  }
+
+  if (editionQuery.error || !editionId) {
+    return (
+      <div className="rounded-xl border bg-card p-10 text-center">
+        <h2 className="font-semibold">
+          Verification queue unavailable
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {editionQuery.error instanceof Error
+            ? editionQuery.error.message
+            : "No active championship edition was found."}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -143,14 +212,18 @@ export function VerificationPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             {isNationalAdmin
               ? "Monitor nationwide participant verification."
-              : `Review participant eligibility in ${admin.stateName}.`}
+              : isNationwideAdmin
+                ? "Review participant eligibility nationwide."
+                : `Review participant eligibility in ${admin.stateName}.`}
           </p>
         </div>
 
         <Badge variant="outline">
           {isNationalAdmin
             ? "National Oversight"
-            : "State Verification"}
+            : isNationwideAdmin
+              ? "Super Administrator"
+              : "State Verification"}
         </Badge>
       </div>
 
@@ -162,21 +235,23 @@ export function VerificationPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((item) => (
+        {STATS.map((item) => (
           <StatCard
-            key={item.status}
+            key={item.key}
             title={item.title}
-            value={
-              participants.filter(
-                (p) => p.verificationStatus === item.status
-              ).length
-            }
+            value={summary?.[item.key] ?? 0}
             description="Participant verification records"
             icon={item.icon}
             variant={item.variant}
           />
         ))}
       </div>
+
+      {summaryQuery.error && (
+        <div className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+          Unable to load verification summary.
+        </div>
+      )}
 
       <Card className="shadow-none">
         <CardContent className="space-y-5 p-5">
@@ -198,23 +273,24 @@ export function VerificationPage() {
                 className="pl-9"
                 placeholder="Search participant or school..."
                 value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(event) =>
+                  resetPageAndSetSearch(event.target.value)
+                }
               />
             </div>
 
-            {isNationalAdmin && (
+            {isNationwideAdmin && (
               <Select
                 value={stateFilter}
                 onValueChange={(value) => {
-                  if (value !== null) setStateFilter(value);
-                  setPage(1);
+                  if (value !== null) {
+                    setStateFilter(value);
+                    setPage(1);
+                  }
                 }}
               >
-                <SelectTrigger className="w-full lg:w-48">
-                  <SelectValue />
+                <SelectTrigger className="w-full lg:w-52">
+                  <SelectValue placeholder="Select state" />
                 </SelectTrigger>
 
                 <SelectContent>
@@ -222,10 +298,10 @@ export function VerificationPage() {
                     All States & FCT
                   </SelectItem>
 
-                  {NIGERIAN_STATES.map((state) => (
+                  {(statesQuery.data ?? []).map((state) => (
                     <SelectItem
-                      key={state.code}
-                      value={state.code}
+                      key={state.id}
+                      value={state.id}
                     >
                       {state.name}
                     </SelectItem>
@@ -236,13 +312,10 @@ export function VerificationPage() {
 
             <Select
               value={status}
-              onValueChange={(value) => {
-                if (value !== null) setStatus(value);
-                setPage(1);
-              }}
+              onValueChange={setVerificationStatus}
             >
               <SelectTrigger className="w-full lg:w-48">
-                <SelectValue />
+                <SelectValue placeholder="Verification status" />
               </SelectTrigger>
 
               <SelectContent>
@@ -250,7 +323,7 @@ export function VerificationPage() {
                   All Statuses
                 </SelectItem>
 
-                {stats.map((item) => (
+                {STATS.map((item) => (
                   <SelectItem
                     key={item.status}
                     value={item.status}
@@ -263,16 +336,19 @@ export function VerificationPage() {
 
             <Button
               variant="ghost"
-              onClick={() => {
-                setSearch("");
-                setStatus("all");
-                setStateFilter("all");
-                setPage(1);
-              }}
+              onClick={resetFilters}
             >
               Reset
             </Button>
           </div>
+
+          {participantsQuery.error && (
+            <div className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+              {participantsQuery.error instanceof Error
+                ? participantsQuery.error.message
+                : "Unable to load participants."}
+            </div>
+          )}
 
           <div className="overflow-x-auto rounded-lg border">
             <Table>
@@ -281,7 +357,7 @@ export function VerificationPage() {
                   <TableHead>Participant</TableHead>
                   <TableHead>School</TableHead>
 
-                  {isNationalAdmin && (
+                  {isNationwideAdmin && (
                     <TableHead>State</TableHead>
                   )}
 
@@ -292,69 +368,93 @@ export function VerificationPage() {
               </TableHeader>
 
               <TableBody>
-                {visible.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell>
-                      <p className="font-medium">
-                        {getParticipantName(p)}
-                      </p>
-
-                      <p className="text-xs text-muted-foreground">
-                        {p.registrationId}
-                      </p>
-                    </TableCell>
-
-                    <TableCell>{p.schoolName}</TableCell>
-
-                    {isNationalAdmin && (
-                      <TableCell>
-                        {getStateName(p.stateId)}
-                      </TableCell>
-                    )}
-
-                    <TableCell>
-                      <Badge variant="outline">
-                        {BIOMETRIC_STATUS_LABELS[
-                          p.biometricStatus
-                        ] ?? "Not Enrolled"}
-                      </Badge>
-                    </TableCell>
-
-                    <TableCell>
-                      <ParticipantStatus
-                        status={p.verificationStatus}
-                      />
-                    </TableCell>
-
-                    <TableCell>
-                      <Link
-                        href={`/verification/${p.id}`}
-                        className="inline-flex h-8 items-center justify-center rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                {participantsQuery.isLoading &&
+                  participants.length === 0 && (
+                    <TableRow>
+                      <TableCell
+                        colSpan={isNationwideAdmin ? 6 : 5}
+                        className="h-32 text-center text-muted-foreground"
                       >
-                        {isNationalAdmin ? "View" : "Review"}
-                        <ArrowUpRight className="ml-2 size-3" />
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                        Loading verification queue...
+                      </TableCell>
+                    </TableRow>
+                  )}
 
-                {!visible.length && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={isNationalAdmin ? 6 : 5}
-                      className="h-32 text-center text-muted-foreground"
-                    >
-                      No matching participants.
-                    </TableCell>
-                  </TableRow>
-                )}
+                {participants.map((participant) => {
+                  const participantName = [
+                    participant.surname,
+                    participant.first_name,
+                    participant.other_names,
+                  ].filter(Boolean).join(" ");
+
+                  return (
+                    <TableRow key={participant.id}>
+                      <TableCell>
+                        <p className="font-medium">
+                          {participantName}
+                        </p>
+
+                        <p className="text-xs text-muted-foreground">
+                          {participant.registration_id}
+                        </p>
+                      </TableCell>
+
+                      <TableCell>
+                        {participant.schools?.name ?? "—"}
+                      </TableCell>
+
+                      {isNationwideAdmin && (
+                        <TableCell>
+                          {participant.states?.name ?? "—"}
+                        </TableCell>
+                      )}
+
+                      <TableCell>
+                        <Badge variant="outline">
+                          {BIOMETRIC_STATUS_LABELS[
+                            participant.biometric_status
+                          ] ?? "Not Enrolled"}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell>
+                        <ParticipantStatus
+                          status={participant.verification_status}
+                        />
+                      </TableCell>
+
+                      <TableCell>
+                        <Link
+                          href={`/verification/${participant.id}`}
+                          className="inline-flex h-8 items-center justify-center rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                        >
+                          {isNationalAdmin ? "View" : "Review"}
+                          <ArrowUpRight className="ml-2 size-3" />
+                        </Link>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+
+                {!participantsQuery.isLoading &&
+                  !participantsQuery.error &&
+                  participants.length === 0 && (
+                    <TableRow>
+                      <TableCell
+                        colSpan={isNationwideAdmin ? 6 : 5}
+                        className="h-32 text-center text-muted-foreground"
+                      >
+                        No matching participants.
+                      </TableCell>
+                    </TableRow>
+                  )}
               </TableBody>
             </Table>
           </div>
 
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {filtered.length} matching participants
+              {total} matching participants
             </p>
 
             <div className="flex items-center gap-2">
@@ -362,8 +462,13 @@ export function VerificationPage() {
                 variant="outline"
                 size="icon"
                 aria-label="Previous page"
-                disabled={currentPage === 1}
-                onClick={() => setPage(currentPage - 1)}
+                disabled={
+                  currentPage === 1 ||
+                  participantsQuery.isFetching
+                }
+                onClick={() =>
+                  setPage((previous) => Math.max(1, previous - 1))
+                }
               >
                 <ChevronLeft className="size-4" />
               </Button>
@@ -376,8 +481,15 @@ export function VerificationPage() {
                 variant="outline"
                 size="icon"
                 aria-label="Next page"
-                disabled={currentPage === totalPages}
-                onClick={() => setPage(currentPage + 1)}
+                disabled={
+                  currentPage === totalPages ||
+                  participantsQuery.isFetching
+                }
+                onClick={() =>
+                  setPage((previous) =>
+                    Math.min(totalPages, previous + 1)
+                  )
+                }
               >
                 <ChevronRight className="size-4" />
               </Button>
