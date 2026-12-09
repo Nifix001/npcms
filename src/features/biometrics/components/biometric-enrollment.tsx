@@ -607,13 +607,14 @@ export function BiometricEnrollmentPage({
 
                 <DocumentUpload
                   key={`${participant.id}-exemption`}
-                  participant={participant}
+                  participantId={participant.id}
                   type="BIOMETRIC_EXEMPTION_EVIDENCE"
+                  onUploaded={setEvidence}
                 />
 
                 <p className="text-xs text-muted-foreground">
-                  Fictional reference only. Document upload
-                  will be connected in the next phase.
+                  Supporting evidence is uploaded to private
+                  storage and is accessible to authorized administrators.
                 </p>
               </div>
 

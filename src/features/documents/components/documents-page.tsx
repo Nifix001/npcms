@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  useState,
-} from "react";
-
+import { useState } from "react";
 import Link from "next/link";
 
 import {
@@ -15,78 +12,38 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowLeft,
+  Loader2,
 } from "lucide-react";
 
-import {
-  Button,
-} from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-import {
-  Input,
-} from "@/components/ui/input";
-
-import {
-  Badge,
-} from "@/components/ui/badge";
-
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
-
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-
-import {
-  StatCard,
-} from "@/features/dashboard/components/stat-card";
-
-import {
-  useParticipants,
-} from "@/features/participants/hooks/use-participants";
-
-import {
-  getParticipantName,
-} from "@/features/participants/types/participant.types";
-
-import {
-  ParticipantStatus,
-} from "@/features/participants/components/participant-status";
-
-import {
-  ParticipantPhoto,
-} from "@/features/photos/components/participant-photo";
+import { StatCard } from "@/features/dashboard/components/stat-card";
+import { ParticipantStatus } from "@/features/participants/components/participant-status";
+import { ParticipantPhoto } from "@/features/photos/components/participant-photo";
 
 import {
   NIGERIAN_STATES,
   getStateName,
 } from "@/constants/states";
 
-import {
-  useAdmin,
-} from "@/providers/admin-provider";
+import { useAdmin } from "@/providers/admin-provider";
 
 import {
-  useNPCMSStore,
-} from "@/stores/npcms-store";
+  useDocumentManagementParticipants,
+  useDocumentManagementSummary,
+  useDocumentManagementParticipant,
+} from "../hooks/use-document-management";
 
-import {
-  getDocumentId,
-} from "../services/document-storage";
+import type {
+  DocumentManagementFilter,
+} from "../types/document-management.types";
 
-import {
-  DocumentUpload,
-} from "./document-upload";
-
-import {
-  DocumentHistory,
-} from "./document-history";
+import { DocumentUpload } from "./document-upload";
+import { DocumentHistory } from "./document-history";
 
 const PAGE_SIZE = 10;
 
@@ -94,130 +51,100 @@ interface DocumentsPageProps {
   initialParticipantId?: string;
 }
 
+function getDocumentParticipantName(participant: {
+  surname: string;
+  firstName: string;
+  otherNames: string;
+}) {
+  return [
+    participant.surname,
+    participant.firstName,
+    participant.otherNames,
+  ].filter(Boolean).join(" ");
+}
+
 export function DocumentsPage({
   initialParticipantId = "",
 }: DocumentsPageProps) {
-  const { admin, isNationalAdmin } =
-    useAdmin();
-
-  const participants = useParticipants();
-
-  const documents = useNPCMSStore(
-    (state) => state.documents
-  );
+  const { isNationalAdmin } = useAdmin();
 
   const [selectedId, setSelectedId] =
     useState(initialParticipantId);
 
-  const [search, setSearch] =
-    useState("");
-
-  const [stateFilter, setStateFilter] =
-    useState("all");
+  const [search, setSearch] = useState("");
+  const [stateFilter, setStateFilter] = useState("all");
 
   const [documentFilter, setDocumentFilter] =
-    useState("all");
+    useState<DocumentManagementFilter>("all");
 
   const [page, setPage] = useState(1);
 
-  const selected = participants.find(
-    (item) => item.id === selectedId
-  );
+  // Load the participant list from Supabase.
+  const participantsQuery = useDocumentManagementParticipants({
+    search,
+    stateCode: stateFilter,
+    documentFilter,
+    page,
+    pageSize: PAGE_SIZE,
+  });
 
-  const scopedDocuments = documents.filter(
-    (item) =>
-      isNationalAdmin ||
-      item.stateId === admin.stateId
-  );
+  // Load dashboard totals independently of the current filters.
+  const summaryQuery = useDocumentManagementSummary();
 
-  const evidenceParticipants = new Set(
-    scopedDocuments
-      .filter(
-        (item) =>
-          item.type ===
-          "BIOMETRIC_EXEMPTION_EVIDENCE"
-      )
-      .map((item) => item.participantId)
-  );
+  // This also supports direct links to participants outside
+  // the current search result page.
+  const selectedQuery =
+    useDocumentManagementParticipant(selectedId);
 
-  const signedForms = participants.filter(
-    (item) =>
-      !!getDocumentId(item.signedForm)
-  ).length;
+  const participants = participantsQuery.data?.data ?? [];
+  const total = participantsQuery.data?.total ?? 0;
 
-  const missingForms =
-    participants.length - signedForms;
-
-  const evidenceCount =
-    participants.filter(
-      (item) =>
-        evidenceParticipants.has(item.id)
-    ).length;
-
-  const filtered = participants.filter(
-    (participant) => {
-      const hasSignedForm =
-        !!getDocumentId(
-          participant.signedForm
-        );
-
-      const hasEvidence =
-        evidenceParticipants.has(
-          participant.id
-        );
-
-      const matchesSearch = [
-        getParticipantName(participant),
-        participant.registrationId,
-        participant.schoolName,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.toLowerCase());
-
-      const matchesState =
-        stateFilter === "all" ||
-        participant.stateId === stateFilter;
-
-      const matchesDocument =
-        documentFilter === "all" ||
-        (
-          documentFilter === "uploaded" &&
-          hasSignedForm
-        ) ||
-        (
-          documentFilter === "missing" &&
-          !hasSignedForm
-        ) ||
-        (
-          documentFilter === "exemption" &&
-          hasEvidence
-        );
-
-      return (
-        matchesSearch &&
-        matchesState &&
-        matchesDocument
-      );
-    }
-  );
+  const summary = summaryQuery.data;
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filtered.length / PAGE_SIZE)
+    Math.ceil(total / PAGE_SIZE)
   );
 
-  const currentPage = Math.min(
-    page,
-    totalPages
-  );
+  const currentPage = Math.min(page, totalPages);
 
-  const visible = filtered.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
-  );
+  const selected = selectedQuery.data;
+
+  if (selectedId && selectedQuery.isLoading) {
+    return (
+      <div className="flex min-h-64 items-center justify-center gap-3 text-muted-foreground">
+        <Loader2 className="size-5 animate-spin" />
+        Loading participant documents...
+      </div>
+    );
+  }
+
+  if (selectedId && !selected) {
+    return (
+      <div className="space-y-4">
+        <Button
+          variant="ghost"
+          onClick={() => setSelectedId("")}
+        >
+          <ArrowLeft className="mr-2 size-4" />
+          Back to Documents
+        </Button>
+
+        <Card className="shadow-none">
+          <CardContent className="p-6 text-sm text-muted-foreground">
+            {selectedQuery.error instanceof Error
+              ? selectedQuery.error.message
+              : "Participant could not be found or is not accessible."}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (selected) {
+    const participantName =
+      getDocumentParticipantName(selected);
+
     return (
       <div className="space-y-6">
         <Button
@@ -233,7 +160,7 @@ export function DocumentsPage({
             <ParticipantPhoto
               reference={selected.passportPhoto}
               participantId={selected.id}
-              name={getParticipantName(selected)}
+              name={participantName}
               className="h-28 w-24 shrink-0"
             />
 
@@ -243,7 +170,7 @@ export function DocumentsPage({
               </p>
 
               <h1 className="mt-2 text-2xl font-bold">
-                {getParticipantName(selected)}
+                {participantName}
               </h1>
 
               <p className="mt-2 text-sm text-emerald-100">
@@ -254,9 +181,7 @@ export function DocumentsPage({
 
               <div className="mt-3">
                 <ParticipantStatus
-                  status={
-                    selected.verificationStatus
-                  }
+                  status={selected.verificationStatus}
                 />
               </div>
             </div>
@@ -271,23 +196,24 @@ export function DocumentsPage({
         </div>
 
         <div className="rounded-lg border bg-muted/30 p-4 text-sm">
-          The signed registration form must
-          contain the School Principal, NSSF
-          Sports Coordinator and Commissioner
+          The signed registration form must contain the School
+          Principal, NSSF Sports Coordinator and Commissioner
           for Education signatures.
         </div>
 
         <div className="grid gap-5 xl:grid-cols-2">
           <DocumentUpload
             key={`${selected.id}-signed`}
-            participant={selected}
+            participantId={selected.id}
             type="SIGNED_REGISTRATION_FORM"
+            currentDocumentId={selected.signedFormDocumentId}
           />
 
           <DocumentUpload
             key={`${selected.id}-exemption`}
-            participant={selected}
+            participantId={selected.id}
             type="BIOMETRIC_EXEMPTION_EVIDENCE"
+            evidenceCount={selected.exemptionEvidenceCount}
           />
         </div>
 
@@ -307,31 +233,30 @@ export function DocumentsPage({
         </h1>
 
         <p className="mt-2 text-sm text-muted-foreground">
-          Manage signed registration forms and
-          biometric exemption evidence.
+          Manage signed registration forms and biometric exemption evidence.
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Participants"
-          value={participants.length}
+          value={summary?.totalParticipants ?? 0}
           description="Registered participants"
           icon={Users}
           variant="blue"
         />
 
         <StatCard
-          title="Signed Form References"
-          value={signedForms}
-          description="Participants with saved references"
+          title="Signed Forms"
+          value={summary?.signedFormParticipants ?? 0}
+          description="Participants with current signed forms"
           icon={FileCheck}
           variant="green"
         />
 
         <StatCard
-          title="Missing Form References"
-          value={missingForms}
+          title="Missing Signed Forms"
+          value={summary?.missingSignedFormParticipants ?? 0}
           description="Participants requiring forms"
           icon={FileWarning}
           variant="amber"
@@ -339,12 +264,18 @@ export function DocumentsPage({
 
         <StatCard
           title="Exemption Evidence"
-          value={evidenceCount}
+          value={summary?.exemptionEvidenceParticipants ?? 0}
           description="Participants with supporting evidence"
           icon={Fingerprint}
           variant="purple"
         />
       </div>
+
+      {summaryQuery.error && (
+        <p className="text-sm text-destructive">
+          Unable to load document summary: {summaryQuery.error.message}
+        </p>
+      )}
 
       <Card className="shadow-none">
         <CardContent className="space-y-5 p-5">
@@ -363,28 +294,21 @@ export function DocumentsPage({
                 aria-label="Filter by state"
                 value={stateFilter}
                 onChange={(event) => {
-                  setStateFilter(
-                    event.target.value
-                  );
-
+                  setStateFilter(event.target.value);
                   setPage(1);
                 }}
                 className="h-10 rounded-md border bg-background px-3 text-sm"
               >
-                <option value="all">
-                  All States
-                </option>
+                <option value="all">All States</option>
 
-                {NIGERIAN_STATES.map(
-                  (state) => (
-                    <option
-                      key={state.code}
-                      value={state.code}
-                    >
-                      {state.name}
-                    </option>
-                  )
-                )}
+                {NIGERIAN_STATES.map((state) => (
+                  <option
+                    key={state.code}
+                    value={state.code}
+                  >
+                    {state.name}
+                  </option>
+                ))}
               </select>
             )}
 
@@ -393,39 +317,30 @@ export function DocumentsPage({
               value={documentFilter}
               onChange={(event) => {
                 setDocumentFilter(
-                  event.target.value
+                  event.target.value as DocumentManagementFilter
                 );
-
                 setPage(1);
               }}
               className="h-10 rounded-md border bg-background px-3 text-sm"
             >
-              <option value="all">
-                All Participants
-              </option>
-
-              <option value="uploaded">
-                Signed Form Reference Saved
-              </option>
-
-              <option value="missing">
-                Missing Signed Form
-              </option>
-
-              <option value="exemption">
-                With Exemption Evidence
-              </option>
+              <option value="all">All Participants</option>
+              <option value="uploaded">Signed Form Uploaded</option>
+              <option value="missing">Missing Signed Form</option>
+              <option value="exemption">With Exemption Evidence</option>
             </select>
           </div>
+
+          {participantsQuery.error && (
+            <p className="text-sm text-destructive">
+              Unable to load participants: {participantsQuery.error.message}
+            </p>
+          )}
 
           <div className="overflow-x-auto rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
-                  <TableHead>
-                    Participant
-                  </TableHead>
-
+                  <TableHead>Participant</TableHead>
                   <TableHead>School</TableHead>
                   <TableHead>State</TableHead>
                   <TableHead>Signed Form</TableHead>
@@ -436,26 +351,30 @@ export function DocumentsPage({
               </TableHeader>
 
               <TableBody>
-                {visible.map((participant) => {
+                {participantsQuery.isLoading && !participants.length && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={7}
+                      className="h-24 text-center text-muted-foreground"
+                    >
+                      <Loader2 className="mr-2 inline size-4 animate-spin" />
+                      Loading participants...
+                    </TableCell>
+                  </TableRow>
+                )}
+
+                {participants.map((participant) => {
                   const hasForm =
-                    !!getDocumentId(
-                      participant.signedForm
-                    );
+                    Boolean(participant.signedFormDocumentId);
 
                   const hasEvidence =
-                    evidenceParticipants.has(
-                      participant.id
-                    );
+                    participant.exemptionEvidenceCount > 0;
 
                   return (
-                    <TableRow
-                      key={participant.id}
-                    >
+                    <TableRow key={participant.id}>
                       <TableCell>
                         <p className="font-medium">
-                          {getParticipantName(
-                            participant
-                          )}
+                          {getDocumentParticipantName(participant)}
                         </p>
 
                         <p className="text-xs text-muted-foreground">
@@ -468,9 +387,7 @@ export function DocumentsPage({
                       </TableCell>
 
                       <TableCell>
-                        {getStateName(
-                          participant.stateId
-                        )}
+                        {participant.stateName}
                       </TableCell>
 
                       <TableCell>
@@ -482,25 +399,21 @@ export function DocumentsPage({
                               : "bg-amber-500/10 text-amber-600"
                           }
                         >
-                          {hasForm
-                            ? "Reference Saved"
-                            : "Missing"}
+                          {hasForm ? "Uploaded" : "Missing"}
                         </Badge>
                       </TableCell>
 
                       <TableCell>
                         <Badge variant="outline">
                           {hasEvidence
-                            ? "Reference Saved"
+                            ? `${participant.exemptionEvidenceCount} file(s)`
                             : "Not Uploaded"}
                         </Badge>
                       </TableCell>
 
                       <TableCell>
                         <ParticipantStatus
-                          status={
-                            participant.verificationStatus
-                          }
+                          status={participant.verificationStatus}
                         />
                       </TableCell>
 
@@ -508,14 +421,9 @@ export function DocumentsPage({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() =>
-                            setSelectedId(
-                              participant.id
-                            )
-                          }
+                          onClick={() => setSelectedId(participant.id)}
                         >
                           <FolderOpen className="mr-2 size-4" />
-
                           Manage
                         </Button>
                       </TableCell>
@@ -523,23 +431,25 @@ export function DocumentsPage({
                   );
                 })}
 
-                {!visible.length && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="h-24 text-center text-muted-foreground"
-                    >
-                      No matching participants.
-                    </TableCell>
-                  </TableRow>
-                )}
+                {!participants.length &&
+                  !participantsQuery.isLoading &&
+                  !participantsQuery.error && (
+                    <TableRow>
+                      <TableCell
+                        colSpan={7}
+                        className="h-24 text-center text-muted-foreground"
+                      >
+                        No matching participants.
+                      </TableCell>
+                    </TableRow>
+                  )}
               </TableBody>
             </Table>
           </div>
 
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {filtered.length} participants
+              {total} participants
             </p>
 
             <div className="flex items-center gap-2">
@@ -548,9 +458,7 @@ export function DocumentsPage({
                 variant="outline"
                 aria-label="Previous page"
                 disabled={currentPage === 1}
-                onClick={() =>
-                  setPage(currentPage - 1)
-                }
+                onClick={() => setPage(currentPage - 1)}
               >
                 <ChevronLeft className="size-4" />
               </Button>
@@ -563,12 +471,8 @@ export function DocumentsPage({
                 size="icon"
                 variant="outline"
                 aria-label="Next page"
-                disabled={
-                  currentPage === totalPages
-                }
-                onClick={() =>
-                  setPage(currentPage + 1)
-                }
+                disabled={currentPage === totalPages}
+                onClick={() => setPage(currentPage + 1)}
               >
                 <ChevronRight className="size-4" />
               </Button>

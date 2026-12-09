@@ -1,13 +1,13 @@
 "use client";
 
-import {
-  useState,
-} from "react";
+import { useState } from "react";
 
 import {
   History,
   ChevronLeft,
   ChevronRight,
+  Loader2,
+  FileText,
 } from "lucide-react";
 
 import {
@@ -20,6 +20,10 @@ import {
 } from "@/components/ui/button";
 
 import {
+  Badge,
+} from "@/components/ui/badge";
+
+import {
   Table,
   TableBody,
   TableCell,
@@ -29,16 +33,12 @@ import {
 } from "@/components/ui/table";
 
 import {
-  useAdmin,
-} from "@/providers/admin-provider";
-
-import {
-  useNPCMSStore,
-} from "@/stores/npcms-store";
-
-import {
   DOCUMENT_TYPE_LABELS,
 } from "../types/document.types";
+
+import {
+  useParticipantDocumentHistory,
+} from "../hooks/use-document-management";
 
 import {
   DocumentPreview,
@@ -51,48 +51,28 @@ export function DocumentHistory({
 }: {
   participantId?: string;
 }) {
-  const { admin, isNationalAdmin } =
-    useAdmin();
-
-  const documents = useNPCMSStore(
-    (state) => state.documents
-  );
-
   const [page, setPage] = useState(1);
-
   const [selectedId, setSelectedId] =
     useState<string | null>(null);
 
-  const records = documents.filter(
-    (document) =>
-      (
-        isNationalAdmin ||
-        document.stateId === admin.stateId
-      ) &&
-      (
-        !participantId ||
-        document.participantId ===
-          participantId
-      )
+  const query = useParticipantDocumentHistory(
+    participantId,
+    page,
+    PAGE_SIZE
   );
 
-  const selected = records.find(
-    (item) => item.id === selectedId
-  );
+  const records = query.data?.data ?? [];
+  const total = query.data?.total ?? 0;
 
   const totalPages = Math.max(
     1,
-    Math.ceil(records.length / PAGE_SIZE)
+    Math.ceil(total / PAGE_SIZE)
   );
 
-  const currentPage = Math.min(
-    page,
-    totalPages
-  );
+  const currentPage = Math.min(page, totalPages);
 
-  const visible = records.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
+  const selected = records.find(
+    (document) => document.id === selectedId
   );
 
   return (
@@ -107,22 +87,25 @@ export function DocumentHistory({
             </h2>
 
             <p className="text-sm text-muted-foreground">
-              Uploads and previous document versions.
+              Current uploads and previous document versions.
             </p>
           </div>
         </div>
+
+        {query.error && (
+          <p className="text-sm text-destructive">
+            Unable to load document history: {query.error.message}
+          </p>
+        )}
 
         <div className="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>
-                  Registration ID
-                </TableHead>
-
+                <TableHead>Registration ID</TableHead>
                 <TableHead>Document</TableHead>
                 <TableHead>Filename</TableHead>
-                <TableHead>Action</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Uploaded By</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>View</TableHead>
@@ -130,84 +113,113 @@ export function DocumentHistory({
             </TableHeader>
 
             <TableBody>
-              {visible.map((document) => (
-                <TableRow key={document.id}>
-                  <TableCell>
-                    {document.registrationId}
-                  </TableCell>
-
-                  <TableCell>
-                    {
-                      DOCUMENT_TYPE_LABELS[
-                        document.type
-                      ]
-                    }
-                  </TableCell>
-
-                  <TableCell className="max-w-52 truncate">
-                    {document.fileName}
-                  </TableCell>
-
-                  <TableCell>
-                    {document.previousReference
-                      ? "Replacement"
-                      : "Initial Upload"}
-                  </TableCell>
-
-                  <TableCell>
-                    {document.uploadedByName}
-                  </TableCell>
-
-                  <TableCell>
-                    {new Date(
-                      document.uploadedAt
-                    ).toLocaleString("en-NG")}
-                  </TableCell>
-
-                  <TableCell>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setSelectedId(
-                          document.id
-                        )
-                      }
-                    >
-                      View
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-
-              {!visible.length && (
+              {query.isLoading && !records.length && (
                 <TableRow>
                   <TableCell
                     colSpan={7}
                     className="h-24 text-center text-muted-foreground"
                   >
-                    No document history available.
+                    <Loader2 className="mr-2 inline size-4 animate-spin" />
+                    Loading document history...
                   </TableCell>
                 </TableRow>
               )}
+
+              {records.map((document) => {
+                const historical = !document.isCurrent;
+
+                return (
+                  <TableRow key={document.id}>
+                    <TableCell>
+                      {document.registrationId}
+                    </TableCell>
+
+                    <TableCell>
+                      {DOCUMENT_TYPE_LABELS[document.type]}
+                    </TableCell>
+
+                    <TableCell className="max-w-52 truncate">
+                      {document.fileName}
+                    </TableCell>
+
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={
+                          historical
+                            ? "bg-muted text-muted-foreground"
+                            : "bg-emerald-500/10 text-emerald-600"
+                        }
+                      >
+                        {document.storageDeletedAt
+                          ? "Storage removed"
+                          : historical
+                            ? "Replaced"
+                            : "Current"}
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell>
+                      {document.uploadedByName}
+                    </TableCell>
+
+                    <TableCell>
+                      {new Date(
+                        document.uploadedAt
+                      ).toLocaleString("en-NG")}
+                    </TableCell>
+
+                    <TableCell>
+                      {document.isCurrent &&
+                      document.reference ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setSelectedId(document.id)
+                          }
+                        >
+                          <FileText className="mr-2 size-4" />
+                          View
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Historical
+                        </span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+
+              {!records.length &&
+                !query.isLoading &&
+                !query.error && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={7}
+                      className="h-24 text-center text-muted-foreground"
+                    >
+                      No document history available.
+                    </TableCell>
+                  </TableRow>
+                )}
             </TableBody>
           </Table>
         </div>
 
-        {selected && (
+        {selected?.isCurrent && selected.reference && (
           <DocumentPreview
             key={selected.id}
             reference={selected.reference}
-            participantId={
-              selected.participantId
-            }
+            participantId={selected.participantId}
             type={selected.type}
           />
         )}
 
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            {records.length} documents
+            {total} documents
           </p>
 
           <div className="flex items-center gap-2">
@@ -215,10 +227,11 @@ export function DocumentHistory({
               size="icon"
               variant="outline"
               aria-label="Previous page"
-              disabled={currentPage === 1}
-              onClick={() =>
-                setPage(currentPage - 1)
-              }
+              disabled={currentPage === 1 || query.isFetching}
+              onClick={() => {
+                setSelectedId(null);
+                setPage(currentPage - 1);
+              }}
             >
               <ChevronLeft className="size-4" />
             </Button>
@@ -232,11 +245,12 @@ export function DocumentHistory({
               variant="outline"
               aria-label="Next page"
               disabled={
-                currentPage === totalPages
+                currentPage === totalPages || query.isFetching
               }
-              onClick={() =>
-                setPage(currentPage + 1)
-              }
+              onClick={() => {
+                setSelectedId(null);
+                setPage(currentPage + 1);
+              }}
             >
               <ChevronRight className="size-4" />
             </Button>

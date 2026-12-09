@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       admin_memberships: {
@@ -151,6 +176,126 @@ export type Database = {
             columns: ["sport_id"]
             isOneToOne: false
             referencedRelation: "sports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      participant_biometric_captures: {
+        Row: {
+          archived_at: string | null
+          capture_source: string
+          capture_status: string
+          captured_at: string
+          captured_by: string
+          created_at: string
+          device_id: string | null
+          enrollment_id: string
+          id: string
+          is_current: boolean
+          quality: number | null
+          state_id: string
+          thumb_position: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          capture_source: string
+          capture_status: string
+          captured_at?: string
+          captured_by: string
+          created_at?: string
+          device_id?: string | null
+          enrollment_id: string
+          id?: string
+          is_current?: boolean
+          quality?: number | null
+          state_id: string
+          thumb_position: string
+        }
+        Update: {
+          archived_at?: string | null
+          capture_source?: string
+          capture_status?: string
+          captured_at?: string
+          captured_by?: string
+          created_at?: string
+          device_id?: string | null
+          enrollment_id?: string
+          id?: string
+          is_current?: boolean
+          quality?: number | null
+          state_id?: string
+          thumb_position?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_biometric_captures_captured_by_fkey"
+            columns: ["captured_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participant_biometric_captures_enrollment_state_fk"
+            columns: ["enrollment_id", "state_id"]
+            isOneToOne: false
+            referencedRelation: "participant_biometric_enrollments"
+            referencedColumns: ["id", "state_id"]
+          },
+        ]
+      }
+      participant_biometric_enrollments: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          participant_id: string
+          state_id: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          participant_id: string
+          state_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          participant_id?: string
+          state_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_biometric_enrollments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participant_biometric_enrollments_participant_state_fk"
+            columns: ["participant_id", "state_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id"]
+          },
+          {
+            foreignKeyName: "participant_biometric_enrollments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -857,6 +1002,62 @@ export type Database = {
         Args: { p_edition_id: string; p_state_id?: string }
         Returns: Json
       }
+      get_document_management_participants: {
+        Args: {
+          p_document_filter?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_state_code?: string
+        }
+        Returns: {
+          exemption_evidence_count: number
+          first_name: string
+          other_names: string
+          participant_id: string
+          passport_photo_document_id: string
+          registration_id: string
+          school_name: string
+          signed_form_document_id: string
+          state_code: string
+          state_id: string
+          state_name: string
+          surname: string
+          total_count: number
+          verification_status: string
+        }[]
+      }
+      get_document_management_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          exemption_evidence_participants: number
+          missing_signed_form_participants: number
+          signed_form_participants: number
+          total_participants: number
+        }[]
+      }
+      get_participant_document_history: {
+        Args: {
+          p_page?: number
+          p_page_size?: number
+          p_participant_id?: string
+        }
+        Returns: {
+          content_type: string
+          document_id: string
+          document_type: string
+          file_name: string
+          is_current: boolean
+          participant_id: string
+          registration_id: string
+          replaced_at: string
+          size_bytes: number
+          storage_deleted_at: string
+          total_count: number
+          uploaded_at: string
+          uploaded_by_name: string
+        }[]
+      }
       get_participant_nin_last4: {
         Args: { p_participant_id: string }
         Returns: string
@@ -1161,6 +1362,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       admin_role: ["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"],

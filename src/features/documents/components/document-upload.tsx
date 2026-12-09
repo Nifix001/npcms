@@ -1,162 +1,86 @@
 "use client";
 
-import {
-  useState,
-} from "react";
-
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   UploadCloud,
   FileCheck,
   Loader2,
   Save,
-  Lock,
 } from "lucide-react";
-
 import { toast } from "sonner";
 
-import {
-  Button,
-} from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent } from "@/components/ui/card";
+import { useAdmin } from "@/providers/admin-provider";
 
-import {
-  Input,
-} from "@/components/ui/input";
-
-import {
-  Checkbox,
-} from "@/components/ui/checkbox";
-
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
-
-import {
-  useAdmin,
-} from "@/providers/admin-provider";
-
-import {
-  useNPCMSStore,
-} from "@/stores/npcms-store";
-
-import {
-  validateDocument,
-} from "../services/document-validator";
-
-import {
-  saveParticipantDocument,
-} from "../services/save-participant-document";
-
-import {
-  DocumentPreview,
-} from "./document-preview";
+import { validateDocument } from "../services/document-validator";
+import { uploadParticipantDocument } from "../services/participant-document-upload";
+import { createSupabaseDocumentReference } from "../services/document-reference";
 
 import {
   DOCUMENT_TYPE_LABELS,
   type DocumentType,
   type ValidatedDocument,
-  type DocumentRecord,
 } from "../types/document.types";
 
-import type {
-  Participant,
-} from "@/features/participants/types/participant.types";
+import { DocumentPreview } from "./document-preview";
 
 interface DocumentUploadProps {
-  participant: Participant;
+  participantId: string;
   type: DocumentType;
-
-  onUploaded?: (
-    document: DocumentRecord
-  ) => void;
+  currentDocumentId?: string | null;
+  evidenceCount?: number;
+  onUploaded?: (reference: string) => void;
 }
 
 export function DocumentUpload({
-  participant,
+  participantId,
   type,
+  currentDocumentId = null,
+  evidenceCount,
   onUploaded,
 }: DocumentUploadProps) {
   const { admin } = useAdmin();
-
-  const documents = useNPCMSStore(
-    (state) => state.documents
-  );
-
-  const exemptions = useNPCMSStore(
-    (state) => state.biometricExemptions
-  );
+  const queryClient = useQueryClient();
 
   const [file, setFile] =
-    useState<ValidatedDocument | null>(
-      null
-    );
+    useState<ValidatedDocument | null>(null);
 
-  const [
-    expectedReference,
-    setExpectedReference,
-  ] = useState("");
+  const [expectedCurrentDocumentId, setExpectedCurrentDocumentId] =
+    useState<string | null>(null);
 
-  const [replace, setReplace] =
-    useState(false);
+  const [replace, setReplace] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const [processing, setProcessing] =
-    useState(false);
-
-  const [saving, setSaving] =
-    useState(false);
-
-  const latestDocument = documents.find(
-    (item) =>
-      item.participantId ===
-        participant.id &&
-      item.type === type
-  );
+  const isSignedForm =
+    type === "SIGNED_REGISTRATION_FORM";
 
   const reference =
-    type === "SIGNED_REGISTRATION_FORM"
-      ? participant.signedForm
-      : latestDocument?.reference ?? "";
+    isSignedForm && currentDocumentId
+      ? createSupabaseDocumentReference(currentDocumentId)
+      : "";
 
-  const locked =
-    type ===
-      "BIOMETRIC_EXEMPTION_EVIDENCE" &&
-    exemptions.some(
-      (item) =>
-        item.participantId ===
-          participant.id &&
-        (
-          item.status === "PENDING" ||
-          item.status === "APPROVED"
-        )
-    );
-
-  async function handleFile(
-    selected?: File
-  ) {
-    if (
-      !selected ||
-      processing ||
-      saving ||
-      locked
-    ) {
-      return;
-    }
+  async function handleFile(selected?: File) {
+    if (!selected || processing || saving) return;
 
     setFile(null);
     setReplace(false);
     setProcessing(true);
 
     try {
-      const validated =
-        await validateDocument(selected);
+      const validated = await validateDocument(selected);
 
       setFile(validated);
 
-      setExpectedReference(reference);
+      // Capture the current document ID at selection time.
+      // The database checks it again during finalization.
+      setExpectedCurrentDocumentId(currentDocumentId);
 
-      toast.success(
-        "Document validated successfully."
-      );
+      toast.success("Document validated successfully.");
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -169,31 +93,74 @@ export function DocumentUpload({
   }
 
   async function handleSave() {
-    if (!file || saving || locked) {
+    if (!file || saving) return;
+
+    if (
+      isSignedForm &&
+      expectedCurrentDocumentId &&
+      !replace
+    ) {
+      toast.error("Confirm replacement of the existing form.");
       return;
     }
 
     setSaving(true);
 
     try {
-      const document =
-        await saveParticipantDocument(
-          participant.id,
-          type,
-          file,
-          admin,
-          expectedReference,
-          replace
-        );
+      const result = await uploadParticipantDocument({
+        participantId,
+        type,
+        fileName: file.fileName,
+        contentType: file.contentType,
+        blob: file.blob,
+        ...(isSignedForm && expectedCurrentDocumentId
+          ? {
+              expectedCurrentDocumentId:
+                expectedCurrentDocumentId,
+            }
+          : {}),
+      });
+
+      onUploaded?.(result.reference);
 
       toast.success(
-        "Document uploaded successfully."
+        isSignedForm
+          ? "Signed registration form uploaded successfully."
+          : "Exemption evidence uploaded successfully."
       );
 
       setFile(null);
       setReplace(false);
+      setExpectedCurrentDocumentId(null);
 
-      onUploaded?.(document);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [
+            "document-management-participants",
+            admin.id,
+          ],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: [
+            "document-management-summary",
+            admin.id,
+          ],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: [
+            "document-management-participant",
+            admin.id,
+            participantId,
+          ],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: [
+            "participant-document-history",
+            admin.id,
+            participantId,
+          ],
+        }),
+      ]);
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -218,115 +185,111 @@ export function DocumentUpload({
           </p>
         </div>
 
-        <DocumentPreview
-          reference={reference}
-          participantId={participant.id}
-          type={type}
-        />
+        {isSignedForm ? (
+          <DocumentPreview
+            reference={reference}
+            participantId={participantId}
+            type={type}
+          />
+        ) : (
+          <div className="rounded-lg border bg-muted/30 p-4">
+            {evidenceCount !== undefined && (
+              <p className="text-sm font-medium">
+                {evidenceCount} current evidence file(s)
+              </p>
+            )}
 
-        {locked ? (
-          <div className="flex items-start gap-3 rounded-lg bg-amber-500/10 p-4">
-            <Lock className="size-5 shrink-0 text-amber-600" />
-
-            <p className="text-sm">
-              This evidence is locked because
-              the participant has a pending or
-              approved biometric exemption.
+            <p className="text-sm text-muted-foreground">
+              Multiple supporting files are allowed. New uploads
+              will not replace existing evidence.
             </p>
           </div>
-        ) : (
-          <>
-            <div className="space-y-4 rounded-xl border-2 border-dashed p-6 text-center">
-              <UploadCloud className="mx-auto size-10 text-primary" />
+        )}
 
-              <p className="font-medium">
-                Choose Document
+        <div className="space-y-4 rounded-xl border-2 border-dashed p-6 text-center">
+          <UploadCloud className="mx-auto size-10 text-primary" />
+
+          <p className="font-medium">
+            Choose Document
+          </p>
+
+          <Input
+            type="file"
+            aria-label="Choose supporting document"
+            accept=".pdf,.jpg,.jpeg,.png"
+            disabled={processing || saving}
+            onChange={(event) => {
+              void handleFile(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+
+          <p className="text-xs text-muted-foreground">
+            PDF, JPG or PNG. Maximum 10 MB.
+          </p>
+        </div>
+
+        {file && (
+          <div className="flex items-center gap-3 rounded-lg border p-3">
+            <FileCheck className="size-6 shrink-0 text-emerald-600" />
+
+            <div className="min-w-0">
+              <p className="break-all text-sm font-medium">
+                {file.fileName}
               </p>
-
-              <Input
-                type="file"
-                aria-label="Choose supporting document"
-                accept=".pdf,.jpg,.jpeg,.png"
-                disabled={
-                  processing || saving
-                }
-                onChange={(event) => {
-                  void handleFile(
-                    event.target.files?.[0]
-                  );
-
-                  event.target.value = "";
-                }}
-              />
 
               <p className="text-xs text-muted-foreground">
-                PDF, JPG or PNG. Maximum 10 MB.
+                {(file.size / 1024).toFixed(1)} KB
               </p>
             </div>
-
-            {file && (
-              <div className="flex items-center gap-3 rounded-lg border p-3">
-                <FileCheck className="size-6 shrink-0 text-emerald-600" />
-
-                <div className="min-w-0">
-                  <p className="break-all text-sm font-medium">
-                    {file.fileName}
-                  </p>
-
-                  <p className="text-xs text-muted-foreground">
-                    {(file.size / 1024).toFixed(1)}
-                    {" KB"}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {reference && file && (
-              <div className="flex items-start gap-3 rounded-lg bg-amber-500/10 p-4">
-                <Checkbox
-                  checked={replace}
-                  disabled={saving}
-                  onCheckedChange={(value) =>
-                    setReplace(value === true)
-                  }
-                  aria-label="Confirm document replacement"
-                />
-
-                <p className="text-sm">
-                  Confirm replacement of the
-                  existing document.
-
-                  {type ===
-                    "SIGNED_REGISTRATION_FORM" &&
-                    " Participant verification will return to pending."}
-                </p>
-              </div>
-            )}
-
-            <Button
-              className="w-full"
-              disabled={
-                !file ||
-                processing ||
-                saving ||
-                (!!reference && !replace)
-              }
-              onClick={handleSave}
-            >
-              {processing || saving ? (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              ) : (
-                <Save className="mr-2 size-4" />
-              )}
-
-              {processing
-                ? "Validating Document..."
-                : saving
-                  ? "Saving Document..."
-                  : "Save Document"}
-            </Button>
-          </>
+          </div>
         )}
+
+        {isSignedForm && expectedCurrentDocumentId && file && (
+          <div className="flex items-start gap-3 rounded-lg bg-amber-500/10 p-4">
+            <Checkbox
+              checked={replace}
+              disabled={saving}
+              onCheckedChange={(value) =>
+                setReplace(value === true)
+              }
+              aria-label="Confirm signed form replacement"
+            />
+
+            <p className="text-sm">
+              Confirm replacement of the existing signed
+              registration form. The previous version will
+              remain in document history.
+            </p>
+          </div>
+        )}
+
+        <Button
+          className="w-full"
+          disabled={
+            !file ||
+            processing ||
+            saving ||
+            (
+              isSignedForm &&
+              !!expectedCurrentDocumentId &&
+              !replace
+            )
+          }
+          onClick={handleSave}
+        >
+          {processing || saving ? (
+            <Loader2 className="mr-2 size-4 animate-spin" />
+          ) : (
+            <Save className="mr-2 size-4" />
+          )}
+
+          {processing
+            ? "Validating Document..."
+            : saving
+              ? "Uploading to Secure Storage..."
+              : "Save Document"}
+        </Button>
       </CardContent>
     </Card>
   );
