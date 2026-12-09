@@ -155,6 +155,76 @@ export type Database = {
           },
         ]
       }
+      participant_documents: {
+        Row: {
+          bucket_id: string
+          content_type: string
+          document_type: string
+          file_name: string
+          id: string
+          is_current: boolean
+          object_path: string
+          participant_id: string
+          replaced_at: string | null
+          size_bytes: number
+          state_id: string
+          storage_deleted_at: string | null
+          upload_status: string
+          uploaded_at: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_id: string
+          content_type: string
+          document_type: string
+          file_name: string
+          id?: string
+          is_current?: boolean
+          object_path: string
+          participant_id: string
+          replaced_at?: string | null
+          size_bytes: number
+          state_id: string
+          storage_deleted_at?: string | null
+          upload_status?: string
+          uploaded_at?: string
+          uploaded_by: string
+        }
+        Update: {
+          bucket_id?: string
+          content_type?: string
+          document_type?: string
+          file_name?: string
+          id?: string
+          is_current?: boolean
+          object_path?: string
+          participant_id?: string
+          replaced_at?: string | null
+          size_bytes?: number
+          state_id?: string
+          storage_deleted_at?: string | null
+          upload_status?: string
+          uploaded_at?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_documents_participant_state_fk"
+            columns: ["participant_id", "state_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id"]
+          },
+          {
+            foreignKeyName: "participant_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       participant_measurements: {
         Row: {
           created_at: string
@@ -771,6 +841,14 @@ export type Database = {
         Args: { p_participant_id: string }
         Returns: string
       }
+      fail_participant_document_upload: {
+        Args: { p_document_id: string }
+        Returns: undefined
+      }
+      finalize_participant_document_upload: {
+        Args: { p_document_id: string }
+        Returns: undefined
+      }
       get_dashboard_overview: {
         Args: { p_edition_id: string; p_state_id?: string }
         Returns: Json
@@ -782,6 +860,10 @@ export type Database = {
       get_participant_nin_last4: {
         Args: { p_participant_id: string }
         Returns: string
+      }
+      mark_participant_document_storage_deleted: {
+        Args: { p_document_id: string }
+        Returns: undefined
       }
       register_participant: {
         Args: {
@@ -867,6 +949,20 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      reserve_participant_document_upload: {
+        Args: {
+          p_content_type: string
+          p_document_type: string
+          p_file_name: string
+          p_participant_id: string
+          p_size_bytes: number
+        }
+        Returns: {
+          bucket_id: string
+          document_id: string
+          object_path: string
+        }[]
       }
       update_participant: {
         Args: {

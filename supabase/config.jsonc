@@ -145,6 +145,36 @@
     //   }
     // },
 
+    "buckets": {
+      "participant-photos": {
+        "public": false,
+        "file_size_limit": "5MiB",
+        "allowed_mime_types": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
+      "participant-documents": {
+        "public": false,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ]
+      },
+      "participant-exemption-evidence": {
+        "public": false,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ]
+      }
+    },
+
     // Allow connections via S3 compatible clients
     "s3_protocol": {
       "enabled": true

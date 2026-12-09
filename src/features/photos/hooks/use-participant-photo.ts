@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -10,6 +9,14 @@ import {
   getPhoto,
   getPhotoId,
 } from "../services/photo-storage";
+
+import {
+  getSupabaseDocumentId,
+} from "@/features/documents/services/document-reference";
+
+import {
+  useSupabaseDocumentUrl,
+} from "@/features/documents/hooks/use-supabase-document-url";
 
 interface PhotoState {
   reference: string;
@@ -23,6 +30,16 @@ export function useParticipantPhoto(
   reference: string,
   participantId: string
 ) {
+  const photoId = getPhotoId(reference);
+  const isSupabaseReference =
+    !!getSupabaseDocumentId(reference);
+
+  const remote = useSupabaseDocumentUrl(
+    reference,
+    participantId,
+    "PASSPORT_PHOTO"
+  );
+
   const [state, setState] = useState<PhotoState>({
     reference: "",
     participantId: "",
@@ -32,15 +49,10 @@ export function useParticipantPhoto(
   });
 
   useEffect(() => {
+    if (!photoId || isSupabaseReference) return;
+
     let active = true;
-
     let objectUrl: string | null = null;
-
-    const photoId = getPhotoId(reference);
-
-    if (!photoId) {
-      return;
-    }
 
     async function loadPhoto() {
       try {
@@ -52,14 +64,10 @@ export function useParticipantPhoto(
           !photo ||
           photo.participantId !== participantId
         ) {
-          throw new Error(
-            "Photograph is unavailable."
-          );
+          throw new Error("Photograph is unavailable.");
         }
 
-        objectUrl = URL.createObjectURL(
-          photo.blob
-        );
+        objectUrl = URL.createObjectURL(photo.blob);
 
         setState({
           reference,
@@ -76,7 +84,6 @@ export function useParticipantPhoto(
           participantId,
           url: null,
           loading: false,
-
           error:
             error instanceof Error
               ? error.message
@@ -94,9 +101,22 @@ export function useParticipantPhoto(
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [reference, participantId]);
+  }, [
+    reference,
+    participantId,
+    photoId,
+    isSupabaseReference,
+  ]);
 
-  if (!getPhotoId(reference)) {
+  if (isSupabaseReference) {
+    return {
+      url: remote.url,
+      loading: remote.loading,
+      error: remote.error,
+    };
+  }
+
+  if (!photoId) {
     return {
       url: null,
       loading: false,

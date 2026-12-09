@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -11,14 +10,27 @@ import {
   getReferencedDocument,
 } from "../services/document-storage";
 
+import {
+  getSupabaseDocumentId,
+} from "../services/document-reference";
+
+import {
+  useSupabaseDocumentUrl,
+} from "./use-supabase-document-url";
+
 import type {
   DocumentType,
-  StoredDocument,
+  DocumentRecord,
 } from "../types/document.types";
+
+type DocumentPreviewMetadata = Pick<
+  DocumentRecord,
+  "fileName" | "contentType" | "size"
+>;
 
 interface DocumentState {
   key: string;
-  document: StoredDocument | null;
+  document: DocumentPreviewMetadata | null;
   url: string | null;
   error: string | null;
 }
@@ -28,8 +40,17 @@ export function useParticipantDocument(
   participantId: string,
   type: DocumentType
 ) {
-  const key =
-    `${participantId}:${type}:${reference}`;
+  const documentId = getDocumentId(reference);
+  const supabaseDocumentId =
+    getSupabaseDocumentId(reference);
+
+  const key = `${participantId}:${type}:${reference}`;
+
+  const remote = useSupabaseDocumentUrl(
+    reference,
+    participantId,
+    type
+  );
 
   const [state, setState] =
     useState<DocumentState>({
@@ -40,16 +61,14 @@ export function useParticipantDocument(
     });
 
   useEffect(() => {
-    if (!getDocumentId(reference)) {
-      return;
-    }
+    if (supabaseDocumentId || !documentId) return;
 
     let active = true;
     let objectUrl: string | null = null;
 
     async function loadDocument() {
       try {
-        const document =
+        const storedDocument =
           await getReferencedDocument(
             reference,
             participantId,
@@ -58,19 +77,21 @@ export function useParticipantDocument(
 
         if (!active) return;
 
-        if (!document) {
-          throw new Error(
-            "Document is unavailable."
-          );
+        if (!storedDocument) {
+          throw new Error("Document is unavailable.");
         }
 
         objectUrl = URL.createObjectURL(
-          document.blob
+          storedDocument.blob
         );
 
         setState({
           key,
-          document,
+          document: {
+            fileName: storedDocument.fileName,
+            contentType: storedDocument.contentType,
+            size: storedDocument.size,
+          },
           url: objectUrl,
           error: null,
         });
@@ -81,7 +102,6 @@ export function useParticipantDocument(
           key,
           document: null,
           url: null,
-
           error:
             error instanceof Error
               ? error.message
@@ -104,9 +124,26 @@ export function useParticipantDocument(
     reference,
     participantId,
     type,
+    documentId,
+    supabaseDocumentId,
   ]);
 
-  if (!getDocumentId(reference)) {
+  if (supabaseDocumentId) {
+    return {
+      document: remote.document
+        ? {
+            fileName: remote.document.fileName,
+            contentType: remote.document.contentType,
+            size: remote.document.sizeBytes,
+          }
+        : null,
+      url: remote.url,
+      loading: remote.loading,
+      error: remote.error,
+    };
+  }
+
+  if (!documentId) {
     return {
       document: null,
       url: null,
