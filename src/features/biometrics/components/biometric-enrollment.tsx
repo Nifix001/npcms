@@ -61,6 +61,7 @@ import {
   BIOMETRIC_STATUS_LABELS,
   type ThumbPosition,
   type ExemptionReason,
+  type FingerprintCapture,
 } from "../types/biometric.types";
 
 import {
@@ -227,10 +228,23 @@ export function BiometricEnrollmentPage({
     setCapturing(position);
 
     try {
-      const capture = await mockScanner.capture(
-        position,
-        admin.id
-      );
+      const result = await mockScanner.capture(position);
+
+      if (result.source !== "SIMULATED") {
+        throw new Error(
+          "Hardware captures cannot be saved through the demo enrollment workflow."
+        );
+      }
+
+      const capture: FingerprintCapture = {
+        id: result.id,
+        position: result.position,
+        quality: result.quality,
+        capturedAt: result.capturedAt,
+        capturedBy: admin.id,
+        deviceId: result.deviceId,
+        simulated: true,
+      };
 
       saveFingerprint(id, capture, admin);
 

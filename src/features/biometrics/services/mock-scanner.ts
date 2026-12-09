@@ -1,34 +1,19 @@
-
 import type {
-  FingerprintCapture,
-  ThumbPosition,
-} from "../types/biometric.types";
+  FingerprintDevice,
+  FingerprintScanResult,
+  FingerprintScanner,
+} from "./fingerprint-scanner";
 
-export interface FingerprintDevice {
-  id: string;
-  name: string;
-  simulated: boolean;
-}
+import type { ThumbPosition } from "../types/biometric.types";
 
-export interface FingerprintScanner {
-  connect(): Promise<FingerprintDevice>;
-  disconnect(): Promise<void>;
-  isConnected(): boolean;
-
-  capture(
-    position: ThumbPosition,
-    adminId: string
-  ): Promise<FingerprintCapture>;
-}
+const DEVICE_ID = "NPCMS-DEMO-SCANNER-001";
 
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) =>
     setTimeout(resolve, milliseconds)
   );
 
-class MockFingerprintScanner
-  implements FingerprintScanner
-{
+class MockFingerprintScanner implements FingerprintScanner {
   private connected = false;
 
   async connect(): Promise<FingerprintDevice> {
@@ -37,9 +22,15 @@ class MockFingerprintScanner
     this.connected = true;
 
     return {
-      id: "NPCMS-DEMO-SCANNER-001",
+      id: DEVICE_ID,
       name: "NPCMS Demo Scanner",
-      simulated: true,
+      manufacturer: "NPCMS",
+      model: "DEMO-001",
+      source: "SIMULATED",
+      capabilities: {
+        supportedPositions: ["LEFT", "RIGHT"],
+        qualityScoring: true,
+      },
     };
   }
 
@@ -52,9 +43,8 @@ class MockFingerprintScanner
   }
 
   async capture(
-    position: ThumbPosition,
-    adminId: string
-  ): Promise<FingerprintCapture> {
+    position: ThumbPosition
+  ): Promise<FingerprintScanResult> {
     if (!this.connected) {
       throw new Error("Connect the fingerprint scanner first.");
     }
@@ -68,17 +58,12 @@ class MockFingerprintScanner
     return {
       id: crypto.randomUUID(),
       position,
-
       quality: Math.floor(Math.random() * 16) + 85,
-
       capturedAt: new Date().toISOString(),
-      capturedBy: adminId,
-
-      deviceId: "NPCMS-DEMO-SCANNER-001",
-      simulated: true,
+      deviceId: DEVICE_ID,
+      source: "SIMULATED",
     };
   }
 }
 
-export const mockScanner =
-  new MockFingerprintScanner();
+export const mockScanner = new MockFingerprintScanner();
