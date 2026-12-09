@@ -1,7 +1,5 @@
-
 import {
   useNPCMSStore,
-  canAccessState,
 } from "@/stores/npcms-store";
 
 import type {
@@ -10,17 +8,17 @@ import type {
 
 import type {
   ProcessedPhoto,
-  StoredPhoto,
   PhotoUploadJob,
   PhotoUploadMode,
 } from "../types/photo.types";
 
 import {
-  savePhoto,
-  deletePhoto,
-  createPhotoReference,
-  getPhotoId,
-} from "./photo-storage";
+  uploadParticipantDocument,
+} from "@/features/documents/services/participant-document-upload";
+
+import {
+  getSupabaseDocumentId,
+} from "@/features/documents/services/document-reference";
 
 export async function saveParticipantPhoto(
   participantId: string,
@@ -29,112 +27,40 @@ export async function saveParticipantPhoto(
   allowReplacement = false,
   expectedReference?: string
 ): Promise<string> {
-  const participant =
-    useNPCMSStore.getState().participants.find(
-      (item) =>
-        item.id === participantId &&
-        !item.deletedAt
-    );
-
-  if (
-    !participant ||
-    !canAccessState(admin, participant.stateId)
-  ) {
-    throw new Error("Participant unavailable.");
+  if (!admin.isActive) {
+    throw new Error("Active administrator access is required.");
   }
 
-  if (
-    expectedReference !== undefined &&
-    participant.passportPhoto !== expectedReference
-  ) {
-    throw new Error(
-      "Photograph changed after preview. Select the file again."
-    );
-  }
+  const currentReference = expectedReference ?? "";
 
-  if (
-    participant.passportPhoto &&
-    !allowReplacement
-  ) {
+  if (currentReference && !allowReplacement) {
     throw new Error(
       "Confirm replacement of the existing photograph."
     );
   }
 
-  const previousReference =
-    participant.passportPhoto;
+  const expectedCurrentDocumentId =
+    currentReference
+      ? getSupabaseDocumentId(currentReference)
+      : undefined;
 
-  const photoId = crypto.randomUUID();
-
-  const storedPhoto: StoredPhoto = {
-    id: photoId,
-
-    participantId: participant.id,
-
-    registrationId:
-      participant.registrationId,
-
-    stateId: participant.stateId,
-
-    blob: photo.blob,
-
-    originalFileName:
-      photo.originalFileName,
-
-    contentType: "image/jpeg",
-
-    size: photo.blob.size,
-
-    width: photo.width,
-    height: photo.height,
-
-    uploadedBy: admin.id,
-
-    uploadedAt: new Date().toISOString(),
-  };
-
-  await savePhoto(storedPhoto);
-
-  const reference =
-    createPhotoReference(photoId);
-
-  try {
-    useNPCMSStore
-      .getState()
-      .updateParticipantPhoto(
-        participantId,
-        reference,
-        previousReference,
-        admin
-      );
-  } catch (error) {
-    // Avoid deleting a photograph if the state
-    // was updated before a persistence error occurred.
-    const current =
-      useNPCMSStore.getState().participants.find(
-        (item) => item.id === participantId
-      );
-
-    if (current?.passportPhoto !== reference) {
-      await deletePhoto(photoId).catch(
-        console.error
-      );
-    }
-
-    throw error;
-  }
-
-  const previousPhotoId =
-    getPhotoId(previousReference);
-
-  if (previousPhotoId) {
-    // Retain old images if cleanup fails.
-    await deletePhoto(previousPhotoId).catch(
-      console.error
+  if (currentReference && !expectedCurrentDocumentId) {
+    throw new Error(
+      "The existing photograph does not have a Supabase document reference. " +
+      "Refresh the participant record before replacing it."
     );
   }
 
-  return reference;
+  const result = await uploadParticipantDocument({
+    participantId,
+    type: "PASSPORT_PHOTO",
+    fileName: photo.originalFileName,
+    contentType: photo.blob.type || "image/jpeg",
+    blob: photo.blob,
+    expectedCurrentDocumentId: expectedCurrentDocumentId ?? undefined,
+  });
+
+  return result.reference;
 }
 
 export function recordPhotoUploadJob(
@@ -144,8 +70,7 @@ export function recordPhotoUploadJob(
   successfulFiles: number,
   admin: AdminProfile
 ): PhotoUploadJob {
-  const failedFiles =
-    totalFiles - successfulFiles;
+  const failedFiles = totalFiles - successfulFiles;
 
   const job: PhotoUploadJob = {
     id: crypto.randomUUID(),

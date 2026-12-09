@@ -23,6 +23,7 @@ interface UploadParticipantDocumentInput {
   fileName: string;
   contentType: string;
   blob: Blob;
+  expectedCurrentDocumentId?: string;
 }
 
 interface UploadParticipantDocumentResult {
@@ -103,13 +104,17 @@ async function cleanupFailedUpload(
 }
 
 async function finalizeWithRecovery(
-  documentId: string
+  documentId: string,
+  expectedCurrentDocumentId?: string
 ): Promise<void> {
   let initialError: unknown;
 
   try {
     await finalizeParticipantDocumentUploadAction({
       documentId,
+      ...(expectedCurrentDocumentId
+        ? { expectedCurrentDocumentId }
+        : {}),
     });
 
     return;
@@ -145,6 +150,9 @@ async function finalizeWithRecovery(
     try {
       await finalizeParticipantDocumentUploadAction({
         documentId,
+        ...(expectedCurrentDocumentId
+          ? { expectedCurrentDocumentId }
+          : {}),
       });
 
       return;
@@ -245,7 +253,10 @@ export async function uploadParticipantDocument(
     );
   }
 
-  await finalizeWithRecovery(reservation.document_id);
+  await finalizeWithRecovery(
+    reservation.document_id,
+    input.expectedCurrentDocumentId
+  );
 
   return {
     documentId: reservation.document_id,

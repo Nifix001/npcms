@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -18,10 +17,6 @@ import {
 } from "@/components/ui/tabs";
 
 import {
-  useParticipants,
-} from "@/features/participants/hooks/use-participants";
-
-import {
   StatCard,
 } from "@/features/dashboard/components/stat-card";
 
@@ -30,6 +25,10 @@ import {
 } from "@/stores/npcms-store";
 
 import { useAdmin } from "@/providers/admin-provider";
+
+import {
+  usePhotoManagementSummary,
+} from "../hooks/use-photo-management-participants";
 
 import {
   IndividualPhotoUpload,
@@ -47,10 +46,6 @@ import {
   PhotoUploadHistory,
 } from "./photo-upload-history";
 
-import {
-  getPhotoId,
-} from "../services/photo-storage";
-
 interface PhotoManagementPageProps {
   initialParticipantId?: string;
 }
@@ -60,16 +55,14 @@ export function PhotoManagementPage({
 }: PhotoManagementPageProps) {
   const { admin, isNationalAdmin } = useAdmin();
 
-  const participants = useParticipants();
+  const { data: summary } = usePhotoManagementSummary();
 
   const jobs = useNPCMSStore(
     (state) => state.photoUploadJobs
   );
 
   const [tab, setTab] = useState(
-    initialParticipantId
-      ? "individual"
-      : "gallery"
+    initialParticipantId ? "individual" : "gallery"
   );
 
   const [
@@ -77,23 +70,13 @@ export function PhotoManagementPage({
     setSelectedParticipantId,
   ] = useState(initialParticipantId);
 
-  const withPhotos = participants.filter(
-    (participant) =>
-      !!getPhotoId(participant.passportPhoto)
-  ).length;
-
-  const missingPhotos =
-    participants.length - withPhotos;
-
   const uploadJobs = jobs.filter(
     (job) =>
       isNationalAdmin ||
       job.stateId === admin.stateId
   );
 
-  function openIndividualUpload(
-    participantId: string
-  ) {
+  function openIndividualUpload(participantId: string) {
     setSelectedParticipantId(participantId);
     setTab("individual");
   }
@@ -113,23 +96,23 @@ export function PhotoManagementPage({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Participants"
-          value={participants.length}
-          description="Registered participants"
+          value={summary?.totalParticipants ?? 0}
+          description="Registered participants in the active edition"
           icon={Users}
           variant="blue"
         />
 
         <StatCard
           title="Photo References Saved"
-          value={withPhotos}
-          description="Participants with stored photo references"
+          value={summary?.withPhotos ?? 0}
+          description="Participants with current stored photographs"
           icon={ImageIcon}
           variant="green"
         />
 
         <StatCard
           title="Missing Photo References"
-          value={missingPhotos}
+          value={summary?.missingPhotos ?? 0}
           description="Participants requiring photo upload"
           icon={ImageOff}
           variant="amber"
@@ -170,17 +153,13 @@ export function PhotoManagementPage({
         </TabsList>
 
         <TabsContent value="gallery">
-          <PhotoGallery
-            onUpload={openIndividualUpload}
-          />
+          <PhotoGallery onUpload={openIndividualUpload} />
         </TabsContent>
 
         <TabsContent value="individual">
           <IndividualPhotoUpload
             key={selectedParticipantId}
-            initialParticipantId={
-              selectedParticipantId
-            }
+            initialParticipantId={selectedParticipantId}
           />
         </TabsContent>
 

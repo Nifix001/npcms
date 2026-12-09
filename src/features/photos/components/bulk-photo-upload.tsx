@@ -6,6 +6,8 @@ import {
   useState,
 } from "react";
 
+import { useQueryClient } from "@tanstack/react-query";
+
 import {
   FileArchive,
   Loader2,
@@ -43,9 +45,13 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { useAdmin } from "@/providers/admin-provider";
-import { useNPCMSStore } from "@/stores/npcms-store";
 
 import {
+  getPhotoManagementParticipantsByRegistrationIdsAction,
+} from "../actions/photo.actions";
+
+import {
+  extractPhotoZipRegistrationIds,
   parsePhotoZip,
 } from "../services/zip-parser";
 
@@ -100,6 +106,7 @@ function PhotoPreview({ blob }: { blob?: Blob }) {
 
 export function BulkPhotoUpload() {
   const { admin } = useAdmin();
+  const queryClient = useQueryClient();
 
   const [fileName, setFileName] = useState("");
 
@@ -171,15 +178,19 @@ export function BulkPhotoUpload() {
     setParsing(true);
 
     try {
-      // Use the full demonstration dataset to distinguish
-      // unauthorized records from unmatched filenames.
+      // Resolve only registration IDs found in this ZIP.
+      // The server action returns participants visible to this administrator.
+      const registrationIds =
+        await extractPhotoZipRegistrationIds(file);
+
       const participants =
-        useNPCMSStore.getState().participants;
+        await getPhotoManagementParticipantsByRegistrationIdsAction(
+          registrationIds
+        );
 
       const result = await parsePhotoZip(
         file,
-        participants,
-        admin
+        participants
       );
 
       setItems(result);
@@ -281,6 +292,27 @@ export function BulkPhotoUpload() {
 
       setItems(results);
       setCompleted(true);
+
+      if (successful > 0) {
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: [
+              "photo-management-participants",
+              admin.id,
+            ],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: [
+              "photo-management-summary",
+              admin.id,
+            ],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: ["photo-management-participant"],
+          }),
+        ]);
+      }
+
       setFilter("all");
       setPage(1);
 

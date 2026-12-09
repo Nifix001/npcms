@@ -1,14 +1,8 @@
-
 import JSZip from "jszip";
 
-import {
-  getParticipantName,
-  type Participant,
-} from "@/features/participants/types/participant.types";
-
 import type {
-  AdminProfile,
-} from "@/types/auth.types";
+  PhotoManagementParticipant,
+} from "../types/photo-management.types";
 
 import {
   MAX_ZIP_SIZE,
@@ -22,11 +16,7 @@ import {
   processPassportPhoto,
 } from "./image-processor";
 
-export async function parsePhotoZip(
-  file: File,
-  participants: Participant[],
-  admin: AdminProfile
-): Promise<PhotoUploadItem[]> {
+function validateZipFile(file: File) {
   if (!file.name.toLowerCase().endsWith(".zip")) {
     throw new Error("Only ZIP files are supported.");
   }
@@ -36,6 +26,38 @@ export async function parsePhotoZip(
       "ZIP file must be between 1 byte and 25 MB."
     );
   }
+}
+
+function isSafeArchivePath(path: string): boolean {
+  return !(
+    path.startsWith("/") ||
+    path.includes("\\") ||
+    /^[a-z]:/i.test(path) ||
+    path.split("/").includes("..")
+  );
+}
+
+function getRegistrationIdFromFileName(
+  fileName: string
+): string | null {
+  if (!/\.(jpg|jpeg|png|webp)$/i.test(fileName)) {
+    return null;
+  }
+
+  return fileName
+    .replace(/\.(jpg|jpeg|png|webp)$/i, "")
+    .trim()
+    .toUpperCase();
+}
+
+/**
+ * Extracts registration IDs without loading image contents.
+ * Only safe image filenames are returned.
+ */
+export async function extractPhotoZipRegistrationIds(
+  file: File
+): Promise<string[]> {
+  validateZipFile(file);
 
   const zip = await JSZip.loadAsync(file);
 
@@ -56,19 +78,83 @@ export async function parsePhotoZip(
     );
   }
 
-  const activeParticipants = participants.filter(
-    (participant) => !participant.deletedAt
+  const registrationIds = new Set<string>();
+
+  for (const entry of entries) {
+    const originalPath =
+      entry.unsafeOriginalName ?? entry.name;
+
+    if (!isSafeArchivePath(originalPath)) {
+      continue;
+    }
+
+    const fileName =
+      entry.name.split("/").pop() ?? entry.name;
+
+    const registrationId =
+      getRegistrationIdFromFileName(fileName);
+
+    if (registrationId) {
+      registrationIds.add(registrationId);
+    }
+  }
+
+  if (!registrationIds.size) {
+    throw new Error(
+      "The ZIP archive contains no valid participant image filenames."
+    );
+  }
+
+  return [...registrationIds];
+}
+
+/**
+ * Matches ZIP entries against only the participants returned
+ * by the authenticated, jurisdiction-scoped database lookup.
+ */
+export async function parsePhotoZip(
+  file: File,
+  participants: Pick<
+    PhotoManagementParticipant,
+    | "id"
+    | "registrationId"
+    | "surname"
+    | "firstName"
+    | "otherNames"
+    | "stateId"
+    | "schoolName"
+    | "passportPhoto"
+  >[]
+): Promise<PhotoUploadItem[]> {
+  validateZipFile(file);
+
+  const zip = await JSZip.loadAsync(file);
+
+  const entries = Object.values(zip.files).filter(
+    (entry) =>
+      !entry.dir &&
+      !entry.name.startsWith("__MACOSX/") &&
+      !entry.name.split("/").pop()?.startsWith(".")
   );
 
+  if (!entries.length) {
+    throw new Error("The ZIP file is empty.");
+  }
+
+  if (entries.length > MAX_ZIP_IMAGES) {
+    throw new Error(
+      `A maximum of ${MAX_ZIP_IMAGES} files is allowed.`
+    );
+  }
+
   const registrationMap = new Map(
-    activeParticipants.map((participant) => [
+    participants.map((participant) => [
       participant.registrationId.toUpperCase(),
       participant,
     ])
   );
 
   const results: PhotoUploadItem[] = [];
-
   const seenParticipants = new Set<string>();
 
   let totalImageBytes = 0;
@@ -93,31 +179,20 @@ export async function parsePhotoZip(
     const originalPath =
       entry.unsafeOriginalName ?? entry.name;
 
-    if (
-      originalPath.startsWith("/") ||
-      originalPath.includes("\\") ||
-      /^[a-z]:/i.test(originalPath) ||
-      originalPath.split("/").includes("..")
-    ) {
+    if (!isSafeArchivePath(originalPath)) {
       item.message = "Unsafe archive filename.";
-
       results.push(item);
-
       continue;
     }
 
-    if (!/\.(jpg|jpeg|png|webp)$/i.test(fileName)) {
+    const registrationId =
+      getRegistrationIdFromFileName(fileName);
+
+    if (!registrationId) {
       item.message = "Unsupported image format.";
-
       results.push(item);
-
       continue;
     }
-
-    const registrationId = fileName
-      .replace(/\.(jpg|jpeg|png|webp)$/i, "")
-      .trim()
-      .toUpperCase();
 
     item.registrationId = registrationId;
 
@@ -126,59 +201,37 @@ export async function parsePhotoZip(
 
     if (!participant) {
       item.status = "UNMATCHED";
-
       item.message =
-        "No active participant matches this filename.";
-
+        "No accessible participant matches this filename.";
       results.push(item);
-
-      continue;
-    }
-
-    if (
-      admin.role === "STATE_ADMIN" &&
-      participant.stateId !== admin.stateId
-    ) {
-      item.status = "UNAUTHORIZED";
-
-      item.message =
-        "Participant is outside your assigned state.";
-
-      results.push(item);
-
       continue;
     }
 
     item.participantId = participant.id;
-
-    item.participantName =
-      getParticipantName(participant);
+    item.participantName = [
+      participant.surname,
+      participant.firstName,
+      participant.otherNames,
+    ].filter(Boolean).join(" ");
 
     item.expectedReference =
       participant.passportPhoto;
 
     if (seenParticipants.has(participant.id)) {
       item.status = "DUPLICATE";
-
       item.message =
         "Multiple images match the same participant.";
 
-      // Reject the earlier matching image too.
       for (const previous of results) {
-        if (
-          previous.participantId === participant.id
-        ) {
+        if (previous.participantId === participant.id) {
           previous.status = "DUPLICATE";
-
           previous.message =
             "Multiple images match this participant.";
-
           previous.photo = null;
         }
       }
 
       results.push(item);
-
       continue;
     }
 
@@ -206,22 +259,18 @@ export async function parsePhotoZip(
         fileName
       );
 
-      item.photo =
-        await processPassportPhoto(imageFile);
+      item.photo = await processPassportPhoto(imageFile);
 
       if (participant.passportPhoto) {
         item.status = "REPLACEMENT_REQUIRED";
-
         item.message =
           "Participant already has a photograph.";
       } else {
         item.status = "MATCHED";
-
         item.message = "Ready for upload.";
       }
     } catch (error) {
       item.status = "INVALID";
-
       item.message =
         error instanceof Error
           ? error.message
@@ -229,12 +278,6 @@ export async function parsePhotoZip(
     }
 
     results.push(item);
-
-    if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES) {
-      throw new Error(
-        "The archive exceeds the total extracted image limit."
-      );
-    }
   }
 
   return results;

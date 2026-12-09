@@ -77,19 +77,32 @@ export async function finalizeParticipantDocumentUploadAction(
 ) {
   await requireAdmin();
 
-  const { documentId } = documentIdSchema.parse(input);
+  const values = z.object({
+    documentId: z.string().uuid(),
+    expectedCurrentDocumentId: z.string().uuid().optional(),
+  }).parse(input);
+
   const supabase = await createClient();
 
   const { error } = await supabase.rpc(
     "finalize_participant_document_upload",
     {
-      p_document_id: documentId,
+      p_document_id: values.documentId,
+      ...(values.expectedCurrentDocumentId
+        ? {
+            p_expected_current_document_id:
+              values.expectedCurrentDocumentId,
+          }
+        : {}),
     }
   );
 
   if (error) throwDatabaseError(error);
 
-  return { success: true, documentId };
+  return {
+    success: true,
+    documentId: values.documentId,
+  };
 }
 
 /**

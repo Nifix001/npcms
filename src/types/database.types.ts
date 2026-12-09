@@ -846,7 +846,7 @@ export type Database = {
         Returns: undefined
       }
       finalize_participant_document_upload: {
-        Args: { p_document_id: string }
+        Args: { p_document_id: string; p_expected_current_document_id?: string }
         Returns: undefined
       }
       get_dashboard_overview: {
