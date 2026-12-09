@@ -1066,6 +1066,21 @@ export type Database = {
         Args: { p_document_id: string }
         Returns: undefined
       }
+      record_participant_thumbprint_capture: {
+        Args: {
+          p_capture_source: string
+          p_capture_status: string
+          p_device_id?: string
+          p_participant_id: string
+          p_quality?: number
+          p_thumb_position: string
+        }
+        Returns: {
+          out_biometric_status: Database["public"]["Enums"]["biometric_status"]
+          out_capture_id: string
+          out_enrollment_id: string
+        }[]
+      }
       register_participant: {
         Args: {
           p_edition_id: string
