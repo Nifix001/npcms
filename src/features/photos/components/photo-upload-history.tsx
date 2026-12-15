@@ -1,4 +1,3 @@
-
 "use client";
 
 import { History } from "lucide-react";
@@ -42,11 +41,13 @@ export function PhotoUploadHistory() {
 
           <div>
             <h2 className="text-lg font-semibold">
-              Photo Upload History
+              Legacy Photo Upload History
             </h2>
 
             <p className="text-sm text-muted-foreground">
-              Recent individual and bulk photograph uploads.
+              Previous upload attempts recorded on this browser.
+              These records are not the official database-backed
+              bulk job history.
             </p>
           </div>
         </div>

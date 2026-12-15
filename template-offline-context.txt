@@ -1,0 +1,800 @@
+﻿=== SPORTS REGISTRATION FIELDS ===
+
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:176:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:177:  sport_format text not null default 'BOTH'
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:178:    check (
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:179:      sport_format in (
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:180:        'INDIVIDUAL',
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:181:        'TEAM',
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:182:        'BOTH'
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:183:      )
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:184:    ),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:185:
+> supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:186:  registration_fields jsonb not null default '[]'::jsonb,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:187:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:188:  is_active boolean not null default true,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:189:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:190:  created_at timestamptz not null default now(),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:191:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:192:  updated_at timestamptz not null default now(),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:193:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:194:  constraint sports_code_valid
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:195:    check (code ~ '^[A-Z0-9_]{2,40}$'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:196:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:197:  constraint sports_name_valid
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:198:    check (char_length(btrim(name)) between 2 and 100),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:199:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:200:  constraint sports_fields_array
+> supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:201:    check (jsonb_typeof(registration_fields) = 'array')
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:202:);
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:203:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:204:create unique index sports_unique_name_idx
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:205:on public.sports(lower(btrim(name)));
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:206:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:207:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:208:-- Starter catalogue, not a closed list.
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:209:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:210:insert into public.sports (
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:211:  code,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:212:  name,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:213:  sport_format
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:214:)
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:215:values
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:216:  ('ATHLETICS', 'Athletics', 'INDIVIDUAL'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:217:  ('BADMINTON', 'Badminton', 'BOTH'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:218:  ('BASKETBALL', 'Basketball', 'TEAM'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:219:  ('BOXING', 'Boxing', 'INDIVIDUAL'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:220:  ('CHESS', 'Chess', 'INDIVIDUAL'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:221:  ('CRICKET', 'Cricket', 'TEAM'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:222:  ('CYCLING', 'Cycling', 'INDIVIDUAL'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:223:  ('FOOTBALL', 'Football', 'TEAM'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:224:  ('GYMNASTICS', 'Gymnastics', 'INDIVIDUAL'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:225:  ('HANDBALL', 'Handball', 'TEAM'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:226:  ('HOCKEY', 'Hockey', 'TEAM'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:227:  ('JUDO', 'Judo', 'INDIVIDUAL'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:228:  ('KARATE', 'Karate', 'INDIVIDUAL'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:229:  ('RUGBY', 'Rugby', 'TEAM'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:230:  ('SCRABBLE', 'Scrabble', 'INDIVIDUAL'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:231:  ('SWIMMING', 'Swimming', 'INDIVIDUAL'),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:264:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:265:  gender_category text not null default 'MIXED'
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:266:    check (
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:267:      gender_category in (
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:268:        'MALE',
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:269:        'FEMALE',
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:270:        'MIXED'
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:271:      )
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:272:    ),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:273:
+> supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:274:  registration_fields jsonb not null default '[]'::jsonb,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:275:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:276:  is_active boolean not null default true,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:277:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:278:  created_at timestamptz not null default now(),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:279:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:280:  updated_at timestamptz not null default now(),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:281:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:282:  constraint event_code_unique
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:283:    unique (edition_id, sport_id, event_code),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:284:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:285:  constraint event_composite_unique
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:286:    unique (id, edition_id, sport_id),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:287:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:288:  constraint event_name_valid
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:289:    check (char_length(btrim(name)) between 2 and 150),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:290:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:291:  constraint event_fields_array
+> supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:292:    check (jsonb_typeof(registration_fields) = 'array')
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:293:);
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:294:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:295:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:296:create index championship_events_edition_sport_idx
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:297:on public.championship_events(
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:298:  edition_id,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:299:  sport_id
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:300:)
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:301:where is_active = true;
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:302:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:303:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:304:-- =========================================================
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:305:-- NPCMS: Multiple sports per participant
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:306:-- =========================================================
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:307:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:308:alter table public.participants
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:309:add constraint participants_id_state_edition_unique
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:310:unique (id, state_id, edition_id);
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:311:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:312:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:313:create table public.participant_sport_entries (
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:314:  id uuid primary key default gen_random_uuid(),
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:315:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:316:  participant_id uuid not null,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:317:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:318:  state_id uuid not null,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:319:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:320:  edition_id uuid not null,
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:321:
+  supabase\migrations\20261208091327_participant_identity_multisport_schema.sql:322:  sport_id uuid not null
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:1:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:2:begin;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:3:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:4:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:5:-- Validate configurable sport/event registration fields.
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:6:-- Supported types: text, number, select, date, boolean.
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:7:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:8:
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:9:create or replace function private.is_valid_registration_fields(
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:10:  p_fields jsonb
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:11:)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:12:returns boolean
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:13:language plpgsql
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:14:immutable
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:15:set search_path = ''
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:16:as $$
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:17:declare
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:18:  v_field jsonb;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:19:  v_key text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:20:  v_type text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:21:  v_keys text[] := array[]::text[];
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:22:begin
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:23:  if p_fields is null
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:24:    or jsonb_typeof(p_fields) <> 'array'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:25:    then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:26:    return false;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:27:    end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:28:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:29:    if pg_column_size(p_fields) > 16384
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:30:    or jsonb_array_length(p_fields) > 30
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:31:    then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:32:    return false;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:33:    end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:34:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:35:  for v_field in
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:36:    select value
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:37:    from jsonb_array_elements(p_fields)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:38:  loop
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:39:    if jsonb_typeof(v_field) <> 'object' then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:88:      end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:89:    elsif v_field ? 'options' then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:90:      return false;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:91:    end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:92:  end loop;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:93:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:94:  return true;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:95:end;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:96:$$;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:97:
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:98:revoke all on function private.is_valid_registration_fields(jsonb)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:99:from public, anon, authenticated;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:100:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:101:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:102:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:103:-- National administrators can view inactive catalogue rows.
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:104:-- State administrators can view active rows only.
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:105:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:106:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:107:drop policy if exists "Administrators view active sports"
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:108:on public.sports;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:109:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:110:create policy "Administrators view sports catalogue"
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:111:on public.sports
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:112:for select
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:113:to authenticated
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:114:using (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:115:  is_active = true
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:116:  or private.is_national_admin()
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:117:);
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:118:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:119:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:120:drop policy if exists "Administrators view active championship events"
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:121:on public.championship_events;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:122:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:123:create policy "Administrators view championship events catalogue"
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:124:on public.championship_events
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:125:for select
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:126:to authenticated
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:127:using (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:128:  is_active = true
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:132:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:133:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:134:-- Create sport
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:135:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:136:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:137:create or replace function public.admin_create_sport(
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:138:  p_code text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:139:  p_name text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:140:  p_description text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:141:  p_sport_format text,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:142:  p_registration_fields jsonb
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:143:)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:144:returns public.sports
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:145:language plpgsql
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:146:security definer
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:147:set search_path = ''
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:148:as $$
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:149:declare
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:150:  v_sport public.sports;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:151:  v_code text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:152:  v_name text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:153:begin
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:154:  if auth.uid() is null
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:155:    or not private.is_national_admin()
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:156:  then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:157:    raise exception 'National administrator access required.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:158:      using errcode = '42501';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:159:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:160:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:161:  v_code := upper(btrim(coalesce(p_code, '')));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:162:  v_name := btrim(coalesce(p_name, ''));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:163:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:164:  if v_code !~ '^[A-Z0-9_]{2,40}$'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:165:    or length(v_name) not between 2 and 100
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:166:    or coalesce(p_sport_format, '') not in (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:167:        'INDIVIDUAL',
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:168:        'TEAM',
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:169:        'BOTH'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:170:    )
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:171:    or coalesce(length(p_description), 0) > 500
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:172:    or not private.is_valid_registration_fields(p_registration_fields)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:173:  then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:174:    raise exception 'Invalid sport details or registration fields.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:175:      using errcode = '22023';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:176:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:177:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:178:  insert into public.sports (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:179:    code,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:180:    name,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:181:    description,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:182:    sport_format,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:183:    registration_fields
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:184:  )
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:185:  values (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:186:    v_code,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:187:    v_name,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:188:    nullif(btrim(p_description), ''),
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:189:    p_sport_format,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:190:    p_registration_fields
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:191:  )
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:192:  returning * into v_sport;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:193:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:194:  return v_sport;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:195:end;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:196:$$;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:197:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:198:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:199:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:200:-- Update sport and activation status
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:201:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:202:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:203:create or replace function public.admin_update_sport(
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:204:  p_sport_id uuid,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:205:  p_code text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:206:  p_name text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:207:  p_description text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:208:  p_sport_format text,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:209:  p_registration_fields jsonb,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:210:  p_is_active boolean
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:211:)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:212:returns public.sports
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:213:language plpgsql
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:214:security definer
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:215:set search_path = ''
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:216:as $$
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:217:declare
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:218:  v_sport public.sports;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:219:  v_code text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:220:  v_name text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:221:begin
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:222:  if auth.uid() is null
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:223:    or not private.is_national_admin()
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:224:  then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:225:    raise exception 'National administrator access required.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:226:      using errcode = '42501';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:227:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:228:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:229:  v_code := upper(btrim(coalesce(p_code, '')));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:230:  v_name := btrim(coalesce(p_name, ''));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:231:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:232:  if v_code !~ '^[A-Z0-9_]{2,40}$'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:233:    or length(v_name) not between 2 and 100
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:234:    or coalesce(p_sport_format, '') not in (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:235:        'INDIVIDUAL',
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:236:        'TEAM',
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:237:        'BOTH'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:238:    )
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:239:    or coalesce(length(p_description), 0) > 500
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:240:    or not private.is_valid_registration_fields(p_registration_fields)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:241:    or p_is_active is null
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:242:  then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:243:    raise exception 'Invalid sport details or registration fields.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:244:      using errcode = '22023';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:245:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:246:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:247:  update public.sports
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:248:  set
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:249:    code = v_code,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:250:    name = v_name,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:251:    description = nullif(btrim(p_description), ''),
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:252:    sport_format = p_sport_format,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:253:    registration_fields = p_registration_fields,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:254:    is_active = p_is_active,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:255:    updated_at = now()
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:256:  where id = p_sport_id
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:257:  returning * into v_sport;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:258:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:259:  if not found then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:260:    raise exception 'Sport not found.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:261:      using errcode = 'P0002';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:262:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:263:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:264:  return v_sport;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:265:end;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:266:$$;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:267:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:268:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:269:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:270:-- Create championship event
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:271:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:272:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:273:create or replace function public.admin_create_championship_event(
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:274:  p_edition_id uuid,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:275:  p_sport_id uuid,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:276:  p_event_code text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:277:  p_name text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:278:  p_discipline text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:279:  p_age_category text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:280:  p_gender_category text,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:281:  p_registration_fields jsonb
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:282:)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:283:returns public.championship_events
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:284:language plpgsql
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:285:security definer
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:286:set search_path = ''
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:287:as $$
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:288:declare
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:289:  v_event public.championship_events;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:290:  v_code text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:291:  v_name text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:292:  v_gender text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:293:begin
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:294:  if auth.uid() is null
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:295:    or not private.is_national_admin()
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:296:  then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:297:    raise exception 'National administrator access required.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:298:      using errcode = '42501';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:299:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:300:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:301:  v_code := upper(btrim(coalesce(p_event_code, '')));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:302:  v_name := btrim(coalesce(p_name, ''));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:303:  v_gender := upper(btrim(coalesce(p_gender_category, '')));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:304:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:305:  if v_code !~ '^[A-Z0-9_]{2,40}$'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:306:    or length(v_name) not between 2 and 150
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:307:    or coalesce(v_gender, '') not in (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:308:        'MALE',
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:309:        'FEMALE',
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:310:        'MIXED'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:311:    )
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:312:    or coalesce(length(p_discipline), 0) > 100
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:313:    or coalesce(length(p_age_category), 0) > 80
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:314:    or not private.is_valid_registration_fields(p_registration_fields)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:315:  then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:316:    raise exception 'Invalid championship event details.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:317:      using errcode = '22023';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:318:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:319:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:320:  if not exists (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:321:    select 1
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:322:    from public.championship_editions
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:323:    where id = p_edition_id
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:324:  ) then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:325:    raise exception 'Championship edition not found.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:326:      using errcode = '22023';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:327:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:328:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:329:  if not exists (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:330:    select 1
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:331:    from public.sports
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:332:    where id = p_sport_id
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:333:      and is_active = true
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:334:  ) then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:335:    raise exception 'Active sport not found.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:336:      using errcode = '22023';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:337:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:338:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:339:  insert into public.championship_events (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:340:    edition_id,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:341:    sport_id,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:342:    event_code,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:343:    name,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:344:    discipline,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:345:    age_category,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:346:    gender_category,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:347:    registration_fields
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:348:  )
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:349:  values (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:350:    p_edition_id,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:351:    p_sport_id,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:352:    v_code,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:353:    v_name,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:354:    nullif(btrim(p_discipline), ''),
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:355:    nullif(btrim(p_age_category), ''),
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:356:    v_gender,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:357:    p_registration_fields
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:358:  )
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:359:  returning * into v_event;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:360:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:361:  return v_event;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:362:end;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:363:$$;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:364:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:365:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:366:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:367:-- Update championship event and activation status.
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:368:-- Edition and sport associations remain immutable.
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:369:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:370:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:371:create or replace function public.admin_update_championship_event(
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:372:  p_event_id uuid,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:373:  p_event_code text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:374:  p_name text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:375:  p_discipline text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:376:  p_age_category text,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:377:  p_gender_category text,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:378:  p_registration_fields jsonb,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:379:  p_is_active boolean
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:380:)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:381:returns public.championship_events
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:382:language plpgsql
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:383:security definer
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:384:set search_path = ''
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:385:as $$
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:386:declare
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:387:  v_event public.championship_events;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:388:  v_code text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:389:  v_name text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:390:  v_gender text;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:391:begin
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:392:  if auth.uid() is null
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:393:    or not private.is_national_admin()
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:394:  then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:395:    raise exception 'National administrator access required.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:396:      using errcode = '42501';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:397:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:398:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:399:  v_code := upper(btrim(coalesce(p_event_code, '')));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:400:  v_name := btrim(coalesce(p_name, ''));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:401:  v_gender := upper(btrim(coalesce(p_gender_category, '')));
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:402:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:403:  if v_code !~ '^[A-Z0-9_]{2,40}$'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:404:    or length(v_name) not between 2 and 150
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:405:    or coalesce(v_gender, '') not in (
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:406:        'MALE',
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:407:        'FEMALE',
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:408:        'MIXED'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:409:    )
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:410:    or coalesce(length(p_discipline), 0) > 100
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:411:    or coalesce(length(p_age_category), 0) > 80
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:412:    or not private.is_valid_registration_fields(p_registration_fields)
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:413:    or p_is_active is null
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:414:  then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:415:    raise exception 'Invalid championship event details.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:416:      using errcode = '22023';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:417:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:418:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:419:  update public.championship_events
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:420:  set
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:421:    event_code = v_code,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:422:    name = v_name,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:423:    discipline = nullif(btrim(p_discipline), ''),
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:424:    age_category = nullif(btrim(p_age_category), ''),
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:425:    gender_category = v_gender,
+> supabase\migrations\20261209060221_sports_events_management_rpcs.sql:426:    registration_fields = p_registration_fields,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:427:    is_active = p_is_active,
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:428:    updated_at = now()
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:429:  where id = p_event_id
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:430:  returning * into v_event;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:431:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:432:  if not found then
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:433:    raise exception 'Championship event not found.'
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:434:      using errcode = 'P0002';
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:435:  end if;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:436:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:437:  return v_event;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:438:end;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:439:$$;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:440:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:441:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:442:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:443:-- Restrict RPC execution
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:444:-- =========================================================
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:445:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:446:revoke all on function public.admin_create_sport(
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:447:  text, text, text, text, jsonb
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:448:) from public, anon;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:449:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:450:revoke all on function public.admin_update_sport(
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:451:  uuid, text, text, text, text, jsonb, boolean
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:452:) from public, anon;
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:453:
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:454:revoke all on function public.admin_create_championship_event(
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:455:  uuid, uuid, text, text, text, text, text, jsonb
+  supabase\migrations\20261209060221_sports_events_management_rpcs.sql:456:) from public, anon;
+=== PARTICIPANT SCHEMA ===
+
+import { z } from "zod";
+// import { NIGERIAN_STATES } from "@/constants/states";
+
+export const participantSchema = z.object({
+  // Personal information
+  surname: z.string().trim().min(2, "Enter surname"),
+  firstName: z.string().trim().min(2, "Enter first name"),
+  otherNames: z.string(),
+  nickname: z.string(),
+
+  dateOfBirth: z.string().refine(
+    (value) =>
+      value !== "" &&
+      !Number.isNaN(Date.parse(value)) &&
+      new Date(value) < new Date(),
+    "Enter a valid date of birth"
+  ),
+
+  gender: z.enum(["MALE", "FEMALE"]),
+  nationality: z.string().min(2, "Enter nationality"),
+  placeOfBirth: z.string().min(2, "Enter place of birth"),
+
+  nin: z.string().regex(
+    /^(\d{11})?$/,
+    "NIN must contain 11 digits"
+  ),
+
+  email: z.union([
+    z.string().email("Enter a valid email"),
+    z.literal(""),
+  ]),
+
+  phone: z.string().regex(
+    /^(\+?\d{10,15})?$/,
+    "Enter a valid phone number"
+  ),
+
+  // School information
+  stateId: z.string().uuid(
+    "Select a valid state"
+  ),
+
+  schoolName: z.string().trim().min(2, "Enter school name"),
+
+  schoolId: z.string().uuid(
+    "Select a registered school"
+  ),
+
+  schoolAddress: z.string().trim().min(5, "Enter school address"),
+
+  admissionNumber: z.string().trim().min(1, "Enter admission number"),
+
+  yearAdmitted: z.string().refine(
+    (value) =>
+      /^\d{4}$/.test(value) &&
+      Number(value) >= 1990 &&
+      Number(value) <= new Date().getFullYear(),
+    "Enter a valid admission year"
+  ),
+
+  // Sports information
+  hobbies: z.string(),
+
+  height: z.string().refine(
+    (value) => Number(value) > 0 && Number(value) <= 250,
+    "Enter height in centimetres"
+  ),
+
+  weight: z.string().refine(
+    (value) => Number(value) > 0 && Number(value) <= 300,
+    "Enter weight in kilograms"
+  ),
+
+  shoeSize: z.string().min(1, "Enter shoe size"),
+  // shirtSize: z.enum(["XS", "S", "M", "L", "XL", "XXL"]),
+  shirtSize: z.enum(["XS", "S", "M", "L", "XL", "XXL"]).or(
+    z.literal("")
+  ),
+
+  // position: z.enum([
+  //   "GOALKEEPER",
+  //   "DEFENDER",
+  //   "MIDFIELDER",
+  //   "FORWARD",
+  // ]),
+
+  // jerseyNumber: z.string().refine(
+  //   (value) =>
+  //     /^\d{1,2}$/.test(value) &&
+  //     Number(value) >= 1 &&
+  //     Number(value) <= 99,
+  //   "Enter a jersey number between 1 and 99"
+  // ),
+
+  sportEntries: z.array(
+    z.object({
+      sportId: z.string().uuid(),
+
+      eventId: z.string().uuid().nullable(),
+
+      attributes: z.record(
+        z.string(),
+        z.unknown()
+      ),
+    })
+  ),
+
+
+  // Temporary document references
+  passportPhoto: z.string(),
+  signedForm: z.string(),
+});
+
+export type ParticipantFormValues = z.infer<
+  typeof participantSchema
+>;
+
+export const participantDefaults: ParticipantFormValues = {
+  surname: "",
+  firstName: "",
+  otherNames: "",
+  nickname: "",
+  dateOfBirth: "",
+  gender: "MALE",
+  nationality: "Nigerian",
+  placeOfBirth: "",
+  nin: "",
+  email: "",
+  phone: "",
+  stateId: "",
+  schoolName: "",
+  schoolId: "",
+  schoolAddress: "",
+  admissionNumber: "",
+  yearAdmitted: "",
+  hobbies: "",
+  height: "",
+  weight: "",
+  shoeSize: "",
+  shirtSize: "",
+  sportEntries: [],
+  // position: "MIDFIELDER",
+  // jerseyNumber: "",
+  passportPhoto: "",
+  signedForm: "",
+};
+
+=== SPORTS RELATED FILES ===
+C:\Users\PC\Documents\npcms\src\features\participants\hooks\use-sports-catalog.ts
+C:\Users\PC\Documents\npcms\src\features\sports-events\actions\sports-events.actions.ts
+C:\Users\PC\Documents\npcms\src\features\sports-events\components\event-form.tsx
+C:\Users\PC\Documents\npcms\src\features\sports-events\components\registration-field-editor.tsx
+C:\Users\PC\Documents\npcms\src\features\sports-events\components\sport-form.tsx
+C:\Users\PC\Documents\npcms\src\features\sports-events\components\sports-events-page.tsx
+C:\Users\PC\Documents\npcms\src\features\sports-events\hooks\use-sports-events.ts
+C:\Users\PC\Documents\npcms\src\features\sports-events\schemas\sports-events.schema.ts
+=== DATABASE ENUMS ===
+> src\types\database.types.ts:563:          shirt_size: Database["public"]["Enums"]["shirt_size"] | null
+  src\types\database.types.ts:564:          shoe_size: string | null
+  src\types\database.types.ts:565:          state_id: string
+  src\types\database.types.ts:566:          updated_at: string
+  src\types\database.types.ts:567:          weight_kg: number | null
+  src\types\database.types.ts:568:        }
+  src\types\database.types.ts:569:        ComputedFields: never
+  src\types\database.types.ts:570:        Insert: {
+  src\types\database.types.ts:571:          created_at?: string
+  src\types\database.types.ts:572:          height_cm?: number | null
+  src\types\database.types.ts:573:          participant_id: string
+  src\types\database.types.ts:574:          shirt_size?: Database["public"]["Enums"]["shirt_size"] | null
+  src\types\database.types.ts:575:          shoe_size?: string | null
+> src\types\database.types.ts:676:          shirt_size: Database["public"]["Enums"]["shirt_size"]
+  src\types\database.types.ts:677:          shoe_size: string
+  src\types\database.types.ts:678:          state_id: string
+  src\types\database.types.ts:679:          updated_at: string
+  src\types\database.types.ts:680:          weight_kg: number
+  src\types\database.types.ts:681:        }
+  src\types\database.types.ts:682:        ComputedFields: never
+  src\types\database.types.ts:683:        Insert: {
+  src\types\database.types.ts:684:          created_at?: string
+  src\types\database.types.ts:685:          height_cm: number
+  src\types\database.types.ts:686:          jersey_number: number
+  src\types\database.types.ts:687:          participant_id: string
+  src\types\database.types.ts:688:          position: Database["public"]["Enums"]["playing_position"]
+> src\types\database.types.ts:689:          shirt_size: Database["public"]["Enums"]["shirt_size"]
+  src\types\database.types.ts:690:          shoe_size: string
+  src\types\database.types.ts:691:          state_id: string
+  src\types\database.types.ts:692:          updated_at?: string
+  src\types\database.types.ts:693:          weight_kg: number
+  src\types\database.types.ts:694:        }
+  src\types\database.types.ts:695:        Update: {
+  src\types\database.types.ts:696:          created_at?: string
+  src\types\database.types.ts:697:          height_cm?: number
+  src\types\database.types.ts:698:          jersey_number?: number
+  src\types\database.types.ts:699:          participant_id?: string
+  src\types\database.types.ts:700:          position?: Database["public"]["Enums"]["playing_position"]
+  src\types\database.types.ts:701:          shirt_size?: Database["public"]["Enums"]["shirt_size"]
+> src\types\database.types.ts:1790:      championship_status:
+  src\types\database.types.ts:1791:        | "DRAFT"
+  src\types\database.types.ts:1792:        | "REGISTRATION_OPEN"
+  src\types\database.types.ts:1793:        | "REGISTRATION_CLOSED"
+  src\types\database.types.ts:1794:        | "COMPLETED"
+  src\types\database.types.ts:1795:        | "ARCHIVED"
+  src\types\database.types.ts:1796:      import_row_status:
+  src\types\database.types.ts:1797:        | "PENDING"
+  src\types\database.types.ts:1798:        | "VALID"
+  src\types\database.types.ts:1799:        | "INVALID"
+  src\types\database.types.ts:1800:        | "DUPLICATE"
+  src\types\database.types.ts:1801:        | "IMPORTED"
+  src\types\database.types.ts:1802:        | "FAILED"
+> src\types\database.types.ts:1804:      participant_gender: "MALE" | "FEMALE"
+  src\types\database.types.ts:1805:      photo_match_method: "REGISTRATION_ID" | "EXCEL_FILENAME" | "MANUAL"
+  src\types\database.types.ts:1806:      photo_upload_item_status:
+  src\types\database.types.ts:1807:        | "PENDING"
+  src\types\database.types.ts:1808:        | "MATCHED"
+  src\types\database.types.ts:1809:        | "UNMATCHED"
+  src\types\database.types.ts:1810:        | "INVALID"
+  src\types\database.types.ts:1811:        | "UPLOADING"
+  src\types\database.types.ts:1812:        | "UPLOADED"
+  src\types\database.types.ts:1813:        | "FAILED"
+  src\types\database.types.ts:1814:        | "SKIPPED"
+  src\types\database.types.ts:1815:      photo_upload_method: "MULTIPLE_FILES" | "FOLDER" | "ZIP"
+> src\types\database.types.ts:1816:      playing_position: "GOALKEEPER" | "DEFENDER" | "MIDFIELDER" | "FORWARD"
+  src\types\database.types.ts:1817:      school_type: "PUBLIC" | "PRIVATE"
+> src\types\database.types.ts:1818:      shirt_size: "XS" | "S" | "M" | "L" | "XL" | "XXL"
+  src\types\database.types.ts:1819:      verification_status:
+  src\types\database.types.ts:1820:        | "PENDING"
+  src\types\database.types.ts:1821:        | "VERIFIED"
+  src\types\database.types.ts:1822:        | "REJECTED"
+  src\types\database.types.ts:1823:        | "CORRECTION_REQUIRED"
+  src\types\database.types.ts:1824:    }
+  src\types\database.types.ts:1825:    CompositeTypes: {
+  src\types\database.types.ts:1826:      [_ in never]: never
+  src\types\database.types.ts:1827:    }
+  src\types\database.types.ts:1828:  }
+  src\types\database.types.ts:1829:}
+  src\types\database.types.ts:1830:
+> src\types\database.types.ts:1971:      championship_status: [
+  src\types\database.types.ts:1972:        "DRAFT",
+  src\types\database.types.ts:1973:        "REGISTRATION_OPEN",
+  src\types\database.types.ts:1974:        "REGISTRATION_CLOSED",
+  src\types\database.types.ts:1975:        "COMPLETED",
+  src\types\database.types.ts:1976:        "ARCHIVED",
+  src\types\database.types.ts:1977:      ],
+  src\types\database.types.ts:1978:      import_row_status: [
+  src\types\database.types.ts:1979:        "PENDING",
+  src\types\database.types.ts:1980:        "VALID",
+  src\types\database.types.ts:1981:        "INVALID",
+  src\types\database.types.ts:1982:        "DUPLICATE",
+  src\types\database.types.ts:1983:        "IMPORTED",
+> src\types\database.types.ts:1987:      participant_gender: ["MALE", "FEMALE"],
+  src\types\database.types.ts:1988:      photo_match_method: ["REGISTRATION_ID", "EXCEL_FILENAME", "MANUAL"],
+  src\types\database.types.ts:1989:      photo_upload_item_status: [
+  src\types\database.types.ts:1990:        "PENDING",
+  src\types\database.types.ts:1991:        "MATCHED",
+  src\types\database.types.ts:1992:        "UNMATCHED",
+  src\types\database.types.ts:1993:        "INVALID",
+  src\types\database.types.ts:1994:        "UPLOADING",
+  src\types\database.types.ts:1995:        "UPLOADED",
+  src\types\database.types.ts:1996:        "FAILED",
+  src\types\database.types.ts:1997:        "SKIPPED",
+  src\types\database.types.ts:1998:      ],
+  src\types\database.types.ts:1999:      photo_upload_method: ["MULTIPLE_FILES", "FOLDER", "ZIP"],
+> src\types\database.types.ts:2000:      playing_position: ["GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD"],
+  src\types\database.types.ts:2001:      school_type: ["PUBLIC", "PRIVATE"],
+> src\types\database.types.ts:2002:      shirt_size: ["XS", "S", "M", "L", "XL", "XXL"],
+  src\types\database.types.ts:2003:      verification_status: [
+  src\types\database.types.ts:2004:        "PENDING",
+  src\types\database.types.ts:2005:        "VERIFIED",
+  src\types\database.types.ts:2006:        "REJECTED",
+  src\types\database.types.ts:2007:        "CORRECTION_REQUIRED",
+  src\types\database.types.ts:2008:      ],
+  src\types\database.types.ts:2009:    },
+  src\types\database.types.ts:2010:  },
+  src\types\database.types.ts:2011:} as const
+
+

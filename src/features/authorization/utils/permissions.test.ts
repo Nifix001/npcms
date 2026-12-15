@@ -47,50 +47,70 @@ const superAdmin: AdminProfile = {
 
 describe("NPCMS role permissions", () => {
   describe("Participant verification", () => {
-    it.each(["SUPER_ADMIN", "STATE_ADMIN"] as const)(
-      "allows %s to verify participants",
-      (role) => {
+    const verificationPermissions = [
+      PERMISSIONS.PARTICIPANTS_VERIFY,
+      PERMISSIONS.PARTICIPANTS_REJECT,
+      PERMISSIONS.PARTICIPANTS_REQUEST_CORRECTION,
+    ] as const;
+
+    it.each(verificationPermissions)(
+      "allows STATE_ADMIN permission %s",
+      (permission) => {
         expect(
-          hasPermission(role, PERMISSIONS.PARTICIPANTS_VERIFY)
+          hasPermission("STATE_ADMIN", permission)
         ).toBe(true);
       }
     );
 
-    it.each(["SUPER_ADMIN", "STATE_ADMIN"] as const)(
-      "allows %s to reject participants",
-      (role) => {
+    it.each(verificationPermissions)(
+      "denies NATIONAL_ADMIN permission %s",
+      (permission) => {
         expect(
-          hasPermission(role, PERMISSIONS.PARTICIPANTS_REJECT)
-        ).toBe(true);
+          hasPermission("NATIONAL_ADMIN", permission)
+        ).toBe(false);
       }
     );
 
-    it.each(["SUPER_ADMIN", "STATE_ADMIN"] as const)(
-      "allows %s to request participant corrections",
-      (role) => {
+    it.each(verificationPermissions)(
+      "denies SUPER_ADMIN permission %s",
+      (permission) => {
         expect(
-          hasPermission(role, PERMISSIONS.PARTICIPANTS_REQUEST_CORRECTION)
-        ).toBe(true);
+          hasPermission("SUPER_ADMIN", permission)
+        ).toBe(false);
       }
     );
   });
 
   describe("Biometric exemption permissions", () => {
-    it.each(["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"] as const)(
-      "allows %s to approve biometric exemptions",
-      (role) => {
+    const exemptionPermissions = [
+      PERMISSIONS.BIOMETRICS_APPROVE_EXEMPTION,
+      PERMISSIONS.BIOMETRICS_REJECT_EXEMPTION,
+    ] as const;
+
+    it.each(exemptionPermissions)(
+      "allows STATE_ADMIN permission %s",
+      (permission) => {
         expect(
-          hasPermission(role, PERMISSIONS.BIOMETRICS_APPROVE_EXEMPTION)
+          hasPermission("STATE_ADMIN", permission)
         ).toBe(true);
       }
     );
 
-    it.each(["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"] as const)(
-      "allows %s to reject biometric exemptions",
-      (role) => {
+    it.each(exemptionPermissions)(
+      "denies NATIONAL_ADMIN permission %s",
+      (permission) => {
         expect(
-          hasPermission(role, PERMISSIONS.BIOMETRICS_REJECT_EXEMPTION)
-        ).toBe(true);
+          hasPermission("NATIONAL_ADMIN", permission)
+        ).toBe(false);
+      }
+    );
+
+    it.each(exemptionPermissions)(
+      "denies SUPER_ADMIN permission %s",
+      (permission) => {
+        expect(
+          hasPermission("SUPER_ADMIN", permission)
+        ).toBe(false);
       }
     );
   });
@@ -203,6 +223,33 @@ describe("NPCMS role permissions", () => {
       ).toBe(true);
     });
   });
+  describe("Bulk management permissions", () => {
+  const roles = [
+    "SUPER_ADMIN",
+    "NATIONAL_ADMIN",
+    "STATE_ADMIN",
+  ] as const;
+
+  const permissions = [
+    PERMISSIONS.IMPORTS_VIEW,
+    PERMISSIONS.IMPORTS_CREATE,
+    PERMISSIONS.IMPORTS_CANCEL,
+    PERMISSIONS.PHOTOS_VIEW,
+    PERMISSIONS.PHOTOS_UPLOAD,
+    PERMISSIONS.PHOTOS_CANCEL,
+  ] as const;
+
+  for (const role of roles) {
+    it.each(permissions)(
+      `${role} has permission %s`,
+      (permission) => {
+        expect(
+          hasPermission(role, permission)
+        ).toBe(true);
+      }
+    );
+  }
+});
 });
 
 describe("NPCMS jurisdiction authorization", () => {
@@ -232,38 +279,93 @@ describe("NPCMS jurisdiction authorization", () => {
     });
   });
 
-  describe("Participant verification jurisdiction", () => {
-    it("allows state administrators to verify participants only in their assigned state", () => {
-      expect(canVerifyStateCode(ondoAdmin, "ON")).toBe(true);
-      expect(canVerifyStateCode(ondoAdmin, "LA")).toBe(false);
+describe("Participant verification jurisdiction", () => {
+  it("allows state administrators to verify only their assigned state", () => {
+    expect(
+      canVerifyStateCode(ondoAdmin, "ON")
+    ).toBe(true);
 
-      expect(canVerifyStateUuid(ondoAdmin, ONDO_UUID)).toBe(true);
-      expect(canVerifyStateUuid(ondoAdmin, LAGOS_UUID)).toBe(false);
-      expect(canReviewParticipantVerificationStateUuid(ondoAdmin, ONDO_UUID)).toBe(true);
-      expect(canReviewParticipantVerificationStateUuid(ondoAdmin, LAGOS_UUID)).toBe(false);
-    });
+    expect(
+      canVerifyStateCode(ondoAdmin, "LA")
+    ).toBe(false);
 
-    it("allows national administrators to access states but denies verification decisions", () => {
-      expect(canAccessStateCode(nationalAdmin, "ON")).toBe(true);
-      expect(canAccessStateUuid(nationalAdmin, ONDO_UUID)).toBe(true);
-      expect(canVerifyStateCode(nationalAdmin, "ON")).toBe(false);
-      expect(canVerifyStateCode(nationalAdmin, "LA")).toBe(false);
-      expect(canVerifyStateUuid(nationalAdmin, ONDO_UUID)).toBe(true);
-      expect(canVerifyStateUuid(nationalAdmin, LAGOS_UUID)).toBe(true);
-      expect(canReviewParticipantVerificationStateUuid(nationalAdmin, ONDO_UUID)).toBe(false);
-      expect(canReviewParticipantVerificationStateUuid(nationalAdmin, LAGOS_UUID)).toBe(false);
-    });
+    expect(
+      canVerifyStateUuid(ondoAdmin, ONDO_UUID)
+    ).toBe(true);
 
-    it("allows super administrators to verify participants across states", () => {
-      expect(canVerifyStateCode(superAdmin, "ON")).toBe(true);
-      expect(canVerifyStateCode(superAdmin, "LA")).toBe(true);
+    expect(
+      canVerifyStateUuid(ondoAdmin, LAGOS_UUID)
+    ).toBe(false);
 
-      expect(canVerifyStateUuid(superAdmin, ONDO_UUID)).toBe(true);
-      expect(canVerifyStateUuid(superAdmin, LAGOS_UUID)).toBe(true);
-      expect(canReviewParticipantVerificationStateUuid(superAdmin, ONDO_UUID)).toBe(true);
-      expect(canReviewParticipantVerificationStateUuid(superAdmin, LAGOS_UUID)).toBe(true);
-    });
+    expect(
+      canReviewParticipantVerificationStateUuid(
+        ondoAdmin,
+        ONDO_UUID
+      )
+    ).toBe(true);
+
+    expect(
+      canReviewParticipantVerificationStateUuid(
+        ondoAdmin,
+        LAGOS_UUID
+      )
+    ).toBe(false);
   });
+
+  it.each([
+    nationalAdmin,
+    superAdmin,
+  ])(
+    "allows $role to access states but denies verification",
+    (admin) => {
+      expect(
+        canAccessStateCode(admin, "ON")
+      ).toBe(true);
+
+      expect(
+        canAccessStateCode(admin, "LA")
+      ).toBe(true);
+
+      expect(
+        canAccessStateUuid(admin, ONDO_UUID)
+      ).toBe(true);
+
+      expect(
+        canAccessStateUuid(admin, LAGOS_UUID)
+      ).toBe(true);
+
+      expect(
+        canVerifyStateCode(admin, "ON")
+      ).toBe(false);
+
+      expect(
+        canVerifyStateCode(admin, "LA")
+      ).toBe(false);
+
+      expect(
+        canVerifyStateUuid(admin, ONDO_UUID)
+      ).toBe(false);
+
+      expect(
+        canVerifyStateUuid(admin, LAGOS_UUID)
+      ).toBe(false);
+
+      expect(
+        canReviewParticipantVerificationStateUuid(
+          admin,
+          ONDO_UUID
+        )
+      ).toBe(false);
+
+      expect(
+        canReviewParticipantVerificationStateUuid(
+          admin,
+          LAGOS_UUID
+        )
+      ).toBe(false);
+    }
+  );
+});
 
   describe("Inactive administrators", () => {
     it("denies inactive state administrators access and verification", () => {

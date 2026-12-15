@@ -1,0 +1,837 @@
+﻿================================================
+FILE: src/features/imports/constants/import-columns.ts
+================================================
+import type {
+  ParticipantFormValues,
+} from "@/features/participants/schemas/participant.schema";
+
+export interface ImportColumn {
+  header: string;
+  key: keyof ParticipantFormValues | "schoolCode";
+  width: number;
+}
+
+export const IMPORT_COLUMNS: ImportColumn[] = [
+  { header: "Surname", key: "surname", width: 22 },
+  { header: "First Name", key: "firstName", width: 22 },
+  { header: "Other Names", key: "otherNames", width: 22 },
+  { header: "Nickname", key: "nickname", width: 18 },
+  { header: "Date of Birth", key: "dateOfBirth", width: 18 },
+  { header: "Gender", key: "gender", width: 16 },
+  { header: "Nationality", key: "nationality", width: 20 },
+  { header: "Place of Birth", key: "placeOfBirth", width: 22 },
+  { header: "NIN", key: "nin", width: 20 },
+  { header: "Email", key: "email", width: 30 },
+  { header: "Phone Number", key: "phone", width: 22 },
+  { header: "State Code", key: "stateId", width: 16 },
+  { header: "School Code", key: "schoolCode", width: 22 },
+  { header: "Admission Number", key: "admissionNumber", width: 24 },
+  { header: "Year Admitted", key: "yearAdmitted", width: 18 },
+  { header: "Hobbies", key: "hobbies", width: 30 },
+  { header: "Height (cm)", key: "height", width: 16 },
+  { header: "Weight (kg)", key: "weight", width: 16 },
+  { header: "Shoe Size", key: "shoeSize", width: 14 },
+  { header: "Shirt Size", key: "shirtSize", width: 14 },
+  // { header: "Position", key: "position", width: 22 },
+  // { header: "Jersey Number", key: "jerseyNumber", width: 18 },
+];
+
+export const MAX_IMPORT_FILE_SIZE = 5 * 1024 * 1024;
+
+export const MAX_IMPORT_ROWS = 2000;
+
+
+================================================
+FILE: src/features/imports/services/excel-template.ts
+================================================
+
+import ExcelJS from "exceljs";
+
+import { NIGERIAN_STATES } from "@/constants/states";
+
+import type { School } from "@/features/schools/types/school.types";
+import type { AdminProfile } from "@/types/auth.types";
+
+import {
+  IMPORT_COLUMNS,
+  MAX_IMPORT_ROWS,
+} from "../constants/import-columns";
+
+function styleHeader(worksheet: ExcelJS.Worksheet) {
+  const header = worksheet.getRow(1);
+
+  header.height = 28;
+
+  header.eachCell((cell) => {
+    cell.font = {
+      bold: true,
+      color: { argb: "FFFFFFFF" },
+    };
+
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF00843D" },
+    };
+
+    cell.alignment = {
+      vertical: "middle",
+      horizontal: "center",
+    };
+  });
+
+  worksheet.views = [
+    { state: "frozen", ySplit: 1 },
+  ];
+}
+
+export async function downloadRegistrationTemplate(
+  schools: School[],
+  admin: AdminProfile
+) {
+  const workbook = new ExcelJS.Workbook();
+
+  workbook.creator = "NPCMS";
+  workbook.created = new Date();
+
+  const participants =
+    workbook.addWorksheet("Participants");
+
+  participants.columns = IMPORT_COLUMNS.map((column) => ({
+    header: column.header,
+    key: column.key,
+    width: column.width,
+    style: {
+      numFmt: "@",
+    },
+  }));
+
+  styleHeader(participants);
+
+  participants.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: 1, column: IMPORT_COLUMNS.length },
+  };
+
+  const allowedStates = NIGERIAN_STATES.filter(
+    (state) =>
+      admin.role !== "STATE_ADMIN" ||
+      state.code === admin.stateId
+  );
+
+  const allowedSchools = schools.filter(
+    (school) =>
+      !school.deletedAt &&
+      (
+        admin.role !== "STATE_ADMIN" ||
+        school.stateId === admin.stateId
+      )
+  );
+
+  const schoolsSheet = workbook.addWorksheet("Schools");
+
+  schoolsSheet.columns = [
+    { header: "School Code", key: "code", width: 22 },
+    { header: "School Name", key: "name", width: 40 },
+    { header: "State Code", key: "state", width: 18 },
+    { header: "LGA", key: "lga", width: 25 },
+  ];
+
+  allowedSchools.forEach((school) => {
+    schoolsSheet.addRow({
+      code: school.schoolCode,
+      name: school.name,
+      state: school.stateId,
+      lga: school.lga,
+    });
+  });
+
+  styleHeader(schoolsSheet);
+
+  const statesSheet = workbook.addWorksheet("States");
+
+  statesSheet.columns = [
+    { header: "State Code", key: "code", width: 20 },
+    { header: "State Name", key: "name", width: 35 },
+  ];
+
+  allowedStates.forEach((state) => {
+    statesSheet.addRow({
+      code: state.code,
+      name: state.name,
+    });
+  });
+
+  styleHeader(statesSheet);
+
+  const instructions =
+    workbook.addWorksheet("Instructions");
+
+  instructions.columns = [
+    { header: "Instructions", key: "text", width: 100 },
+  ];
+
+  [
+    "Enter participant records in the Participants worksheet.",
+    "Do not rename worksheet names or column headers.",
+    "Enter dates of birth using YYYY-MM-DD.",
+    "Gender: MALE or FEMALE.",
+    "Use the state codes listed in the States worksheet.",
+    "Use registered school codes from the Schools worksheet.",
+    "School and state codes must belong to the same jurisdiction.",
+    "Shirt sizes: XS, S, M, L, XL or XXL.",
+    "Positions: GOALKEEPER, DEFENDER, MIDFIELDER or FORWARD.",
+    "Height must be entered in centimetres.",
+    "Weight must be entered in kilograms.",
+    "Jersey numbers must be between 1 and 99.",
+    "Admission numbers must be unique within each school.",
+    "Do not use Excel formulas in participant records.",
+    "Registration IDs are generated automatically.",
+    "Imported participants require separate verification.",
+    "Passport photographs and documents are uploaded separately.",
+    `Maximum ${MAX_IMPORT_ROWS} participants per spreadsheet.`,
+    "Development mode: use fictional participant information only.",
+  ].forEach((text) => {
+    instructions.addRow({ text });
+  });
+
+  styleHeader(instructions);
+
+  const dropdowns: {
+    key: string;
+    values: string[];
+  }[] = [
+    {
+      key: "gender",
+      values: ["MALE", "FEMALE"],
+    },
+    {
+      key: "shirtSize",
+      values: ["XS", "S", "M", "L", "XL", "XXL"],
+    },
+    {
+      key: "position",
+      values: [
+        "GOALKEEPER",
+        "DEFENDER",
+        "MIDFIELDER",
+        "FORWARD",
+      ],
+    },
+  ];
+
+  dropdowns.forEach(({ key, values }) => {
+    const column = IMPORT_COLUMNS.findIndex(
+      (item) => item.key === key
+    ) + 1;
+
+    for (let row = 2; row <= MAX_IMPORT_ROWS + 1; row++) {
+      participants.getCell(row, column).dataValidation = {
+        type: "list",
+        allowBlank: false,
+        formulae: [`"${values.join(",")}"`],
+        showErrorMessage: true,
+        errorTitle: "Invalid value",
+        error: "Select a value from the available options.",
+      };
+    }
+  });
+
+  const buffer = await workbook.xlsx.writeBuffer();
+
+  const blob = new Blob(
+    [new Uint8Array(buffer)],
+    {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const anchor = document.createElement("a");
+
+  anchor.href = url;
+
+  anchor.download =
+    admin.role === "STATE_ADMIN"
+      ? `NPCMS_${admin.stateId}_Registration_Template.xlsx`
+      : "NPCMS_National_Registration_Template.xlsx";
+
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+
+================================================
+FILE: src/features/imports/services/excel-parser.ts
+================================================
+
+import ExcelJS from "exceljs";
+
+import {
+  participantSchema,
+  participantDefaults,
+} from "@/features/participants/schemas/participant.schema";
+
+import type {
+  Participant,
+} from "@/features/participants/types/participant.types";
+
+import type {
+  School,
+} from "@/features/schools/types/school.types";
+
+import type {
+  AdminProfile,
+} from "@/types/auth.types";
+
+import {
+  IMPORT_COLUMNS,
+  MAX_IMPORT_FILE_SIZE,
+  MAX_IMPORT_ROWS,
+} from "../constants/import-columns";
+
+import type { ImportRow } from "../types/import.types";
+
+function readCell(cell: ExcelJS.Cell): string {
+  const value = cell.value;
+
+  if (value === null || value === undefined) {
+    return "";
+  }
+
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+
+  if (typeof value === "object") {
+    if ("formula" in value || "sharedFormula" in value) {
+      throw new Error("Excel formulas are not allowed.");
+    }
+
+    if ("richText" in value) {
+      return value.richText
+        .map((item) => item.text)
+        .join("")
+        .trim();
+    }
+
+    if ("text" in value) {
+      return String(value.text).trim();
+    }
+
+    throw new Error("Unsupported Excel cell value.");
+  }
+
+  return String(value).trim();
+}
+
+function duplicateKey(
+  schoolId: string,
+  admissionNumber: string
+) {
+  return `${schoolId}:${admissionNumber.trim().toLowerCase()}`;
+}
+
+export async function parseParticipantSpreadsheet(
+  file: File,
+  schools: School[],
+  participants: Participant[],
+  admin: AdminProfile
+): Promise<ImportRow[]> {
+  if (!file.name.toLowerCase().endsWith(".xlsx")) {
+    throw new Error("Only XLSX spreadsheets are supported.");
+  }
+
+  if (file.size > MAX_IMPORT_FILE_SIZE) {
+    throw new Error("The spreadsheet must not exceed 5 MB.");
+  }
+
+  const workbook = new ExcelJS.Workbook();
+
+  await workbook.xlsx.load(await file.arrayBuffer());
+
+  const worksheet = workbook.getWorksheet("Participants");
+
+  if (!worksheet) {
+    throw new Error(
+      "The Participants worksheet is missing. Use the official NPCMS template."
+    );
+  }
+
+  const header = worksheet.getRow(1);
+
+  IMPORT_COLUMNS.forEach((column, index) => {
+    const actual = readCell(header.getCell(index + 1));
+
+    if (actual !== column.header) {
+      throw new Error(
+        `Invalid column ${index + 1}. Expected "${column.header}".`
+      );
+    }
+  });
+
+  const activeSchools = schools.filter(
+    (school) => !school.deletedAt
+  );
+
+  const existingKeys = new Set(
+    participants
+      .filter((participant) => !participant.deletedAt)
+      .map((participant) =>
+        duplicateKey(
+          participant.schoolId,
+          participant.admissionNumber
+        )
+      )
+  );
+
+  const spreadsheetKeys = new Set<string>();
+
+  const results: ImportRow[] = [];
+
+  worksheet.eachRow(
+    { includeEmpty: false },
+    (row, rowNumber) => {
+      if (rowNumber === 1) return;
+
+      const populated = IMPORT_COLUMNS.some(
+        (_, index) => {
+          const value = row.getCell(index + 1).value;
+
+          return (
+            value !== null &&
+            value !== undefined &&
+            value !== ""
+          );
+        }
+      );
+
+      if (!populated) return;
+
+      if (results.length >= MAX_IMPORT_ROWS) {
+        throw new Error(
+          `A maximum of ${MAX_IMPORT_ROWS} participants can be imported at once.`
+        );
+      }
+
+      const raw: Record<string, string> = {};
+      const errors: string[] = [];
+
+      IMPORT_COLUMNS.forEach((column, index) => {
+        try {
+          raw[column.key] = readCell(
+            row.getCell(index + 1)
+          );
+        } catch (error) {
+          raw[column.key] = "";
+
+          errors.push(
+            `${column.header}: ${
+              error instanceof Error
+                ? error.message
+                : "Invalid value."
+            }`
+          );
+        }
+      });
+
+      const stateId = (raw.stateId ?? "").toUpperCase();
+
+      const schoolCode =
+        (raw.schoolCode ?? "").toUpperCase();
+
+      const school = activeSchools.find(
+        (item) =>
+          item.schoolCode.toUpperCase() === schoolCode
+      );
+
+      if (!school) {
+        errors.push("School code does not exist.");
+      }
+
+      if (school && school.stateId !== stateId) {
+        errors.push(
+          "The selected school does not belong to this state."
+        );
+      }
+
+      if (
+        admin.role === "STATE_ADMIN" &&
+        stateId !== admin.stateId
+      ) {
+        errors.push(
+          "You cannot register participants outside your assigned state."
+        );
+      }
+
+      const candidate = {
+        ...participantDefaults,
+        ...raw,
+
+        stateId,
+
+        schoolId: school?.id ?? "",
+        schoolName: school?.name ?? "",
+        schoolAddress: school?.address ?? "",
+
+        gender: (raw.gender ?? "").toUpperCase(),
+
+        shirtSize: (raw.shirtSize ?? "").toUpperCase(),
+
+        position: (raw.position ?? "").toUpperCase(),
+
+        passportPhoto: "",
+        signedForm: "",
+      };
+
+      const parsed = participantSchema.safeParse(candidate);
+
+      if (!parsed.success) {
+        parsed.error.issues.forEach((issue) => {
+          errors.push(
+            `${issue.path.join(".")}: ${issue.message}`
+          );
+        });
+      }
+
+      let duplicate = false;
+
+      if (
+        errors.length === 0 &&
+        parsed.success &&
+        school
+      ) {
+        const key = duplicateKey(
+          school.id,
+          parsed.data.admissionNumber
+        );
+
+        if (existingKeys.has(key)) {
+          duplicate = true;
+
+          errors.push(
+            "Admission number already exists in this school."
+          );
+        } else if (spreadsheetKeys.has(key)) {
+          duplicate = true;
+
+          errors.push(
+            "Duplicate admission number in this spreadsheet."
+          );
+        } else {
+          spreadsheetKeys.add(key);
+        }
+      }
+
+      results.push({
+        rowNumber,
+
+        participantName: [
+          raw.surname,
+          raw.firstName,
+          raw.otherNames,
+        ].filter(Boolean).join(" "),
+
+        schoolName: school?.name ?? schoolCode,
+        stateId,
+
+        status: duplicate
+          ? "DUPLICATE"
+          : errors.length > 0
+            ? "INVALID"
+            : "VALID",
+
+        errors,
+
+        data:
+          parsed.success && errors.length === 0
+            ? parsed.data
+            : null,
+      });
+    }
+  );
+
+  if (!results.length) {
+    throw new Error(
+      "No participant records were found in the spreadsheet."
+    );
+  }
+
+  return results;
+}
+
+
+================================================
+FILE: src/features/imports/types/import.types.ts
+================================================
+
+import type {
+  ParticipantFormValues,
+} from "@/features/participants/schemas/participant.schema";
+
+export type ImportRowStatus =
+  | "VALID"
+  | "INVALID"
+  | "DUPLICATE"
+  | "IMPORTED"
+  | "FAILED";
+
+export type ImportJobStatus =
+  | "COMPLETED"
+  | "PARTIALLY_COMPLETED"
+  | "FAILED";
+
+export interface ImportRow {
+  rowNumber: number;
+  participantName: string;
+  schoolName: string;
+  stateId: string;
+
+  status: ImportRowStatus;
+  errors: string[];
+
+  data: ParticipantFormValues | null;
+  registrationId?: string;
+}
+
+export interface ImportJob {
+  id: string;
+  fileName: string;
+
+  totalRows: number;
+  successfulRows: number;
+  failedRows: number;
+
+  status: ImportJobStatus;
+
+  stateId: string | null;
+
+  importedBy: string;
+  importedByName: string;
+  importedAt: string;
+}
+
+export interface ImportResult {
+  rows: ImportRow[];
+  job: ImportJob;
+}
+
+
+================================================
+FILE: src/features/bulk-management/services/bulk-job-options.service.ts
+================================================
+
+import "server-only";
+
+import { cache } from "react";
+
+import { createClient } from "@/lib/supabase/server";
+
+import {
+  authorizeAction,
+} from "@/features/authorization/services/authorization.service";
+
+import {
+  PERMISSIONS,
+} from "@/features/authorization/constants/permissions";
+
+import {
+  getStatesAction,
+} from "@/features/states/actions/state.actions";
+
+import {
+  throwDatabaseError,
+} from "@/lib/database/database-error";
+
+import type {
+  BulkEditionOption,
+  BulkJobOptions,
+  BulkStateOption,
+} from "../types/bulk-job-options.types";
+
+type BulkOptionsScope = "imports" | "photos";
+
+export const getBulkJobOptions = cache(
+  async (
+    scope: BulkOptionsScope
+  ): Promise<BulkJobOptions> => {
+    const permission =
+      scope === "imports"
+        ? PERMISSIONS.IMPORTS_VIEW
+        : PERMISSIONS.PHOTOS_VIEW;
+
+    const admin = await authorizeAction(permission);
+
+    const supabase = await createClient();
+
+    const [stateRows, editionResult] =
+      await Promise.all([
+        getStatesAction(),
+
+        supabase
+          .from("championship_editions")
+          .select(`
+            id,
+            name,
+            year,
+            status,
+            is_current,
+            registration_opens_at,
+            registration_closes_at
+          `)
+          .order("year", {
+            ascending: false,
+          })
+          .order("name"),
+      ]);
+
+    if (editionResult.error) {
+      throwDatabaseError(editionResult.error);
+    }
+
+    const allowedStates = (stateRows ?? []).filter(
+      (state) =>
+        admin.role !== "STATE_ADMIN" ||
+        state.id === admin.stateUuid
+    );
+
+    const states: BulkStateOption[] =
+      allowedStates.map((state) => ({
+        id: state.id,
+        code: state.code,
+        label: state.name,
+      }));
+
+    const editions: BulkEditionOption[] =
+      (editionResult.data ?? []).map((edition) => ({
+        id: edition.id,
+        label: edition.name,
+        year: edition.year,
+        status: edition.status,
+        isCurrent: edition.is_current,
+        registrationOpensAt:
+          edition.registration_opens_at,
+        registrationClosesAt:
+          edition.registration_closes_at,
+      }));
+
+    const currentEdition =
+      editions.find((edition) => edition.isCurrent) ??
+      null;
+
+    return {
+      states,
+      editions,
+      currentEdition,
+    };
+  }
+);
+
+
+================================================
+FILE: src/features/bulk-management/types/bulk-job-options.types.ts
+================================================
+
+import type { Database } from "@/types/database.types";
+
+export type ChampionshipStatus =
+  Database["public"]["Enums"]["championship_status"];
+
+export interface BulkStateOption {
+  id: string;
+  code: string;
+  label: string;
+}
+
+export interface BulkEditionOption {
+  id: string;
+  label: string;
+  year: number;
+  status: ChampionshipStatus;
+  isCurrent: boolean;
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
+}
+
+export interface BulkJobOptions {
+  states: BulkStateOption[];
+  editions: BulkEditionOption[];
+  currentEdition: BulkEditionOption | null;
+}
+
+
+================================================
+FILE: supabase/migrations/20261209054022_make_participant_nin_optional.sql
+================================================
+DO $migration$
+DECLARE
+  v_definition text;
+
+  v_old_validation text := $old$
+  if coalesce(p_personal->>'nin', '') !~ '^[0-9]{11}$' then
+    raise exception 'NIN must contain exactly 11 digits.'
+      using errcode = '22023';
+  end if;
+$old$;
+
+  v_new_validation text := $new$
+  if nullif(btrim(coalesce(p_personal->>'nin', '')), '') is not null
+    and btrim(p_personal->>'nin') !~ '^[0-9]{11}$'
+  then
+    raise exception 'NIN must contain exactly 11 digits.'
+      using errcode = '22023';
+  end if;
+$new$;
+
+  v_old_storage text := $old$
+  perform private.store_participant_nin(
+    v_participant.id,
+    btrim(p_personal->>'nin')
+  );
+$old$;
+
+  v_new_storage text := $new$
+  if nullif(btrim(coalesce(p_personal->>'nin', '')), '') is not null then
+    perform private.store_participant_nin(
+      v_participant.id,
+      btrim(p_personal->>'nin')
+    );
+  end if;
+$new$;
+
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.register_participant(uuid,uuid,uuid,jsonb,jsonb)'::regprocedure
+  )
+  INTO v_definition;
+
+  IF position(v_old_validation IN v_definition) = 0 THEN
+    RAISE EXCEPTION
+      'Expected NIN validation block was not found. Migration cancelled.';
+  END IF;
+
+  IF position(v_old_storage IN v_definition) = 0 THEN
+    RAISE EXCEPTION
+      'Expected NIN storage block was not found. Migration cancelled.';
+  END IF;
+
+  v_definition := replace(
+    v_definition,
+    v_old_validation,
+    v_new_validation
+  );
+
+  v_definition := replace(
+    v_definition,
+    v_old_storage,
+    v_new_storage
+  );
+
+  EXECUTE v_definition;
+END;
+$migration$;
+

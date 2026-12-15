@@ -1,4 +1,4 @@
-export type Json =
+﻿export type Json =
   | string
   | number
   | boolean
@@ -11,31 +11,6 @@ export type Database = {
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "17.1"
-  }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
   }
   public: {
     Tables: {
@@ -176,6 +151,135 @@ export type Database = {
             columns: ["sport_id"]
             isOneToOne: false
             referencedRelation: "sports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      import_job_rows: {
+        Row: {
+          created_at: string
+          edition_id: string
+          id: string
+          import_job_id: string
+          participant_id: string | null
+          passport_filename: string | null
+          row_number: number
+          state_id: string
+          status: Database["public"]["Enums"]["import_row_status"]
+          updated_at: string
+          validation_errors: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          edition_id: string
+          id?: string
+          import_job_id: string
+          participant_id?: string | null
+          passport_filename?: string | null
+          row_number: number
+          state_id: string
+          status?: Database["public"]["Enums"]["import_row_status"]
+          updated_at?: string
+          validation_errors?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          edition_id?: string
+          id?: string
+          import_job_id?: string
+          participant_id?: string | null
+          passport_filename?: string | null
+          row_number?: number
+          state_id?: string
+          status?: Database["public"]["Enums"]["import_row_status"]
+          updated_at?: string
+          validation_errors?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_rows_job_scope_fk"
+            columns: ["import_job_id", "state_id", "edition_id"]
+            isOneToOne: false
+            referencedRelation: "import_jobs"
+            referencedColumns: ["id", "state_id", "edition_id"]
+          },
+          {
+            foreignKeyName: "import_rows_participant_scope_fk"
+            columns: ["participant_id", "state_id", "edition_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id", "edition_id"]
+          },
+        ]
+      }
+      import_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          file_name: string
+          file_path: string | null
+          id: string
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_rows: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          edition_id: string
+          error_message?: string | null
+          file_name: string
+          file_path?: string | null
+          id?: string
+          started_at?: string | null
+          state_id: string
+          status?: Database["public"]["Enums"]["bulk_job_status"]
+          total_rows?: number
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          edition_id?: string
+          error_message?: string | null
+          file_name?: string
+          file_path?: string | null
+          id?: string
+          started_at?: string | null
+          state_id?: string
+          status?: Database["public"]["Enums"]["bulk_job_status"]
+          total_rows?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_jobs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_jobs_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "championship_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_jobs_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
             referencedColumns: ["id"]
           },
         ]
@@ -812,6 +916,164 @@ export type Database = {
           },
         ]
       }
+      photo_upload_job_items: {
+        Row: {
+          content_type: string | null
+          created_at: string
+          edition_id: string
+          error_message: string | null
+          file_hash: string | null
+          file_size: number | null
+          id: string
+          match_method: Database["public"]["Enums"]["photo_match_method"] | null
+          original_filename: string
+          participant_id: string | null
+          photo_upload_job_id: string
+          retry_count: number
+          state_id: string
+          status: Database["public"]["Enums"]["photo_upload_item_status"]
+          storage_path: string | null
+          updated_at: string
+          uploaded_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content_type?: string | null
+          created_at?: string
+          edition_id: string
+          error_message?: string | null
+          file_hash?: string | null
+          file_size?: number | null
+          id?: string
+          match_method?:
+            | Database["public"]["Enums"]["photo_match_method"]
+            | null
+          original_filename: string
+          participant_id?: string | null
+          photo_upload_job_id: string
+          retry_count?: number
+          state_id: string
+          status?: Database["public"]["Enums"]["photo_upload_item_status"]
+          storage_path?: string | null
+          updated_at?: string
+          uploaded_at?: string | null
+        }
+        Update: {
+          content_type?: string | null
+          created_at?: string
+          edition_id?: string
+          error_message?: string | null
+          file_hash?: string | null
+          file_size?: number | null
+          id?: string
+          match_method?:
+            | Database["public"]["Enums"]["photo_match_method"]
+            | null
+          original_filename?: string
+          participant_id?: string | null
+          photo_upload_job_id?: string
+          retry_count?: number
+          state_id?: string
+          status?: Database["public"]["Enums"]["photo_upload_item_status"]
+          storage_path?: string | null
+          updated_at?: string
+          uploaded_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_items_job_scope_fk"
+            columns: ["photo_upload_job_id", "state_id", "edition_id"]
+            isOneToOne: false
+            referencedRelation: "photo_upload_jobs"
+            referencedColumns: ["id", "state_id", "edition_id"]
+          },
+          {
+            foreignKeyName: "photo_items_participant_scope_fk"
+            columns: ["participant_id", "state_id", "edition_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id", "edition_id"]
+          },
+        ]
+      }
+      photo_upload_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          id: string
+          import_job_id: string | null
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_files: number
+          updated_at: string
+          upload_method: Database["public"]["Enums"]["photo_upload_method"]
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          edition_id: string
+          error_message?: string | null
+          id?: string
+          import_job_id?: string | null
+          started_at?: string | null
+          state_id: string
+          status?: Database["public"]["Enums"]["bulk_job_status"]
+          total_files?: number
+          updated_at?: string
+          upload_method?: Database["public"]["Enums"]["photo_upload_method"]
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          edition_id?: string
+          error_message?: string | null
+          id?: string
+          import_job_id?: string | null
+          started_at?: string | null
+          state_id?: string
+          status?: Database["public"]["Enums"]["bulk_job_status"]
+          total_files?: number
+          updated_at?: string
+          upload_method?: Database["public"]["Enums"]["photo_upload_method"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_jobs_import_scope_fk"
+            columns: ["import_job_id", "state_id", "edition_id"]
+            isOneToOne: false
+            referencedRelation: "import_jobs"
+            referencedColumns: ["id", "state_id", "edition_id"]
+          },
+          {
+            foreignKeyName: "photo_upload_jobs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_upload_jobs_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "championship_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_upload_jobs_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1119,6 +1381,107 @@ export type Database = {
         Args: { p_participant_id: string }
         Returns: string
       }
+      cancel_import_job: {
+        Args: { p_job_id: string }
+        Returns: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          file_name: string
+          file_path: string | null
+          id: string
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_rows: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "import_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      cancel_photo_upload_job: {
+        Args: { p_job_id: string }
+        Returns: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          id: string
+          import_job_id: string | null
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_files: number
+          updated_at: string
+          upload_method: Database["public"]["Enums"]["photo_upload_method"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "photo_upload_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_import_job: {
+        Args: { p_edition_id: string; p_file_name: string; p_state_id: string }
+        Returns: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          file_name: string
+          file_path: string | null
+          id: string
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_rows: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "import_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_photo_upload_job: {
+        Args: {
+          p_edition_id: string
+          p_import_job_id?: string
+          p_state_id: string
+          p_upload_method: Database["public"]["Enums"]["photo_upload_method"]
+        }
+        Returns: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          id: string
+          import_job_id: string | null
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_files: number
+          updated_at: string
+          upload_method: Database["public"]["Enums"]["photo_upload_method"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "photo_upload_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       fail_participant_document_upload: {
         Args: { p_document_id: string }
         Returns: undefined
@@ -1169,6 +1532,7 @@ export type Database = {
           total_participants: number
         }[]
       }
+      get_import_job_progress: { Args: { p_job_id: string }; Returns: Json }
       get_participant_document_history: {
         Args: {
           p_page?: number
@@ -1194,6 +1558,10 @@ export type Database = {
       get_participant_nin_last4: {
         Args: { p_participant_id: string }
         Returns: string
+      }
+      get_photo_upload_job_progress: {
+        Args: { p_job_id: string }
+        Returns: Json
       }
       mark_participant_document_storage_deleted: {
         Args: { p_document_id: string }
@@ -1410,13 +1778,41 @@ export type Database = {
         | "REVIEW_REQUIRED"
         | "EXEMPTION_PENDING"
         | "EXEMPTED"
+      bulk_job_status:
+        | "DRAFT"
+        | "VALIDATING"
+        | "READY"
+        | "PROCESSING"
+        | "COMPLETED"
+        | "PARTIALLY_COMPLETED"
+        | "FAILED"
+        | "CANCELLED"
       championship_status:
         | "DRAFT"
         | "REGISTRATION_OPEN"
         | "REGISTRATION_CLOSED"
         | "COMPLETED"
         | "ARCHIVED"
+      import_row_status:
+        | "PENDING"
+        | "VALID"
+        | "INVALID"
+        | "DUPLICATE"
+        | "IMPORTED"
+        | "FAILED"
+        | "SKIPPED"
       participant_gender: "MALE" | "FEMALE"
+      photo_match_method: "REGISTRATION_ID" | "EXCEL_FILENAME" | "MANUAL"
+      photo_upload_item_status:
+        | "PENDING"
+        | "MATCHED"
+        | "UNMATCHED"
+        | "INVALID"
+        | "UPLOADING"
+        | "UPLOADED"
+        | "FAILED"
+        | "SKIPPED"
+      photo_upload_method: "MULTIPLE_FILES" | "FOLDER" | "ZIP"
       playing_position: "GOALKEEPER" | "DEFENDER" | "MIDFIELDER" | "FORWARD"
       school_type: "PUBLIC" | "PRIVATE"
       shirt_size: "XS" | "S" | "M" | "L" | "XL" | "XXL"
@@ -1550,9 +1946,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       admin_role: ["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"],
@@ -1565,6 +1958,16 @@ export const Constants = {
         "EXEMPTION_PENDING",
         "EXEMPTED",
       ],
+      bulk_job_status: [
+        "DRAFT",
+        "VALIDATING",
+        "READY",
+        "PROCESSING",
+        "COMPLETED",
+        "PARTIALLY_COMPLETED",
+        "FAILED",
+        "CANCELLED",
+      ],
       championship_status: [
         "DRAFT",
         "REGISTRATION_OPEN",
@@ -1572,7 +1975,28 @@ export const Constants = {
         "COMPLETED",
         "ARCHIVED",
       ],
+      import_row_status: [
+        "PENDING",
+        "VALID",
+        "INVALID",
+        "DUPLICATE",
+        "IMPORTED",
+        "FAILED",
+        "SKIPPED",
+      ],
       participant_gender: ["MALE", "FEMALE"],
+      photo_match_method: ["REGISTRATION_ID", "EXCEL_FILENAME", "MANUAL"],
+      photo_upload_item_status: [
+        "PENDING",
+        "MATCHED",
+        "UNMATCHED",
+        "INVALID",
+        "UPLOADING",
+        "UPLOADED",
+        "FAILED",
+        "SKIPPED",
+      ],
+      photo_upload_method: ["MULTIPLE_FILES", "FOLDER", "ZIP"],
       playing_position: ["GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD"],
       school_type: ["PUBLIC", "PRIVATE"],
       shirt_size: ["XS", "S", "M", "L", "XL", "XXL"],

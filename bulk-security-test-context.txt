@@ -1,0 +1,2154 @@
+﻿================================================
+FILE: src/features/authorization/utils/permissions.test.ts
+================================================
+
+import { describe, expect, it } from "vitest";
+
+import type { AdminProfile } from "@/types/auth.types";
+
+import { PERMISSIONS } from "../constants/permissions";
+
+import {
+  hasPermission,
+  canAccessStateCode,
+  canVerifyStateCode,
+  canAccessStateUuid,
+  canVerifyStateUuid,
+  canReviewParticipantVerificationStateUuid,
+} from "./permissions";
+
+const ONDO_UUID = "00000000-0000-4000-8000-000000000001";
+const LAGOS_UUID = "00000000-0000-4000-8000-000000000002";
+
+const ondoAdmin: AdminProfile = {
+  id: "ondo-admin",
+  fullName: "Ondo Administrator",
+  email: "ondo@example.com",
+  role: "STATE_ADMIN",
+  stateId: "ON",
+  stateUuid: ONDO_UUID,
+  stateName: "Ondo",
+  isActive: true,
+};
+
+const nationalAdmin: AdminProfile = {
+  id: "national-admin",
+  fullName: "National Administrator",
+  email: "national@example.com",
+  role: "NATIONAL_ADMIN",
+  stateId: null,
+  stateUuid: null,
+  stateName: null,
+  isActive: true,
+};
+
+const superAdmin: AdminProfile = {
+  ...nationalAdmin,
+  id: "super-admin",
+  role: "SUPER_ADMIN",
+};
+
+describe("NPCMS role permissions", () => {
+  describe("Participant verification", () => {
+    it.each(["SUPER_ADMIN", "STATE_ADMIN"] as const)(
+      "allows %s to verify participants",
+      (role) => {
+        expect(
+          hasPermission(role, PERMISSIONS.PARTICIPANTS_VERIFY)
+        ).toBe(true);
+      }
+    );
+
+    it.each(["SUPER_ADMIN", "STATE_ADMIN"] as const)(
+      "allows %s to reject participants",
+      (role) => {
+        expect(
+          hasPermission(role, PERMISSIONS.PARTICIPANTS_REJECT)
+        ).toBe(true);
+      }
+    );
+
+    it.each(["SUPER_ADMIN", "STATE_ADMIN"] as const)(
+      "allows %s to request participant corrections",
+      (role) => {
+        expect(
+          hasPermission(role, PERMISSIONS.PARTICIPANTS_REQUEST_CORRECTION)
+        ).toBe(true);
+      }
+    );
+  });
+
+  describe("Biometric exemption permissions", () => {
+    it.each(["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"] as const)(
+      "allows %s to approve biometric exemptions",
+      (role) => {
+        expect(
+          hasPermission(role, PERMISSIONS.BIOMETRICS_APPROVE_EXEMPTION)
+        ).toBe(true);
+      }
+    );
+
+    it.each(["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"] as const)(
+      "allows %s to reject biometric exemptions",
+      (role) => {
+        expect(
+          hasPermission(role, PERMISSIONS.BIOMETRICS_REJECT_EXEMPTION)
+        ).toBe(true);
+      }
+    );
+  });
+
+  describe("Sports and championship management", () => {
+    it.each(["SUPER_ADMIN", "NATIONAL_ADMIN"] as const)(
+      "allows %s to manage sports",
+      (role) => {
+        expect(
+          hasPermission(role, PERMISSIONS.SPORTS_MANAGE)
+        ).toBe(true);
+      }
+    );
+
+    it.each(["SUPER_ADMIN", "NATIONAL_ADMIN"] as const)(
+      "allows %s to manage championship events",
+      (role) => {
+        expect(
+          hasPermission(role, PERMISSIONS.CHAMPIONSHIP_EVENTS_MANAGE)
+        ).toBe(true);
+      }
+    );
+
+    it("allows all roles to view sports", () => {
+      for (const role of [
+        "SUPER_ADMIN",
+        "NATIONAL_ADMIN",
+        "STATE_ADMIN",
+      ] as const) {
+        expect(
+          hasPermission(role, PERMISSIONS.SPORTS_VIEW)
+        ).toBe(true);
+      }
+    });
+
+    it("prevents state administrators from managing sports and events", () => {
+      expect(
+        hasPermission("STATE_ADMIN", PERMISSIONS.SPORTS_MANAGE)
+      ).toBe(false);
+
+      expect(
+        hasPermission(
+          "STATE_ADMIN",
+          PERMISSIONS.CHAMPIONSHIP_EVENTS_MANAGE
+        )
+      ).toBe(false);
+    });
+  });
+
+  describe("Administrative management", () => {
+    it("restricts global settings to super administrators", () => {
+      expect(
+        hasPermission("SUPER_ADMIN", PERMISSIONS.SETTINGS_UPDATE)
+      ).toBe(true);
+
+      expect(
+        hasPermission("NATIONAL_ADMIN", PERMISSIONS.SETTINGS_UPDATE)
+      ).toBe(false);
+
+      expect(
+        hasPermission("STATE_ADMIN", PERMISSIONS.SETTINGS_UPDATE)
+      ).toBe(false);
+    });
+
+    it("allows only super administrators to manage national administrators", () => {
+      expect(
+        hasPermission(
+          "SUPER_ADMIN",
+          PERMISSIONS.ADMINISTRATORS_MANAGE_NATIONAL
+        )
+      ).toBe(true);
+
+      expect(
+        hasPermission(
+          "NATIONAL_ADMIN",
+          PERMISSIONS.ADMINISTRATORS_MANAGE_NATIONAL
+        )
+      ).toBe(false);
+
+      expect(
+        hasPermission(
+          "STATE_ADMIN",
+          PERMISSIONS.ADMINISTRATORS_MANAGE_NATIONAL
+        )
+      ).toBe(false);
+    });
+
+    it("prevents state administrators from managing administrators", () => {
+      expect(
+        hasPermission(
+          "STATE_ADMIN",
+          PERMISSIONS.ADMINISTRATORS_MANAGE_STATE
+        )
+      ).toBe(false);
+    });
+
+    it("allows national and super administrators to manage state administrators", () => {
+      expect(
+        hasPermission(
+          "SUPER_ADMIN",
+          PERMISSIONS.ADMINISTRATORS_MANAGE_STATE
+        )
+      ).toBe(true);
+
+      expect(
+        hasPermission(
+          "NATIONAL_ADMIN",
+          PERMISSIONS.ADMINISTRATORS_MANAGE_STATE
+        )
+      ).toBe(true);
+    });
+  });
+});
+
+describe("NPCMS jurisdiction authorization", () => {
+  describe("State access", () => {
+    it("allows state administrators to access their assigned state", () => {
+      expect(canAccessStateCode(ondoAdmin, "ON")).toBe(true);
+      expect(canAccessStateUuid(ondoAdmin, ONDO_UUID)).toBe(true);
+    });
+
+    it("denies state administrators access to another state", () => {
+      expect(canAccessStateCode(ondoAdmin, "LA")).toBe(false);
+      expect(canAccessStateUuid(ondoAdmin, LAGOS_UUID)).toBe(false);
+    });
+
+    it("allows national administrators to access all states", () => {
+      expect(canAccessStateCode(nationalAdmin, "ON")).toBe(true);
+      expect(canAccessStateCode(nationalAdmin, "LA")).toBe(true);
+      expect(canAccessStateUuid(nationalAdmin, ONDO_UUID)).toBe(true);
+      expect(canAccessStateUuid(nationalAdmin, LAGOS_UUID)).toBe(true);
+    });
+
+    it("allows super administrators to access all states", () => {
+      expect(canAccessStateCode(superAdmin, "ON")).toBe(true);
+      expect(canAccessStateCode(superAdmin, "LA")).toBe(true);
+      expect(canAccessStateUuid(superAdmin, ONDO_UUID)).toBe(true);
+      expect(canAccessStateUuid(superAdmin, LAGOS_UUID)).toBe(true);
+    });
+  });
+
+  describe("Participant verification jurisdiction", () => {
+    it("allows state administrators to verify participants only in their assigned state", () => {
+      expect(canVerifyStateCode(ondoAdmin, "ON")).toBe(true);
+      expect(canVerifyStateCode(ondoAdmin, "LA")).toBe(false);
+
+      expect(canVerifyStateUuid(ondoAdmin, ONDO_UUID)).toBe(true);
+      expect(canVerifyStateUuid(ondoAdmin, LAGOS_UUID)).toBe(false);
+      expect(canReviewParticipantVerificationStateUuid(ondoAdmin, ONDO_UUID)).toBe(true);
+      expect(canReviewParticipantVerificationStateUuid(ondoAdmin, LAGOS_UUID)).toBe(false);
+    });
+
+    it("allows national administrators to access states but denies verification decisions", () => {
+      expect(canAccessStateCode(nationalAdmin, "ON")).toBe(true);
+      expect(canAccessStateUuid(nationalAdmin, ONDO_UUID)).toBe(true);
+      expect(canVerifyStateCode(nationalAdmin, "ON")).toBe(false);
+      expect(canVerifyStateCode(nationalAdmin, "LA")).toBe(false);
+      expect(canVerifyStateUuid(nationalAdmin, ONDO_UUID)).toBe(true);
+      expect(canVerifyStateUuid(nationalAdmin, LAGOS_UUID)).toBe(true);
+      expect(canReviewParticipantVerificationStateUuid(nationalAdmin, ONDO_UUID)).toBe(false);
+      expect(canReviewParticipantVerificationStateUuid(nationalAdmin, LAGOS_UUID)).toBe(false);
+    });
+
+    it("allows super administrators to verify participants across states", () => {
+      expect(canVerifyStateCode(superAdmin, "ON")).toBe(true);
+      expect(canVerifyStateCode(superAdmin, "LA")).toBe(true);
+
+      expect(canVerifyStateUuid(superAdmin, ONDO_UUID)).toBe(true);
+      expect(canVerifyStateUuid(superAdmin, LAGOS_UUID)).toBe(true);
+      expect(canReviewParticipantVerificationStateUuid(superAdmin, ONDO_UUID)).toBe(true);
+      expect(canReviewParticipantVerificationStateUuid(superAdmin, LAGOS_UUID)).toBe(true);
+    });
+  });
+
+  describe("Inactive administrators", () => {
+    it("denies inactive state administrators access and verification", () => {
+      const inactiveAdmin: AdminProfile = {
+        ...ondoAdmin,
+        isActive: false,
+      };
+
+      expect(canAccessStateCode(inactiveAdmin, "ON")).toBe(false);
+      expect(canVerifyStateCode(inactiveAdmin, "ON")).toBe(false);
+      expect(canAccessStateUuid(inactiveAdmin, ONDO_UUID)).toBe(false);
+      expect(canVerifyStateUuid(inactiveAdmin, ONDO_UUID)).toBe(false);
+    });
+
+    it("denies administrators without confirmed active status", () => {
+      const unconfirmedAdmin = {
+        ...ondoAdmin,
+        isActive: undefined,
+      } as AdminProfile;
+
+      expect(canAccessStateCode(unconfirmedAdmin, "ON")).toBe(false);
+      expect(canVerifyStateCode(unconfirmedAdmin, "ON")).toBe(false);
+    });
+  });
+});
+
+
+================================================
+FILE: src/features/participants/actions/verification.actions.test.ts
+================================================
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  createClient: vi.fn(),
+  authorizeVerification: vi.fn(),
+  throwDatabaseError: vi.fn(),
+  from: vi.fn(),
+  select: vi.fn(),
+  eq: vi.fn(),
+  maybeSingle: vi.fn(),
+  rpc: vi.fn(),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: mocks.createClient,
+}));
+
+vi.mock("@/features/authorization/services/authorization.service", () => ({
+  authorizeVerification: mocks.authorizeVerification,
+}));
+
+vi.mock("@/lib/database/database-error", () => ({
+  throwDatabaseError: mocks.throwDatabaseError,
+}));
+
+import { reviewParticipantVerificationAction } from "./verification.actions";
+
+const participantId = "550e8400-e29b-41d4-a716-446655440000";
+const stateId = "650e8400-e29b-41d4-a716-446655440000";
+const historyId = "750e8400-e29b-41d4-a716-446655440000";
+const adminId = "850e8400-e29b-41d4-a716-446655440000";
+
+const rpcResult = {
+  history_id: historyId,
+  participant_id: participantId,
+  previous_status: "PENDING" as const,
+  verification_status: "VERIFIED" as const,
+  verified_at: "2026-12-09T10:00:00.000Z",
+  verified_by: adminId,
+};
+
+describe("reviewParticipantVerificationAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    mocks.createClient.mockResolvedValue({
+      from: mocks.from,
+      rpc: mocks.rpc,
+    });
+
+    mocks.from.mockReturnValue({ select: mocks.select });
+    mocks.select.mockReturnValue({ eq: mocks.eq });
+    mocks.eq.mockReturnValue({ maybeSingle: mocks.maybeSingle });
+
+    mocks.maybeSingle.mockResolvedValue({
+      data: { state_id: stateId },
+      error: null,
+    });
+
+    mocks.authorizeVerification.mockResolvedValue(undefined);
+
+    mocks.rpc.mockResolvedValue({
+      data: [rpcResult],
+      error: null,
+    });
+
+    mocks.throwDatabaseError.mockImplementation((error: { message?: string }) => {
+      throw new Error(error.message ?? "Database operation failed.");
+    });
+  });
+
+  it("authorizes and records a VERIFIED decision without remarks", async () => {
+    const result = await reviewParticipantVerificationAction({
+      participantId,
+      decision: "VERIFIED",
+    });
+
+    expect(mocks.from).toHaveBeenCalledWith("participants");
+    expect(mocks.select).toHaveBeenCalledWith("state_id");
+    expect(mocks.eq).toHaveBeenCalledWith("id", participantId);
+    expect(mocks.authorizeVerification).toHaveBeenCalledWith(
+      stateId,
+      "VERIFIED",
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "review_participant_verification",
+      {
+        p_participant_id: participantId,
+        p_decision: "VERIFIED",
+        p_review_remarks: undefined,
+      },
+    );
+
+    expect(result).toEqual({
+      success: true,
+      historyId,
+      participantId,
+      previousStatus: "PENDING",
+      verificationStatus: "VERIFIED",
+      verifiedAt: rpcResult.verified_at,
+      verifiedBy: adminId,
+    });
+  });
+
+  it.each([
+    ["REJECTED", "Insufficient documentation."],
+    ["CORRECTION_REQUIRED", "Please correct the participant details."],
+  ] as const)(
+    "authorizes and submits a %s decision with remarks",
+    async (decision, reviewRemarks) => {
+      await reviewParticipantVerificationAction({
+        participantId,
+        decision,
+        reviewRemarks,
+      });
+
+      expect(mocks.authorizeVerification).toHaveBeenCalledWith(
+        stateId,
+        decision,
+      );
+
+      expect(mocks.rpc).toHaveBeenCalledWith(
+        "review_participant_verification",
+        {
+          p_participant_id: participantId,
+          p_decision: decision,
+          p_review_remarks: reviewRemarks,
+        },
+      );
+    },
+  );
+
+  it("does not call the RPC when authorization fails", async () => {
+    mocks.authorizeVerification.mockRejectedValue(
+      new Error("Not authorized."),
+    );
+
+    await expect(
+      reviewParticipantVerificationAction({
+        participantId,
+        decision: "VERIFIED",
+      }),
+    ).rejects.toThrow("Not authorized.");
+
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects a participant that cannot be found through RLS", async () => {
+    mocks.maybeSingle.mockResolvedValue({
+      data: null,
+      error: null,
+    });
+
+    await expect(
+      reviewParticipantVerificationAction({
+        participantId,
+        decision: "VERIFIED",
+      }),
+    ).rejects.toThrow("Participant was not found or is unavailable.");
+
+    expect(mocks.authorizeVerification).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("maps participant lookup errors", async () => {
+    const databaseError = { message: "Lookup failed." };
+
+    mocks.maybeSingle.mockResolvedValue({
+      data: null,
+      error: databaseError,
+    });
+
+    await expect(
+      reviewParticipantVerificationAction({
+        participantId,
+        decision: "VERIFIED",
+      }),
+    ).rejects.toThrow("Lookup failed.");
+
+    expect(mocks.throwDatabaseError).toHaveBeenCalledWith(databaseError);
+    expect(mocks.authorizeVerification).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("maps RPC errors", async () => {
+    const databaseError = { message: "Review failed." };
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: databaseError,
+    });
+
+    await expect(
+      reviewParticipantVerificationAction({
+        participantId,
+        decision: "VERIFIED",
+      }),
+    ).rejects.toThrow("Review failed.");
+
+    expect(mocks.throwDatabaseError).toHaveBeenCalledWith(databaseError);
+  });
+
+  it("rejects an empty RPC result", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [],
+      error: null,
+    });
+
+    await expect(
+      reviewParticipantVerificationAction({
+        participantId,
+        decision: "VERIFIED",
+      }),
+    ).rejects.toThrow("The verification review could not be completed.");
+  });
+
+  it("rejects invalid input before creating the Supabase client", async () => {
+    await expect(
+      reviewParticipantVerificationAction({
+        participantId: "invalid",
+        decision: "VERIFIED",
+      }),
+    ).rejects.toThrow();
+
+    expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
+
+================================================
+FILE: src/features/biometrics/actions/biometric-exemption.actions.test.ts
+================================================
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  createClient: vi.fn(),
+  authorizeAction: vi.fn(),
+  authorizeExemptionReview: vi.fn(),
+  throwDatabaseError: vi.fn(),
+  rpc: vi.fn(),
+  select: vi.fn(),
+  eq: vi.fn(),
+  maybeSingle: vi.fn(),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: mocks.createClient,
+}));
+
+vi.mock("@/features/authorization/services/authorization.service", () => ({
+  authorizeAction: mocks.authorizeAction,
+  authorizeExemptionReview: mocks.authorizeExemptionReview,
+}));
+
+vi.mock("@/features/authorization/constants/permissions", () => ({
+  PERMISSIONS: {
+    BIOMETRICS_REQUEST_EXEMPTION: "biometrics.request_exemption",
+  },
+}));
+
+vi.mock("@/lib/database/database-error", () => ({
+  throwDatabaseError: mocks.throwDatabaseError,
+}));
+
+import {
+  requestBiometricExemptionAction,
+  reviewBiometricExemptionAction,
+} from "./biometric-exemption.actions";
+
+const PARTICIPANT_ID =
+  "00000000-0000-4000-8000-000000000001";
+
+const DOCUMENT_ID =
+  "00000000-0000-4000-8000-000000000002";
+
+const EXEMPTION_ID =
+  "00000000-0000-4000-8000-000000000003";
+
+const STATE_ID =
+  "00000000-0000-4000-8000-000000000004";
+
+const validRequest = {
+  participantId: PARTICIPANT_ID,
+  reason: "PHYSICAL_LIMITATION",
+  description: "Participant has a documented physical limitation.",
+  evidenceDocumentId: DOCUMENT_ID,
+};
+
+const validReview = {
+  exemptionId: EXEMPTION_ID,
+  decision: "APPROVED",
+  reviewRemarks: "Evidence reviewed and exemption approved.",
+};
+
+describe("request biometric exemption action", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    mocks.authorizeAction.mockResolvedValue({
+      id: "admin-id",
+    });
+
+    mocks.rpc.mockResolvedValue({
+      data: [{
+        exemption_id: EXEMPTION_ID,
+        exemption_status: "PENDING",
+        biometric_status: "EXEMPTION_PENDING",
+      }],
+      error: null,
+    });
+
+    mocks.createClient.mockResolvedValue({
+      rpc: mocks.rpc,
+    });
+
+    mocks.throwDatabaseError.mockImplementation(() => {
+      throw new Error(
+        "The database operation could not be completed."
+      );
+    });
+  });
+
+  it("submits a valid exemption request", async () => {
+    const result =
+      await requestBiometricExemptionAction(validRequest);
+
+    expect(mocks.authorizeAction).toHaveBeenCalledWith(
+      "biometrics.request_exemption"
+    );
+
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "request_participant_biometric_exemption",
+      {
+        p_participant_id: PARTICIPANT_ID,
+        p_reason: "PHYSICAL_LIMITATION",
+        p_description:
+          "Participant has a documented physical limitation.",
+        p_evidence_document_id: DOCUMENT_ID,
+      }
+    );
+
+    expect(result).toEqual({
+      success: true,
+      exemptionId: EXEMPTION_ID,
+      exemptionStatus: "PENDING",
+      biometricStatus: "EXEMPTION_PENDING",
+    });
+  });
+
+  it("does not call the RPC when permission is denied", async () => {
+    mocks.authorizeAction.mockRejectedValue(
+      new Error("Permission denied.")
+    );
+
+    await expect(
+      requestBiometricExemptionAction(validRequest)
+    ).rejects.toThrow("Permission denied.");
+
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid input before calling the RPC", async () => {
+    await expect(
+      requestBiometricExemptionAction({
+        ...validRequest,
+        reason: "UNKNOWN",
+      })
+    ).rejects.toThrow();
+
+    expect(mocks.authorizeAction).toHaveBeenCalledOnce();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("maps database errors to safe messages", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "42501", message: "Sensitive details" },
+    });
+
+    await expect(
+      requestBiometricExemptionAction(validRequest)
+    ).rejects.toThrow(
+      "The database operation could not be completed."
+    );
+
+    expect(mocks.throwDatabaseError).toHaveBeenCalledOnce();
+  });
+
+  it("rejects an empty RPC response", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [],
+      error: null,
+    });
+
+    await expect(
+      requestBiometricExemptionAction(validRequest)
+    ).rejects.toThrow(
+      "The biometric exemption request could not be submitted."
+    );
+  });
+});
+
+describe("review biometric exemption action", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    mocks.authorizeExemptionReview.mockResolvedValue({
+      id: "admin-id",
+    });
+
+    mocks.rpc.mockResolvedValue({
+      data: [{
+        exemption_id: EXEMPTION_ID,
+        exemption_status: "APPROVED",
+        biometric_status: "EXEMPTED",
+      }],
+      error: null,
+    });
+
+    mocks.maybeSingle.mockResolvedValue({
+      data: { state_id: STATE_ID },
+      error: null,
+    });
+
+    mocks.eq.mockReturnValue({
+      maybeSingle: mocks.maybeSingle,
+    });
+
+    mocks.select.mockReturnValue({
+      eq: mocks.eq,
+    });
+
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn().mockReturnValue({
+        select: mocks.select,
+      }),
+      rpc: mocks.rpc,
+    });
+
+    mocks.throwDatabaseError.mockImplementation(() => {
+      throw new Error(
+        "The database operation could not be completed."
+      );
+    });
+  });
+
+  it("authorizes the request state before approving", async () => {
+    const result =
+      await reviewBiometricExemptionAction(validReview);
+
+    expect(mocks.select).toHaveBeenCalledWith("state_id");
+    expect(mocks.eq).toHaveBeenCalledWith("id", EXEMPTION_ID);
+
+    expect(mocks.authorizeExemptionReview).toHaveBeenCalledWith(
+      STATE_ID,
+      "APPROVED"
+    );
+
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "review_participant_biometric_exemption",
+      {
+        p_exemption_id: EXEMPTION_ID,
+        p_decision: "APPROVED",
+        p_review_remarks:
+          "Evidence reviewed and exemption approved.",
+      }
+    );
+
+    expect(result).toEqual({
+      success: true,
+      exemptionId: EXEMPTION_ID,
+      exemptionStatus: "APPROVED",
+      biometricStatus: "EXEMPTED",
+    });
+  });
+
+  it("does not call the RPC when state authorization fails", async () => {
+    mocks.authorizeExemptionReview.mockRejectedValue(
+      new Error("You cannot access this state.")
+    );
+
+    await expect(
+      reviewBiometricExemptionAction(validReview)
+    ).rejects.toThrow("You cannot access this state.");
+
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects requests that cannot be found through RLS", async () => {
+    mocks.maybeSingle.mockResolvedValue({
+      data: null,
+      error: null,
+    });
+
+    await expect(
+      reviewBiometricExemptionAction(validReview)
+    ).rejects.toThrow(
+      "Biometric exemption request was not found."
+    );
+
+    expect(mocks.authorizeExemptionReview).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("maps lookup database errors to safe messages", async () => {
+    mocks.maybeSingle.mockResolvedValue({
+      data: null,
+      error: { code: "42501", message: "Sensitive details" },
+    });
+
+    await expect(
+      reviewBiometricExemptionAction(validReview)
+    ).rejects.toThrow(
+      "The database operation could not be completed."
+    );
+
+    expect(mocks.throwDatabaseError).toHaveBeenCalledOnce();
+    expect(mocks.authorizeExemptionReview).not.toHaveBeenCalled();
+  });
+
+  it("maps review RPC errors to safe messages", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "42501", message: "Sensitive details" },
+    });
+
+    await expect(
+      reviewBiometricExemptionAction(validReview)
+    ).rejects.toThrow(
+      "The database operation could not be completed."
+    );
+
+    expect(mocks.throwDatabaseError).toHaveBeenCalledOnce();
+  });
+
+  it("rejects an empty review RPC response", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [],
+      error: null,
+    });
+
+    await expect(
+      reviewBiometricExemptionAction(validReview)
+    ).rejects.toThrow(
+      "The biometric exemption request could not be reviewed."
+    );
+  });
+
+  it("rejects invalid review input before database access", async () => {
+    await expect(
+      reviewBiometricExemptionAction({
+        ...validReview,
+        decision: "PENDING",
+      })
+    ).rejects.toThrow();
+
+    expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
+
+================================================
+FILE: src/features/bulk-management/actions/import-job.actions.ts
+================================================
+
+"use server";
+
+import {
+  createImportJob,
+  listImportJobs,
+  getImportJob,
+  getImportJobProgress,
+  cancelImportJob,
+} from "../services/import-job.service";
+
+import {
+  handleBulkActionError,
+} from "../utils/bulk-management-error";
+
+import type {
+  BulkActionResult,
+  ImportJob,
+  ImportJobProgress,
+  PaginatedResult,
+} from "../types/bulk-management.types";
+
+export async function createImportJobAction(
+  input: unknown
+): Promise<BulkActionResult<ImportJob>> {
+  try {
+    const data = await createImportJob(input);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+export async function listImportJobsAction(
+  input: unknown = {}
+): Promise<
+  BulkActionResult<PaginatedResult<ImportJob>>
+> {
+  try {
+    const data = await listImportJobs(input);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+export async function getImportJobAction(
+  jobId: unknown
+): Promise<BulkActionResult<ImportJob>> {
+  try {
+    const data = await getImportJob(jobId);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+export async function getImportJobProgressAction(
+  jobId: unknown
+): Promise<BulkActionResult<ImportJobProgress>> {
+  try {
+    const data = await getImportJobProgress(jobId);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+export async function cancelImportJobAction(
+  jobId: unknown
+): Promise<BulkActionResult<ImportJob>> {
+  try {
+    const data = await cancelImportJob(jobId);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+
+================================================
+FILE: src/features/bulk-management/actions/photo-upload-job.actions.ts
+================================================
+
+"use server";
+
+import {
+  createPhotoUploadJob,
+  listPhotoUploadJobs,
+  getPhotoUploadJob,
+  getPhotoUploadJobProgress,
+  cancelPhotoUploadJob,
+} from "../services/photo-upload-job.service";
+
+import {
+  handleBulkActionError,
+} from "../utils/bulk-management-error";
+
+import type {
+  BulkActionResult,
+  PhotoUploadJob,
+  PhotoUploadJobProgress,
+  PaginatedResult,
+} from "../types/bulk-management.types";
+
+export async function createPhotoUploadJobAction(
+  input: unknown
+): Promise<BulkActionResult<PhotoUploadJob>> {
+  try {
+    const data = await createPhotoUploadJob(input);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+export async function listPhotoUploadJobsAction(
+  input: unknown = {}
+): Promise<
+  BulkActionResult<PaginatedResult<PhotoUploadJob>>
+> {
+  try {
+    const data = await listPhotoUploadJobs(input);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+export async function getPhotoUploadJobAction(
+  jobId: unknown
+): Promise<BulkActionResult<PhotoUploadJob>> {
+  try {
+    const data = await getPhotoUploadJob(jobId);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+export async function getPhotoUploadJobProgressAction(
+  jobId: unknown
+): Promise<
+  BulkActionResult<PhotoUploadJobProgress>
+> {
+  try {
+    const data =
+      await getPhotoUploadJobProgress(jobId);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+export async function cancelPhotoUploadJobAction(
+  jobId: unknown
+): Promise<BulkActionResult<PhotoUploadJob>> {
+  try {
+    const data = await cancelPhotoUploadJob(jobId);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    return handleBulkActionError(error);
+  }
+}
+
+
+================================================
+FILE: src/features/bulk-management/schemas/bulk-management.schema.ts
+================================================
+
+import { z } from "zod";
+
+import {
+  BULK_JOB_STATUSES,
+  PHOTO_UPLOAD_METHODS,
+  BULK_MANAGEMENT_LIMITS,
+} from "../constants/bulk-management.constants";
+
+export const jobIdSchema = z
+  .string()
+  .uuid("Invalid job identifier.");
+
+export const createImportJobSchema = z.object({
+  editionId: z
+    .string()
+    .uuid("Invalid championship edition."),
+
+  stateId: z
+    .string()
+    .uuid("Invalid state identifier."),
+
+  fileName: z
+    .string()
+    .trim()
+    .min(1, "Filename is required.")
+    .max(
+      BULK_MANAGEMENT_LIMITS.MAX_FILENAME_LENGTH,
+      "Filename is too long."
+    )
+    .refine(
+      (value) => !/[\/\\\x00-\x1F\x7F]/.test(value),
+      "Invalid filename."
+    )
+    .refine(
+      (value) => /\.(xlsx|csv)$/i.test(value),
+      "Only XLSX and CSV files are supported."
+    ),
+});
+
+export const createPhotoUploadJobSchema = z.object({
+  editionId: z
+    .string()
+    .uuid("Invalid championship edition."),
+
+  stateId: z
+    .string()
+    .uuid("Invalid state identifier."),
+
+  uploadMethod: z.enum(PHOTO_UPLOAD_METHODS),
+
+  importJobId: z
+    .string()
+    .uuid("Invalid import job identifier.")
+    .nullable()
+    .optional(),
+});
+
+export const bulkJobFiltersSchema = z.object({
+  stateId: z.string().uuid().optional(),
+
+  editionId: z.string().uuid().optional(),
+
+  status: z.enum(BULK_JOB_STATUSES).optional(),
+
+  page: z
+    .number()
+    .int()
+    .min(1)
+    .max(100000)
+    .default(1),
+
+  pageSize: z
+    .number()
+    .int()
+    .min(1)
+    .max(BULK_MANAGEMENT_LIMITS.MAX_PAGE_SIZE)
+    .default(BULK_MANAGEMENT_LIMITS.DEFAULT_PAGE_SIZE),
+});
+
+const countSchema = z.number().int().nonnegative();
+
+const jobProgressBaseSchema = z.object({
+  jobId: z.string().uuid(),
+  status: z.enum(BULK_JOB_STATUSES),
+  createdAt: z.string(),
+  startedAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+});
+
+export const importJobProgressSchema =
+  jobProgressBaseSchema.extend({
+    totalRows: countSchema,
+
+    counts: z.object({
+      recordedRows: countSchema,
+      pendingRows: countSchema,
+      validRows: countSchema,
+      invalidRows: countSchema,
+      duplicateRows: countSchema,
+      importedRows: countSchema,
+      failedRows: countSchema,
+      skippedRows: countSchema,
+    }),
+  });
+
+export const photoUploadJobProgressSchema =
+  jobProgressBaseSchema.extend({
+    totalFiles: countSchema,
+
+    counts: z.object({
+      recordedFiles: countSchema,
+      pendingFiles: countSchema,
+      matchedFiles: countSchema,
+      unmatchedFiles: countSchema,
+      invalidFiles: countSchema,
+      uploadingFiles: countSchema,
+      uploadedFiles: countSchema,
+      failedFiles: countSchema,
+      skippedFiles: countSchema,
+    }),
+  });
+
+
+================================================
+FILE: src/features/bulk-management/utils/job-progress.ts
+================================================
+
+import type {
+  BulkJobStatus,
+  ImportJobProgress,
+  PhotoUploadJobProgress,
+} from "../types/bulk-management.types";
+
+export function isTerminalJob(
+  status: BulkJobStatus
+): boolean {
+  return (
+    status === "COMPLETED" ||
+    status === "PARTIALLY_COMPLETED" ||
+    status === "FAILED" ||
+    status === "CANCELLED"
+  );
+}
+
+export function isCancellableJob(
+  status: BulkJobStatus
+): boolean {
+  return (
+    status === "DRAFT" ||
+    status === "VALIDATING" ||
+    status === "READY"
+  );
+}
+
+export function isActiveJob(
+  status: BulkJobStatus
+): boolean {
+  return (
+    status === "VALIDATING" ||
+    status === "PROCESSING"
+  );
+}
+
+export function calculatePercentage(
+  completed: number,
+  total: number
+): number {
+  if (
+    !Number.isFinite(completed) ||
+    !Number.isFinite(total) ||
+    total <= 0
+  ) {
+    return 0;
+  }
+
+  return Math.min(
+    100,
+    Math.max(
+      0,
+      Math.round((completed / total) * 100)
+    )
+  );
+}
+
+export function calculateImportProgress(
+  progress: ImportJobProgress
+): number {
+  const { counts, totalRows } = progress;
+
+  const processed =
+    counts.importedRows +
+    counts.failedRows +
+    counts.skippedRows +
+    counts.invalidRows +
+    counts.duplicateRows;
+
+  return calculatePercentage(
+    processed,
+    totalRows
+  );
+}
+
+export function calculateImportSuccessRate(
+  progress: ImportJobProgress
+): number {
+  return calculatePercentage(
+    progress.counts.importedRows,
+    progress.totalRows
+  );
+}
+
+export function calculatePhotoUploadProgress(
+  progress: PhotoUploadJobProgress
+): number {
+  const { counts, totalFiles } = progress;
+
+  const processed =
+    counts.uploadedFiles +
+    counts.failedFiles +
+    counts.invalidFiles +
+    counts.skippedFiles;
+
+  return calculatePercentage(
+    processed,
+    totalFiles
+  );
+}
+
+export function calculatePhotoUploadSuccessRate(
+  progress: PhotoUploadJobProgress
+): number {
+  return calculatePercentage(
+    progress.counts.uploadedFiles,
+    progress.totalFiles
+  );
+}
+
+
+================================================
+FILE: supabase/migrations/20261214133424_bulk_management_authorization.sql
+================================================
+
+-- ============================================================
+-- NPCMS
+-- Phase 3.7.2 Part 1
+-- Bulk Management Authorization and Secure Job Creation
+-- ============================================================
+
+
+-- ============================================================
+-- 1. BULK MANAGEMENT AUTHORIZATION HELPERS
+-- ============================================================
+
+create or replace function private.can_manage_bulk_jobs(
+  p_state_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    auth.uid() is not null
+    and private.is_active_admin()
+    and private.can_access_state(p_state_id),
+    false
+  );
+$$;
+
+revoke all on function
+  private.can_manage_bulk_jobs(uuid)
+from public, anon, authenticated;
+
+grant execute on function
+  private.can_manage_bulk_jobs(uuid)
+to authenticated;
+
+
+-- ============================================================
+-- 2. IMPORT JOBS RLS
+-- ============================================================
+
+create policy import_jobs_select_policy
+on public.import_jobs
+for select
+to authenticated
+using (
+  private.can_manage_bulk_jobs(state_id)
+);
+
+
+-- ============================================================
+-- 3. IMPORT JOB ROWS RLS
+-- ============================================================
+
+create policy import_job_rows_select_policy
+on public.import_job_rows
+for select
+to authenticated
+using (
+  private.can_manage_bulk_jobs(state_id)
+);
+
+
+-- ============================================================
+-- 4. PHOTO UPLOAD JOBS RLS
+-- ============================================================
+
+create policy photo_upload_jobs_select_policy
+on public.photo_upload_jobs
+for select
+to authenticated
+using (
+  private.can_manage_bulk_jobs(state_id)
+);
+
+
+-- ============================================================
+-- 5. PHOTO UPLOAD JOB ITEMS RLS
+-- ============================================================
+
+create policy photo_upload_job_items_select_policy
+on public.photo_upload_job_items
+for select
+to authenticated
+using (
+  private.can_manage_bulk_jobs(state_id)
+);
+
+
+-- ============================================================
+-- 6. TABLE PERMISSIONS
+-- Administrators may read authorized records.
+-- All mutations must use controlled RPCs.
+-- ============================================================
+
+revoke all on table
+  public.import_jobs,
+  public.import_job_rows,
+  public.photo_upload_jobs,
+  public.photo_upload_job_items
+from public, anon, authenticated;
+
+grant select on table
+  public.import_jobs,
+  public.import_job_rows,
+  public.photo_upload_jobs,
+  public.photo_upload_job_items
+to authenticated;
+
+
+-- ============================================================
+-- 7. SECURE IMPORT JOB CREATION
+-- ============================================================
+
+create or replace function public.create_import_job(
+  p_edition_id uuid,
+  p_state_id uuid,
+  p_file_name text
+)
+returns public.import_jobs
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_job public.import_jobs;
+  v_file_name text;
+begin
+
+  -- Confirm administrator authorization.
+
+  if not private.can_manage_bulk_jobs(p_state_id) then
+    raise exception 'Unauthorized import operation.'
+      using errcode = '42501';
+  end if;
+
+  -- Validate the file name.
+
+  v_file_name := pg_catalog.btrim(p_file_name);
+
+  if v_file_name is null
+    or pg_catalog.length(v_file_name) = 0
+    or pg_catalog.length(v_file_name) > 255
+  then
+    raise exception 'Invalid import filename.'
+      using errcode = '22023';
+  end if;
+
+  -- Reject paths and control characters.
+
+  if pg_catalog.strpos(v_file_name, '/') > 0
+    or pg_catalog.strpos(v_file_name, chr(92)) > 0
+    or v_file_name ~ '[[:cntrl:]]'
+  then
+    raise exception 'Invalid import filename.'
+      using errcode = '22023';
+  end if;
+
+  -- Only Excel and CSV are accepted.
+
+  if pg_catalog.lower(v_file_name)
+    !~ '\.(xlsx|csv)$'
+  then
+    raise exception 'Only XLSX and CSV files are supported.'
+      using errcode = '22023';
+  end if;
+
+  -- Confirm registration is currently open.
+
+  perform 1
+  from public.championship_editions
+  where id = p_edition_id
+    and is_current = true
+    and status = 'REGISTRATION_OPEN'
+    and (
+      registration_opens_at is null
+      or registration_opens_at <= pg_catalog.now()
+    )
+    and (
+      registration_closes_at is null
+      or registration_closes_at > pg_catalog.now()
+    )
+  for share;
+
+  if not found then
+    raise exception 'Registration is currently closed.'
+      using errcode = '55000';
+  end if;
+
+  -- Create a draft job.
+
+  insert into public.import_jobs (
+    edition_id,
+    state_id,
+    file_name,
+    status,
+    total_rows,
+    created_by
+  )
+  values (
+    p_edition_id,
+    p_state_id,
+    v_file_name,
+    'DRAFT',
+    0,
+    auth.uid()
+  )
+  returning * into v_job;
+
+  return v_job;
+
+end;
+$$;
+
+revoke all on function
+  public.create_import_job(uuid, uuid, text)
+from public, anon, authenticated;
+
+grant execute on function
+  public.create_import_job(uuid, uuid, text)
+to authenticated;
+
+
+-- ============================================================
+-- 8. SECURE PHOTO UPLOAD JOB CREATION
+-- ============================================================
+
+create or replace function public.create_photo_upload_job(
+  p_edition_id uuid,
+  p_state_id uuid,
+  p_upload_method public.photo_upload_method,
+  p_import_job_id uuid default null
+)
+returns public.photo_upload_jobs
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_job public.photo_upload_jobs;
+begin
+
+  if not private.can_manage_bulk_jobs(p_state_id) then
+    raise exception 'Unauthorized photograph upload.'
+      using errcode = '42501';
+  end if;
+
+  if p_upload_method is null then
+    raise exception 'Upload method is required.'
+      using errcode = '22023';
+  end if;
+
+  -- Confirm the championship edition is operational.
+  -- Photo uploads may continue after registration closes.
+
+  perform 1
+  from public.championship_editions
+  where id = p_edition_id
+    and is_current = true
+    and status in (
+      'REGISTRATION_OPEN',
+      'REGISTRATION_CLOSED'
+    )
+  for share;
+
+  if not found then
+    raise exception 'Championship edition is unavailable.'
+      using errcode = '55000';
+  end if;
+
+  -- Validate the optional spreadsheet import relationship.
+
+  if p_import_job_id is not null then
+
+    perform 1
+    from public.import_jobs
+    where id = p_import_job_id
+      and state_id = p_state_id
+      and edition_id = p_edition_id
+      and status in (
+        'COMPLETED',
+        'PARTIALLY_COMPLETED'
+      )
+    for share;
+
+    if not found then
+      raise exception 'Invalid or incomplete import job.'
+        using errcode = '22023';
+    end if;
+
+  end if;
+
+  insert into public.photo_upload_jobs (
+    edition_id,
+    state_id,
+    import_job_id,
+    upload_method,
+    status,
+    total_files,
+    created_by
+  )
+  values (
+    p_edition_id,
+    p_state_id,
+    p_import_job_id,
+    p_upload_method,
+    'DRAFT',
+    0,
+    auth.uid()
+  )
+  returning * into v_job;
+
+  return v_job;
+
+end;
+$$;
+
+revoke all on function
+  public.create_photo_upload_job(
+    uuid,
+    uuid,
+    public.photo_upload_method,
+    uuid
+  )
+from public, anon, authenticated;
+
+grant execute on function
+  public.create_photo_upload_job(
+    uuid,
+    uuid,
+    public.photo_upload_method,
+    uuid
+  )
+to authenticated;
+
+
+-- ============================================================
+-- 9. IMPORT JOB STATUS TRANSITION GUARD
+-- ============================================================
+
+create or replace function private.guard_import_job_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+
+  -- Job identity and jurisdiction are immutable.
+
+  if new.id is distinct from old.id
+    or new.state_id is distinct from old.state_id
+    or new.edition_id is distinct from old.edition_id
+    or new.created_by is distinct from old.created_by
+    or new.created_at is distinct from old.created_at
+    or new.file_name is distinct from old.file_name
+  then
+    raise exception 'Import job identity cannot be modified.'
+      using errcode = '22023';
+  end if;
+
+  if old.status in (
+    'COMPLETED',
+    'PARTIALLY_COMPLETED',
+    'FAILED',
+    'CANCELLED'
+  ) then
+    raise exception 'Import job is already finalized.'
+      using errcode = '55000';
+  end if;
+
+  if new.status is distinct from old.status then
+
+    if not (
+      (
+        old.status = 'DRAFT'
+        and new.status in (
+          'VALIDATING',
+          'FAILED',
+          'CANCELLED'
+        )
+      )
+      or
+      (
+        old.status = 'VALIDATING'
+        and new.status in (
+          'READY',
+          'FAILED',
+          'CANCELLED'
+        )
+      )
+      or
+      (
+        old.status = 'READY'
+        and new.status in (
+          'VALIDATING',
+          'PROCESSING',
+          'FAILED',
+          'CANCELLED'
+        )
+      )
+      or
+      (
+        old.status = 'PROCESSING'
+        and new.status in (
+          'COMPLETED',
+          'PARTIALLY_COMPLETED',
+          'FAILED'
+        )
+      )
+    ) then
+      raise exception 'Invalid import job status transition.'
+        using errcode = '55000';
+    end if;
+
+    if new.status = 'PROCESSING'
+      and new.started_at is null
+    then
+      new.started_at := pg_catalog.now();
+    end if;
+
+    if new.status in (
+      'COMPLETED',
+      'PARTIALLY_COMPLETED',
+      'FAILED',
+      'CANCELLED'
+    ) then
+      new.completed_at := pg_catalog.now();
+    end if;
+
+  end if;
+
+  return new;
+
+end;
+$$;
+
+revoke all on function
+  private.guard_import_job_update()
+from public, anon, authenticated;
+
+create trigger guard_import_job_update
+before update on public.import_jobs
+for each row
+execute function private.guard_import_job_update();
+
+
+-- ============================================================
+-- 10. PHOTO JOB STATUS TRANSITION GUARD
+-- ============================================================
+
+create or replace function private.guard_photo_job_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+
+  if new.id is distinct from old.id
+    or new.state_id is distinct from old.state_id
+    or new.edition_id is distinct from old.edition_id
+    or new.created_by is distinct from old.created_by
+    or new.created_at is distinct from old.created_at
+    or new.import_job_id is distinct from old.import_job_id
+    or new.upload_method is distinct from old.upload_method
+  then
+    raise exception 'Photo upload job identity cannot be modified.'
+      using errcode = '22023';
+  end if;
+
+  if old.status in (
+    'COMPLETED',
+    'PARTIALLY_COMPLETED',
+    'FAILED',
+    'CANCELLED'
+  ) then
+    raise exception 'Photo upload job is already finalized.'
+      using errcode = '55000';
+  end if;
+
+  if new.status is distinct from old.status then
+
+    if not (
+      (
+        old.status = 'DRAFT'
+        and new.status in (
+          'VALIDATING',
+          'FAILED',
+          'CANCELLED'
+        )
+      )
+      or
+      (
+        old.status = 'VALIDATING'
+        and new.status in (
+          'READY',
+          'FAILED',
+          'CANCELLED'
+        )
+      )
+      or
+      (
+        old.status = 'READY'
+        and new.status in (
+          'VALIDATING',
+          'PROCESSING',
+          'FAILED',
+          'CANCELLED'
+        )
+      )
+      or
+      (
+        old.status = 'PROCESSING'
+        and new.status in (
+          'COMPLETED',
+          'PARTIALLY_COMPLETED',
+          'FAILED'
+        )
+      )
+    ) then
+      raise exception 'Invalid photo job status transition.'
+        using errcode = '55000';
+    end if;
+
+    if new.status = 'PROCESSING'
+      and new.started_at is null
+    then
+      new.started_at := pg_catalog.now();
+    end if;
+
+    if new.status in (
+      'COMPLETED',
+      'PARTIALLY_COMPLETED',
+      'FAILED',
+      'CANCELLED'
+    ) then
+      new.completed_at := pg_catalog.now();
+    end if;
+
+  end if;
+
+  return new;
+
+end;
+$$;
+
+revoke all on function
+  private.guard_photo_job_update()
+from public, anon, authenticated;
+
+create trigger guard_photo_job_update
+before update on public.photo_upload_jobs
+for each row
+execute function private.guard_photo_job_update();
+
+
+-- ============================================================
+-- 11. SECURE IMPORT JOB CANCELLATION
+-- ============================================================
+
+create or replace function public.cancel_import_job(
+  p_job_id uuid
+)
+returns public.import_jobs
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_job public.import_jobs;
+begin
+
+  select *
+  into v_job
+  from public.import_jobs
+  where id = p_job_id
+    and private.can_manage_bulk_jobs(state_id)
+  for update;
+
+  if not found then
+    raise exception 'Import job unavailable.'
+      using errcode = '42501';
+  end if;
+
+  if v_job.status not in (
+    'DRAFT',
+    'VALIDATING',
+    'READY'
+  ) then
+    raise exception 'Import job cannot be cancelled.'
+      using errcode = '55000';
+  end if;
+
+  update public.import_jobs
+  set status = 'CANCELLED'
+  where id = p_job_id
+  returning * into v_job;
+
+  return v_job;
+
+end;
+$$;
+
+revoke all on function
+  public.cancel_import_job(uuid)
+from public, anon, authenticated;
+
+grant execute on function
+  public.cancel_import_job(uuid)
+to authenticated;
+
+
+-- ============================================================
+-- 12. SECURE PHOTO JOB CANCELLATION
+-- ============================================================
+
+create or replace function public.cancel_photo_upload_job(
+  p_job_id uuid
+)
+returns public.photo_upload_jobs
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_job public.photo_upload_jobs;
+begin
+
+  select *
+  into v_job
+  from public.photo_upload_jobs
+  where id = p_job_id
+    and private.can_manage_bulk_jobs(state_id)
+  for update;
+
+  if not found then
+    raise exception 'Photo upload job unavailable.'
+      using errcode = '42501';
+  end if;
+
+  if v_job.status not in (
+    'DRAFT',
+    'VALIDATING',
+    'READY'
+  ) then
+    raise exception 'Photo upload job cannot be cancelled.'
+      using errcode = '55000';
+  end if;
+
+  update public.photo_upload_jobs
+  set status = 'CANCELLED'
+  where id = p_job_id
+  returning * into v_job;
+
+  return v_job;
+
+end;
+$$;
+
+revoke all on function
+  public.cancel_photo_upload_job(uuid)
+from public, anon, authenticated;
+
+grant execute on function
+  public.cancel_photo_upload_job(uuid)
+to authenticated;
+
+
+-- ============================================================
+-- 13. IMPORT JOB PROGRESS
+-- Security invoker preserves caller RLS.
+-- ============================================================
+
+create or replace function public.get_import_job_progress(
+  p_job_id uuid
+)
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+  v_job public.import_jobs;
+  v_counts jsonb;
+begin
+
+  select *
+  into v_job
+  from public.import_jobs
+  where id = p_job_id;
+
+  if not found then
+    raise exception 'Import job unavailable.'
+      using errcode = '42501';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'recordedRows', count(*),
+    'pendingRows', count(*) filter (
+      where status = 'PENDING'
+    ),
+    'validRows', count(*) filter (
+      where status = 'VALID'
+    ),
+    'invalidRows', count(*) filter (
+      where status = 'INVALID'
+    ),
+    'duplicateRows', count(*) filter (
+      where status = 'DUPLICATE'
+    ),
+    'importedRows', count(*) filter (
+      where status = 'IMPORTED'
+    ),
+    'failedRows', count(*) filter (
+      where status = 'FAILED'
+    ),
+    'skippedRows', count(*) filter (
+      where status = 'SKIPPED'
+    )
+  )
+  into v_counts
+  from public.import_job_rows
+  where import_job_id = p_job_id;
+
+  return pg_catalog.jsonb_build_object(
+    'jobId', v_job.id,
+    'status', v_job.status,
+    'totalRows', v_job.total_rows,
+    'counts', v_counts,
+    'createdAt', v_job.created_at,
+    'startedAt', v_job.started_at,
+    'completedAt', v_job.completed_at
+  );
+
+end;
+$$;
+
+revoke all on function
+  public.get_import_job_progress(uuid)
+from public, anon, authenticated;
+
+grant execute on function
+  public.get_import_job_progress(uuid)
+to authenticated;
+
+
+-- ============================================================
+-- 14. PHOTO UPLOAD JOB PROGRESS
+-- ============================================================
+
+create or replace function public.get_photo_upload_job_progress(
+  p_job_id uuid
+)
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+  v_job public.photo_upload_jobs;
+  v_counts jsonb;
+begin
+
+  select *
+  into v_job
+  from public.photo_upload_jobs
+  where id = p_job_id;
+
+  if not found then
+    raise exception 'Photo upload job unavailable.'
+      using errcode = '42501';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'recordedFiles', count(*),
+    'pendingFiles', count(*) filter (
+      where status = 'PENDING'
+    ),
+    'matchedFiles', count(*) filter (
+      where status = 'MATCHED'
+    ),
+    'unmatchedFiles', count(*) filter (
+      where status = 'UNMATCHED'
+    ),
+    'invalidFiles', count(*) filter (
+      where status = 'INVALID'
+    ),
+    'uploadingFiles', count(*) filter (
+      where status = 'UPLOADING'
+    ),
+    'uploadedFiles', count(*) filter (
+      where status = 'UPLOADED'
+    ),
+    'failedFiles', count(*) filter (
+      where status = 'FAILED'
+    ),
+    'skippedFiles', count(*) filter (
+      where status = 'SKIPPED'
+    )
+  )
+  into v_counts
+  from public.photo_upload_job_items
+  where photo_upload_job_id = p_job_id;
+
+  return pg_catalog.jsonb_build_object(
+    'jobId', v_job.id,
+    'status', v_job.status,
+    'totalFiles', v_job.total_files,
+    'counts', v_counts,
+    'createdAt', v_job.created_at,
+    'startedAt', v_job.started_at,
+    'completedAt', v_job.completed_at
+  );
+
+end;
+$$;
+
+revoke all on function
+  public.get_photo_upload_job_progress(uuid)
+from public, anon, authenticated;
+
+grant execute on function
+  public.get_photo_upload_job_progress(uuid)
+to authenticated;
+
+
+-- ============================================================
+-- END OF PHASE 3.7.2 PART 1
+-- ============================================================
+
+

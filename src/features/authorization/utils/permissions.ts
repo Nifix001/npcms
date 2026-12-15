@@ -1,4 +1,3 @@
-
 import type {
   AdminProfile,
   AdminRole,
@@ -47,7 +46,7 @@ export function canAccessStateCode(
   admin: AdminProfile,
   stateCode: string
 ): boolean {
-  if (!isActiveAdmin(admin) || !stateCode) {
+  if (!isActiveAdmin(admin) || !stateCode.trim()) {
     return false;
   }
 
@@ -68,7 +67,7 @@ export function canAccessStateUuid(
   admin: AdminProfile,
   stateUuid: string
 ): boolean {
-  if (!isActiveAdmin(admin) || !stateUuid) {
+  if (!isActiveAdmin(admin) || !stateUuid.trim()) {
     return false;
   }
 
@@ -85,16 +84,16 @@ export function canAccessStateUuid(
   );
 }
 
+/**
+ * Verification is exclusively performed by
+ * the assigned state administrator.
+ */
 export function canVerifyStateCode(
   admin: AdminProfile,
   stateCode: string
 ): boolean {
   if (!isActiveAdmin(admin) || !stateCode.trim()) {
     return false;
-  }
-
-  if (admin.role === "SUPER_ADMIN") {
-    return true;
   }
 
   return (
@@ -111,34 +110,15 @@ export function canVerifyStateUuid(
     return false;
   }
 
-  if (
-    admin.role === "SUPER_ADMIN" ||
-    admin.role === "NATIONAL_ADMIN"
-  ) {
-    return true;
-  }
-
   return (
     admin.role === "STATE_ADMIN" &&
     admin.stateUuid === stateUuid
   );
 }
 
-
 export function canReviewParticipantVerificationStateUuid(
   admin: AdminProfile,
   stateUuid: string
 ): boolean {
-  if (!isActiveAdmin(admin) || !stateUuid.trim()) {
-    return false;
-  }
-
-  if (admin.role === "SUPER_ADMIN") {
-    return true;
-  }
-
-  return (
-    admin.role === "STATE_ADMIN" &&
-    admin.stateUuid === stateUuid
-  );
+  return canVerifyStateUuid(admin, stateUuid);
 }

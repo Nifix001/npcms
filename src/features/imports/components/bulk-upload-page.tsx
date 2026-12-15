@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState } from "react";
@@ -54,12 +53,24 @@ import {
 } from "@/features/schools/hooks/use-schools";
 
 import {
+  useImportJobs,
+} from "@/features/bulk-management/hooks/use-import-jobs";
+
+import {
   useParticipants,
 } from "@/features/participants/hooks/use-participants";
 
 import {
   StatCard,
 } from "@/features/dashboard/components/stat-card";
+
+import {
+  ImportJobHistory,
+} from "@/features/bulk-management/components/import-job-history";
+
+import type {
+  BulkJobOptions,
+} from "@/features/bulk-management/types/bulk-job-options.types";
 
 import {
   downloadRegistrationTemplate,
@@ -93,8 +104,23 @@ const STATUS_STYLES: Record<ImportRowStatus, string> = {
     "border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400",
 };
 
-export function BulkUploadPage() {
+interface BulkUploadPageProps {
+  options: BulkJobOptions;
+}
+
+export function BulkUploadPage({
+  options,
+}: BulkUploadPageProps) {
   const { admin, isNationalAdmin } = useAdmin();
+
+  const {
+    data: databaseJobs,
+    isPending: jobsPending,
+    isError: jobsError,
+  } = useImportJobs(admin.id, {
+    page: 1,
+    pageSize: 20,
+  });
 
   const schools = useSchools();
   const participants = useParticipants();
@@ -114,7 +140,7 @@ export function BulkUploadPage() {
 
   const [parsing, setParsing] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const importing = false;
 
   const [dragging, setDragging] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -247,45 +273,13 @@ export function BulkUploadPage() {
     }
   }
 
-  async function handleImport() {
-    if (importing || completed || !validCount) return;
-
+  function handleImport() {
     setConfirmOpen(false);
-    setImporting(true);
 
-    try {
-      // Allow the loading state to render.
-      await new Promise<void>((resolve) =>
-        setTimeout(resolve, 0)
-      );
-
-      const result = importParticipants(
-        fileName,
-        rows,
-        admin
-      );
-
-      setRows(result.rows);
-      setCompleted(true);
-      setFilter("all");
-      setPage(1);
-
-      if (result.job.successfulRows > 0) {
-        toast.success(
-          `${result.job.successfulRows} participants imported successfully.`
-        );
-      } else {
-        toast.error("No participants were imported.");
-      }
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Import failed."
-      );
-    } finally {
-      setImporting(false);
-    }
+    toast.info(
+      "Database-backed bulk registration is not yet available. " +
+      "You can prepare and preview your spreadsheet."
+    );
   }
 
   return (
@@ -302,31 +296,31 @@ export function BulkUploadPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
-          title="Import Batches"
-          value={history.length}
-          description="Completed import attempts"
+          title="Secure Import Jobs"
+          value={databaseJobs?.total ?? 0}
+          description={
+            jobsPending
+              ? "Loading import jobs..."
+              : jobsError
+                ? "Import count unavailable"
+                : "Database-backed registration batches"
+          }
           icon={Files}
           variant="blue"
         />
 
         <StatCard
-          title="Imported Participants"
-          value={history.reduce(
-            (total, job) => total + job.successfulRows,
-            0
-          )}
-          description="Successfully registered through imports"
+          title="Valid Preview Records"
+          value={validCount}
+          description="Valid records in the current spreadsheet"
           icon={Users}
           variant="green"
         />
 
         <StatCard
-          title="Unsuccessful Rows"
-          value={history.reduce(
-            (total, job) => total + job.failedRows,
-            0
-          )}
-          description="Invalid, duplicate or failed records"
+          title="Invalid Preview Records"
+          value={invalidCount}
+          description="Records requiring correction"
           icon={AlertCircle}
           variant="amber"
         />
@@ -424,11 +418,10 @@ export function BulkUploadPage() {
                   handleFile(event.dataTransfer.files[0]);
                 }
               }}
-              className={`flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
-                dragging
-                  ? "border-primary bg-primary/5"
-                  : "border-border bg-muted/20"
-              }`}
+              className={`flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${dragging
+                ? "border-primary bg-primary/5"
+                : "border-border bg-muted/20"
+                }`}
             >
               {parsing ? (
                 <Loader2 className="size-10 animate-spin text-primary" />
@@ -476,6 +469,22 @@ export function BulkUploadPage() {
             )}
           </CardContent>
         </Card>
+        <div className="flex items-start gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-4">
+          <AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+              Bulk registration is being upgraded
+            </p>
+
+            <p className="text-sm text-muted-foreground">
+              You can download registration templates and preview
+              spreadsheet records. Final bulk registration will
+              become available when secure database processing
+              is enabled.
+            </p>
+          </div>
+        </div>
       </div>
 
       {rows.length > 0 && (
@@ -689,27 +698,20 @@ export function BulkUploadPage() {
                   </Link>
                 </Button>
               ) : (
-                <Button
-                  disabled={
-                    validCount === 0 ||
-                    parsing ||
-                    importing
-                  }
-                  onClick={() => setConfirmOpen(true)}
-                >
-                  {importing && (
-                    <Loader2 className="mr-2 size-4 animate-spin" />
-                  )}
-
-                  {importing
-                    ? "Importing Participants..."
-                    : `Import ${validCount} Participants`}
+                <Button disabled>
+                  <UploadCloud className="mr-2 size-4" />
+                  Bulk Registration Coming Soon
                 </Button>
               )}
             </div>
           </CardContent>
         </Card>
       )}
+
+      <ImportJobHistory
+        states={options.states}
+        editions={options.editions}
+      />
 
       <Card className="shadow-none">
         <CardContent className="space-y-5 p-5">
@@ -718,11 +720,13 @@ export function BulkUploadPage() {
 
             <div>
               <h2 className="text-lg font-semibold">
-                Import History
+                Legacy Import History
               </h2>
 
               <p className="text-sm text-muted-foreground">
-                Previous participant registration batches.
+                Previous browser-recorded import attempts.
+                These records do not confirm registration
+                in the central NPCMS database.
               </p>
             </div>
           </div>

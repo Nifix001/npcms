@@ -20,15 +20,23 @@ import {
   StatCard,
 } from "@/features/dashboard/components/stat-card";
 
-import {
-  useNPCMSStore,
-} from "@/stores/npcms-store";
-
 import { useAdmin } from "@/providers/admin-provider";
 
 import {
   usePhotoManagementSummary,
 } from "../hooks/use-photo-management-participants";
+
+import {
+  PhotoUploadJobHistory,
+} from "@/features/bulk-management/components/photo-upload-job-history";
+
+import {
+  usePhotoUploadJobs,
+} from "@/features/bulk-management/hooks/use-photo-upload-jobs";
+
+import type {
+  BulkJobOptions,
+} from "@/features/bulk-management/types/bulk-job-options.types";
 
 import {
   IndividualPhotoUpload,
@@ -48,18 +56,23 @@ import {
 
 interface PhotoManagementPageProps {
   initialParticipantId?: string;
+  options: BulkJobOptions;
 }
 
 export function PhotoManagementPage({
   initialParticipantId = "",
+  options,
 }: PhotoManagementPageProps) {
   const { admin, isNationalAdmin } = useAdmin();
 
+  const {
+    data: databaseJobs,
+    isPending: jobsPending,
+    isError: jobsError,
+  } = usePhotoUploadJobs(admin.id);
+
   const { data: summary } = usePhotoManagementSummary();
 
-  const jobs = useNPCMSStore(
-    (state) => state.photoUploadJobs
-  );
 
   const [tab, setTab] = useState(
     initialParticipantId ? "individual" : "gallery"
@@ -69,12 +82,6 @@ export function PhotoManagementPage({
     selectedParticipantId,
     setSelectedParticipantId,
   ] = useState(initialParticipantId);
-
-  const uploadJobs = jobs.filter(
-    (job) =>
-      isNationalAdmin ||
-      job.stateId === admin.stateId
-  );
 
   function openIndividualUpload(participantId: string) {
     setSelectedParticipantId(participantId);
@@ -119,9 +126,15 @@ export function PhotoManagementPage({
         />
 
         <StatCard
-          title="Upload Batches"
-          value={uploadJobs.length}
-          description="Individual and bulk upload attempts"
+          title="Secure Bulk Jobs"
+          value={databaseJobs?.total ?? 0}
+          description={
+            jobsPending
+              ? "Loading upload batches..."
+              : jobsError
+                ? "Upload count unavailable"
+                : "Database-backed bulk upload jobs"
+          }
           icon={Files}
           variant="purple"
         />
@@ -167,6 +180,11 @@ export function PhotoManagementPage({
           <BulkPhotoUpload />
         </TabsContent>
       </Tabs>
+
+      <PhotoUploadJobHistory
+        states={options.states}
+        editions={options.editions}
+      />
 
       <PhotoUploadHistory />
     </div>
