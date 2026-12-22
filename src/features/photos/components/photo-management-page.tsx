@@ -54,6 +54,18 @@ import {
   PhotoUploadHistory,
 } from "./photo-upload-history";
 
+import {
+  PhotoSelectionPanel,
+} from "@/features/bulk-management/components/photo-selection-panel";
+
+import {
+  PERMISSIONS,
+} from "@/features/authorization/constants/permissions";
+
+import {
+  hasPermission,
+} from "@/features/authorization/utils/permissions";
+
 interface PhotoManagementPageProps {
   initialParticipantId?: string;
   options: BulkJobOptions;
@@ -181,6 +193,13 @@ export function PhotoManagementPage({
         </TabsContent>
       </Tabs>
 
+      <PhotoSelectionPanel
+        key={`${admin.id}:${admin.stateUuid ?? "national"}`}
+        canUpload={hasPermission(
+          admin.role,
+          PERMISSIONS.PHOTOS_UPLOAD
+        )}
+      />
       <PhotoUploadJobHistory
         states={options.states}
         editions={options.editions}

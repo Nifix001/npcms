@@ -22,7 +22,16 @@ const statusLabels = {
   DUPLICATE: "Duplicate",
 } as const;
 
-export function ImportValidationResults({ result }: { result: ImportValidationRunResult }) {
+interface ImportValidationResultsProps {
+  result: ImportValidationRunResult;
+
+  registrationCompleted?: boolean;
+}
+
+export function ImportValidationResults({
+  result,
+  registrationCompleted = false,
+}: ImportValidationResultsProps) {
   const [filter, setFilter] = useState<RowFilter>("ALL");
   const [page, setPage] = useState(1);
 
@@ -36,7 +45,11 @@ export function ImportValidationResults({ result }: { result: ImportValidationRu
     <section aria-label="Database validation results" className="space-y-4 rounded-lg border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-semibold">Database validation results</h3>
+          <h3 className="font-semibold">
+            {registrationCompleted
+              ? "Original validation results"
+              : "Database validation results"}
+          </h3>
           <p className="text-xs text-muted-foreground">
             Validated {new Date(result.validatedAt).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}
           </p>
@@ -135,9 +148,9 @@ export function ImportValidationResults({ result }: { result: ImportValidationRu
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Validation is a preview, not registration. No new participants have been registered.
-        Rows needing manual review are not eligible for automatic registration.
-        Registration must recheck the database before creating any records.
+        {registrationCompleted
+          ? "These are the original validation results. Refer to the final registration summary for the actual registration outcome."
+          : "Validation is a preview, not registration. Rows requiring manual review are not eligible for automatic registration. The database will be checked again before creating participant records."}
       </p>
     </section>
   );

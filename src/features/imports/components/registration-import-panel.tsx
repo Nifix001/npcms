@@ -53,6 +53,14 @@ import {
   ImportParsingResults,
 } from "./import-parsing-results";
 
+import {
+  BulkRegistrationPanel,
+} from "./bulk-registration-panel";
+
+import type {
+  BulkRegistrationResult,
+} from "../types/bulk-registration.types";
+
 interface RegistrationImportPanelProps {
   options: BulkJobOptions;
 
@@ -84,6 +92,35 @@ export function RegistrationImportPanel({
   const [validation, setValidation] = useState<ImportValidationRunResult | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const validationBusy = useRef(false);
+
+  const registrationBusy = useRef(false);
+
+  const [isRegistering, setIsRegistering] =
+    useState(false);
+
+  const [registrationInput, setRegistrationInput] =
+    useState<ImportValidationRunInput | null>(null);
+
+  const [registrationResult, setRegistrationResult] =
+    useState<BulkRegistrationResult | null>(null);
+
+  function handleRegistrationBusyChange(
+    busy: boolean
+  ) {
+    registrationBusy.current = busy;
+
+    setIsRegistering(busy);
+  }
+
+  function handleRegistrationComplete(
+    result: BulkRegistrationResult
+  ) {
+    setRegistrationResult(result);
+
+    // The child panel retains the input for its
+    // current render. The parent will clear all
+    // import data when the administrator resets.
+  }
 
   const fileInputRef =
     useRef<HTMLInputElement>(null);
@@ -117,14 +154,28 @@ export function RegistrationImportPanel({
     canImport &&
     selectedState &&
     edition &&
-    !isParsing && !isValidating
+    !isParsing &&
+    !isValidating &&
+    !isRegistering
   );
 
   function resetImport() {
-    if (validationBusy.current) return;
+    if (
+      validationBusy.current ||
+      registrationBusy.current
+    ) {
+      return;
+    }
+
     reset();
+
     setValidation(null);
+
     setValidationError(null);
+
+    setRegistrationInput(null);
+
+    setRegistrationResult(null);
 
     setSelectionError(null);
 
@@ -136,12 +187,17 @@ export function RegistrationImportPanel({
   function handleStateChange(
     stateId: string
   ) {
-    if (validationBusy.current) return;
+    if (
+      validationBusy.current ||
+      registrationBusy.current
+    ) {
+      return;
+    }
+
     resetImport();
 
     setSelectedStateId(stateId);
   }
-
   async function handleFile(
     file: File
   ) {
@@ -151,7 +207,9 @@ export function RegistrationImportPanel({
       !canImport ||
       !selectedState ||
       !edition ||
-      isParsing || validationBusy.current
+      isParsing ||
+      validationBusy.current ||
+      registrationBusy.current
     ) {
       return;
     }
@@ -201,7 +259,13 @@ export function RegistrationImportPanel({
   function handleFiles(
     files: FileList | null
   ) {
-    if (!files?.length || validationBusy.current) return;
+    if (
+      !files?.length ||
+      validationBusy.current ||
+      registrationBusy.current
+    ) {
+      return;
+    }
 
     if (files.length !== 1) {
       resetImport();
@@ -218,46 +282,93 @@ export function RegistrationImportPanel({
 
   async function handleValidate() {
     if (
-      validationBusy.current || validation || !canImport || !selectedState || !edition ||
+      validationBusy.current ||
+      registrationBusy.current ||
+      validation ||
+      registrationResult ||
+      !canImport ||
+      !selectedState ||
+      !edition ||
       edition.status !== "REGISTRATION_OPEN" ||
-      !result?.success || !result.canProceedToValidation
-    ) return;
+      !result?.success ||
+      !result.canProceedToValidation
+    ) {
+      return;
+    }
 
-    if (result.metadata.stateId !== selectedState.id || result.metadata.editionId !== edition.id) {
-      setValidationError("The spreadsheet belongs to a different registration context. Upload it again.");
+    if (
+      result.metadata.stateId !== selectedState.id ||
+      result.metadata.editionId !== edition.id
+    ) {
+      setValidationError(
+        "The spreadsheet belongs to a different registration context. Upload it again."
+      );
+
       return;
     }
 
     setValidationError(null);
+
+    setRegistrationInput(null);
+
     const payload: ImportValidationRunInput = {
       fileName: result.file.fileName,
+
       registration: {
         stateId: selectedState.id,
+
         editionId: edition.id,
+
         participants: result.participants,
       },
     };
+
     const serialized = JSON.stringify(payload);
-    if (new TextEncoder().encode(JSON.stringify(serialized)).byteLength > MAX_VALIDATION_REQUEST_BYTES) {
-      setValidationError("The normalized records exceed the validation request limit. Split the spreadsheet into smaller batches, keeping each participant's sports together.");
+
+    if (
+      new TextEncoder().encode(
+        JSON.stringify(serialized)
+      ).byteLength >
+      MAX_VALIDATION_REQUEST_BYTES
+    ) {
+      setValidationError(
+        "The normalized records exceed the validation request limit. Split the spreadsheet into smaller batches, keeping each participant's sports together."
+      );
+
       return;
     }
 
     validationBusy.current = true;
+
     setIsValidating(true);
+
     try {
-      const response = await validateRegistrationImportAction(serialized);
+      const response =
+        await validateRegistrationImportAction(
+          serialized
+        );
+
       if (response.success) {
         setValidation(response.data);
+
+        // Preserve the exact input submitted
+        // for successful database validation.
+        setRegistrationInput(payload);
       } else {
         setValidationError(response.error);
       }
     } catch {
-      setValidationError("Database validation could not be confirmed. Check the import job history before retrying.");
+      setValidationError(
+        "Database validation could not be confirmed. Check the import job history before retrying."
+      );
     } finally {
       validationBusy.current = false;
+
       setIsValidating(false);
-      void queryClient.invalidateQueries({ queryKey: importJobKeys.all(admin.id) });
+
+      void queryClient.invalidateQueries({
+        queryKey: importJobKeys.all(admin.id),
+      });
     }
   }
 
@@ -290,7 +401,10 @@ export function RegistrationImportPanel({
                 id="registration-import-state"
                 value={selectedStateId}
                 disabled={
-                  isParsing || isValidating || !canImport
+                  isParsing ||
+                  isValidating ||
+                  isRegistering ||
+                  !canImport
                 }
                 onChange={(event) =>
                   handleStateChange(
@@ -464,16 +578,23 @@ export function RegistrationImportPanel({
           />
         )}
 
-        {result && !isParsing && (
-          <ImportParsingResults
-            result={result}
-            onReset={resetImport}
-            onValidate={() => void handleValidate()}
-            isValidating={isValidating}
-            validationComplete={Boolean(validation)}
-            canValidate={Boolean(canImport && selectedState && edition?.status === "REGISTRATION_OPEN")}
-          />
-        )}
+        {result &&
+          !isParsing &&
+          !isRegistering &&
+          !registrationResult && (
+            <ImportParsingResults
+              result={result}
+              onReset={resetImport}
+              onValidate={() => void handleValidate()}
+              isValidating={isValidating}
+              validationComplete={Boolean(validation)}
+              canValidate={Boolean(
+                canImport &&
+                selectedState &&
+                edition?.status === "REGISTRATION_OPEN"
+              )}
+            />
+          )}
 
         {isValidating && (
           <p role="status" className="text-sm text-muted-foreground">
@@ -494,14 +615,63 @@ export function RegistrationImportPanel({
           </p>
         )}
 
-        {validation && <ImportValidationResults key={validation.jobId} result={validation} />}
+        {validation && (
+          <ImportValidationResults
+            key={validation.jobId}
+            result={validation}
+            registrationCompleted={Boolean(
+              registrationResult
+            )}
+          />
+        )}
+
+        {validation &&
+          registrationInput &&
+          validation.jobStatus === "READY" &&
+          validation.summary.canProceedToRegistration && (
+            <BulkRegistrationPanel
+              key={validation.jobId}
+              validation={validation}
+              input={registrationInput}
+              disabled={
+                isValidating ||
+                isParsing ||
+                !canImport
+              }
+              onBusyChange={
+                handleRegistrationBusyChange
+              }
+              onComplete={
+                handleRegistrationComplete
+              }
+            />
+          )}
+
+        {registrationResult && (
+          <div className="flex justify-end border-t pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={resetImport}
+              disabled={isRegistering}
+            >
+              Start another import
+            </Button>
+          </div>
+        )}
 
         <div className="rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-          The spreadsheet is parsed in your browser. Database validation sends the
-          normalized records to the authenticated server and retains only job metadata,
-          row references, passport filenames for valid rows, and structured issue codes.
-          The spreadsheet itself is not archived by this step. No participant records
-          are created. Very large batches may need to be split before validation.
+          Spreadsheets are parsed in your browser.
+          Database validation checks the normalized
+          records and retains structured import results.
+
+          Participants are only registered after
+          explicit confirmation and fresh server-side
+          validation.
+
+          The original spreadsheet is not archived
+          by this workflow. Large registration batches
+          may need to be split into smaller files.
         </div>
       </CardContent>
     </Card>

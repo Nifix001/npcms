@@ -1,4 +1,4 @@
-﻿﻿export type Json =
+﻿export type Json =
   | string
   | number
   | boolean
@@ -1520,12 +1520,31 @@ export type Database = {
       create_and_begin_import_validation: {
         Args: {
           p_edition_id: string
-          p_state_id: string
           p_file_name: string
-          p_total_rows: number
           p_input_hash: string
+          p_state_id: string
+          p_total_rows: number
         }
-        Returns: Database["public"]["Tables"]["import_jobs"]["Row"]
+        Returns: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          file_name: string
+          file_path: string | null
+          id: string
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_rows: number
+          updated_at: string
+          validation_completed_at: string | null
+          validation_input_hash: string | null
+          validation_run_id: string | null
+          validation_started_at: string | null
+          validation_summary: Json | null
+        }
         SetofOptions: {
           from: "*"
           to: "import_jobs"
@@ -1590,6 +1609,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      execute_bulk_participant_registration: {
+        Args: {
+          p_actor_id: string
+          p_input_hash: string
+          p_job_id: string
+          p_rows: Json
+          p_validation_run_id: string
+        }
+        Returns: Json
       }
       fail_import_validation: {
         Args: {
