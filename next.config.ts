@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "3mb",
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +17,7 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+     root: path.resolve(process.cwd()),
   },
 };
 

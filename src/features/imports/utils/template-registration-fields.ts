@@ -1,44 +1,20 @@
 
-import { z } from "zod";
+import {
+  registrationFieldsSchema,
+} from "@/features/sports-events/schemas/sports-events.schema";
+
+import type {
+  RegistrationField,
+} from "@/features/sports-events/schemas/sports-events.schema";
 
 import type {
   TemplateReferenceData,
 } from "../types/registration-template.types";
 
-const registrationFieldSchema = z.object({
-  key: z.string().min(1).max(100),
-  label: z.string().min(1).max(200),
-
-  type: z.enum([
-    "text",
-    "number",
-    "select",
-    "date",
-    "boolean",
-  ]),
-
-  required: z.boolean().default(false),
-
-  options: z.array(z.string()).optional(),
-}).superRefine((field, context) => {
-  if (
-    field.type === "select" &&
-    (!field.options || field.options.length === 0)
-  ) {
-    context.addIssue({
-      code: "custom",
-      path: ["options"],
-      message: "Select fields must have options.",
-    });
-  }
-});
-
-const registrationFieldsSchema = z
-  .array(registrationFieldSchema)
-  .max(30);
-
 export type TemplateRegistrationField =
-  z.infer<typeof registrationFieldSchema>;
+  Omit<RegistrationField, "required"> & {
+    required: boolean;
+  };
 
 export interface ScopedRegistrationField
   extends TemplateRegistrationField {
@@ -66,23 +42,14 @@ export function parseTemplateRegistrationFields(
 
   if (!result.success) {
     throw new Error(
-      `Unsupported registration field configuration: ${source}.`
+      `Invalid registration field configuration: ${source}.`
     );
   }
 
-  const keys = new Set<string>();
-
-  for (const field of result.data) {
-    if (keys.has(field.key)) {
-      throw new Error(
-        `Duplicate registration field key in ${source}.`
-      );
-    }
-
-    keys.add(field.key);
-  }
-
-  return result.data;
+  return result.data.map((field) => ({
+    ...field,
+    required: field.required ?? false,
+  }));
 }
 
 export function getScopedRegistrationFields(

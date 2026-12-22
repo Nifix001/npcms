@@ -19,6 +19,18 @@ import type {
   TemplateReferenceData,
 } from "../types/registration-template.types";
 
+import {
+  applyTemplateDataValidation,
+} from "../utils/excel-data-validation";
+
+import {
+  applyTemplateFormatting,
+} from "../utils/template-formatting";
+
+import {
+  IMPORT_PARSER_LIMITS,
+} from "../constants/import-parser.constants";
+
 const COLORS = {
   primary: "FF14532D",
   secondary: "FF166534",
@@ -295,6 +307,38 @@ function createInstructionsSheet(
       "16. Data Protection",
       "Store the completed workbook securely. Do not share participant information with unauthorized persons.",
     ],
+    [
+      "17. Multiple Sports",
+      "A participant can appear in multiple Sport Entries rows. Use the same Participant Reference for every sporting entry.",
+    ],
+    [
+      "18. Unique References",
+      "Each Participant Reference must be unique in the Participants worksheet.",
+    ],
+    [
+      "19. Unique Passport Filenames",
+      "Do not assign the same passport filename to different participants. Filename matching is case-insensitive.",
+    ],
+    [
+      "20. Supported Photographs",
+      "Use JPG, JPEG, PNG or WEBP filenames. Do not include folder paths.",
+    ],
+    [
+      "21. Sport Attributes",
+      "Complete only the attributes applicable to the selected sport and event. Refer to the Sport Requirements worksheet.",
+    ],
+    [
+      "22. Blank Rows",
+      "Leave unused registration rows completely empty. Do not enter placeholder participant records.",
+    ],
+    [
+      "23. Current Reference Data",
+      "Schools, sports and events may change after this workbook is downloaded. All references will be checked again during import.",
+    ],
+    [
+      "24. Photograph Upload",
+      "Photographs are uploaded separately after successful registration. Multiple files and folder selection will be supported without requiring ZIP compression.",
+    ],
   ];
 
   for (const instruction of instructions) {
@@ -523,11 +567,14 @@ function createSportEntriesSheet(
     })),
   ];
 
-  if (columns.length > 16384) {
-    throw new Error(
-      "The configured sport fields exceed Excel's column limit."
-    );
-  }
+if (
+  columns.length >
+  IMPORT_PARSER_LIMITS.MAX_COLUMNS_PER_SHEET
+) {
+  throw new Error(
+    "The configured sporting requirements exceed the supported registration template column limit."
+  );
+}
 
   setEntryColumns(sheet, columns);
 
@@ -602,6 +649,7 @@ function createReferenceDataSheet(
   styleReferenceRows(sheet);
 }
 
+
 export async function generateRegistrationWorkbook(
   reference: TemplateReferenceData
 ): Promise<ExcelJS.Workbook> {
@@ -618,25 +666,63 @@ export async function generateRegistrationWorkbook(
 
   workbook.created = new Date();
 
+  workbook.modified = new Date();
+
   const fields =
     getScopedRegistrationFields(reference);
 
-  createInstructionsSheet(workbook, reference);
+  // 1. Create all workbook worksheets.
+
+  createInstructionsSheet(
+    workbook,
+    reference
+  );
 
   createParticipantsSheet(workbook);
 
-  createSportEntriesSheet(workbook, fields);
+  createSportEntriesSheet(
+    workbook,
+    fields
+  );
 
-  createSchoolsSheet(workbook, reference);
+  createSchoolsSheet(
+    workbook,
+    reference
+  );
 
-  createSportsEventsSheet(workbook, reference);
+  createSportsEventsSheet(
+    workbook,
+    reference
+  );
 
-  createSportRequirementsSheet(workbook, fields);
+  createSportRequirementsSheet(
+    workbook,
+    fields
+  );
 
-  createReferenceDataSheet(workbook, reference);
+  createReferenceDataSheet(
+    workbook,
+    reference
+  );
+
+  // 2. Apply advanced worksheet formatting.
+
+  applyTemplateFormatting(
+    workbook,
+    reference
+  );
+
+  // 3. Create named ranges and data validation.
+
+  applyTemplateDataValidation(
+    workbook,
+    reference,
+    fields
+  );
 
   return workbook;
 }
+
 
 export async function downloadRegistrationTemplate(
   reference: TemplateReferenceData

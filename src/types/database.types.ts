@@ -1,4 +1,4 @@
-﻿export type Json =
+﻿﻿export type Json =
   | string
   | number
   | boolean
@@ -162,7 +162,9 @@ export type Database = {
           id: string
           import_job_id: string
           participant_id: string | null
+          participant_reference: string | null
           passport_filename: string | null
+          requires_manual_review: boolean
           row_number: number
           state_id: string
           status: Database["public"]["Enums"]["import_row_status"]
@@ -176,7 +178,9 @@ export type Database = {
           id?: string
           import_job_id: string
           participant_id?: string | null
+          participant_reference?: string | null
           passport_filename?: string | null
+          requires_manual_review?: boolean
           row_number: number
           state_id: string
           status?: Database["public"]["Enums"]["import_row_status"]
@@ -189,7 +193,9 @@ export type Database = {
           id?: string
           import_job_id?: string
           participant_id?: string | null
+          participant_reference?: string | null
           passport_filename?: string | null
+          requires_manual_review?: boolean
           row_number?: number
           state_id?: string
           status?: Database["public"]["Enums"]["import_row_status"]
@@ -228,6 +234,11 @@ export type Database = {
           status: Database["public"]["Enums"]["bulk_job_status"]
           total_rows: number
           updated_at: string
+          validation_completed_at: string | null
+          validation_input_hash: string | null
+          validation_run_id: string | null
+          validation_started_at: string | null
+          validation_summary: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -244,6 +255,11 @@ export type Database = {
           status?: Database["public"]["Enums"]["bulk_job_status"]
           total_rows?: number
           updated_at?: string
+          validation_completed_at?: string | null
+          validation_input_hash?: string | null
+          validation_run_id?: string | null
+          validation_started_at?: string | null
+          validation_summary?: Json | null
         }
         Update: {
           completed_at?: string | null
@@ -259,6 +275,11 @@ export type Database = {
           status?: Database["public"]["Enums"]["bulk_job_status"]
           total_rows?: number
           updated_at?: string
+          validation_completed_at?: string | null
+          validation_input_hash?: string | null
+          validation_run_id?: string | null
+          validation_started_at?: string | null
+          validation_summary?: Json | null
         }
         Relationships: [
           {
@@ -1381,6 +1402,35 @@ export type Database = {
         Args: { p_participant_id: string }
         Returns: string
       }
+      begin_import_validation: {
+        Args: { p_input_hash: string; p_job_id: string; p_total_rows: number }
+        Returns: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          file_name: string
+          file_path: string | null
+          id: string
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_rows: number
+          updated_at: string
+          validation_completed_at: string | null
+          validation_input_hash: string | null
+          validation_run_id: string | null
+          validation_started_at: string | null
+          validation_summary: Json | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "import_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       cancel_import_job: {
         Args: { p_job_id: string }
         Returns: {
@@ -1397,6 +1447,11 @@ export type Database = {
           status: Database["public"]["Enums"]["bulk_job_status"]
           total_rows: number
           updated_at: string
+          validation_completed_at: string | null
+          validation_input_hash: string | null
+          validation_run_id: string | null
+          validation_started_at: string | null
+          validation_summary: Json | null
         }
         SetofOptions: {
           from: "*"
@@ -1429,6 +1484,55 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      check_bulk_participant_duplicates: {
+        Args: { p_candidates: Json; p_edition_id: string; p_state_id: string }
+        Returns: Json
+      }
+      complete_import_validation: {
+        Args: { p_job_id: string; p_validation_run_id: string }
+        Returns: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          file_name: string
+          file_path: string | null
+          id: string
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_rows: number
+          updated_at: string
+          validation_completed_at: string | null
+          validation_input_hash: string | null
+          validation_run_id: string | null
+          validation_started_at: string | null
+          validation_summary: Json | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "import_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_and_begin_import_validation: {
+        Args: {
+          p_edition_id: string
+          p_state_id: string
+          p_file_name: string
+          p_total_rows: number
+          p_input_hash: string
+        }
+        Returns: Database["public"]["Tables"]["import_jobs"]["Row"]
+        SetofOptions: {
+          from: "*"
+          to: "import_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_import_job: {
         Args: { p_edition_id: string; p_file_name: string; p_state_id: string }
         Returns: {
@@ -1445,6 +1549,11 @@ export type Database = {
           status: Database["public"]["Enums"]["bulk_job_status"]
           total_rows: number
           updated_at: string
+          validation_completed_at: string | null
+          validation_input_hash: string | null
+          validation_run_id: string | null
+          validation_started_at: string | null
+          validation_summary: Json | null
         }
         SetofOptions: {
           from: "*"
@@ -1478,6 +1587,39 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "photo_upload_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      fail_import_validation: {
+        Args: {
+          p_job_id: string
+          p_reason_code: string
+          p_validation_run_id: string
+        }
+        Returns: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          file_name: string
+          file_path: string | null
+          id: string
+          started_at: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["bulk_job_status"]
+          total_rows: number
+          updated_at: string
+          validation_completed_at: string | null
+          validation_input_hash: string | null
+          validation_run_id: string | null
+          validation_started_at: string | null
+          validation_summary: Json | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "import_jobs"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1720,6 +1862,10 @@ export type Database = {
           verified_at: string
           verified_by: string
         }[]
+      }
+      save_import_validation_rows: {
+        Args: { p_job_id: string; p_rows: Json; p_validation_run_id: string }
+        Returns: number
       }
       update_participant: {
         Args: {

@@ -32,6 +32,7 @@ import {
 
 import {
   calculateImportProgress,
+  calculatePercentage,
   isCancellableJob,
 } from "../utils/job-progress";
 
@@ -40,6 +41,7 @@ import type {
   ImportJob,
 } from "../types/bulk-management.types";
 
+import { importValidationSummarySchema } from "@/features/imports/schemas/import-validation-persistence.schema";
 import { JobStatusBadge } from "./job-status-badge";
 import { JobProgressBar } from "./job-progress-bar";
 
@@ -103,6 +105,23 @@ function ImportProgressDetails({
   const progress = query.data;
   const counts = progress.counts;
 
+  const isValidationStage =
+    progress.status === "VALIDATING" ||
+    progress.status === "READY" ||
+    ((progress.status === "FAILED" || progress.status === "CANCELLED") && !progress.startedAt);
+  const validated = counts.validRows + counts.invalidRows + counts.duplicateRows;
+
+  if (isValidationStage) {
+    return (
+      <JobProgressBar
+        percentage={calculatePercentage(validated, progress.totalRows)}
+        processed={validated}
+        total={progress.totalRows}
+        label="Validation progress"
+      />
+    );
+  }
+
   const processed =
     counts.importedRows +
     counts.failedRows +
@@ -118,6 +137,16 @@ function ImportProgressDetails({
       successful={counts.importedRows}
       label="Registration progress"
     />
+  );
+}
+
+function ImportValidationHistorySummary({ job }: { job: ImportJob }) {
+  const result = importValidationSummarySchema.safeParse(job.validation_summary);
+  if (!result.success) return null;
+  return (
+    <p className="mt-1 text-xs text-muted-foreground">
+      {result.data.readyParticipants} eligible · {result.data.participantsRequiringReview} review
+    </p>
   );
 }
 
@@ -265,6 +294,7 @@ export function ImportJobHistory({
 
                     <TableCell>
                       <JobStatusBadge status={job.status} />
+                      <ImportValidationHistorySummary job={job} />
                     </TableCell>
 
                     <TableCell>
