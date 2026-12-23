@@ -35,6 +35,18 @@ import {
   PhotoMatchingList,
 } from "./photo-matching-list";
 
+import {
+  SecureBulkPhotoUpload,
+} from "./secure-bulk-photo-upload";
+
+import type {
+  MatchedPhoto,
+} from "../types/photo-matching.types";
+
+import type {
+  BulkPhotoUploadContext,
+} from "../types/bulk-photo-upload.types";
+
 interface PhotoMatchingPanelProps {
   photos: SelectedPhoto[];
 
@@ -44,6 +56,11 @@ interface PhotoMatchingPanelProps {
 
   initialStateId?: string;
 
+  uploadMethod?:
+  | "MULTIPLE_FILES"
+  | "FOLDER"
+  | "ZIP";
+
   onBack: () => void;
 }
 
@@ -52,6 +69,7 @@ export function PhotoMatchingPanel({
   options,
   initialImportJobId = "",
   initialStateId = "",
+  uploadMethod = "MULTIPLE_FILES",
   onBack,
 }: PhotoMatchingPanelProps) {
   const [stateId, setStateId] =
@@ -64,6 +82,13 @@ export function PhotoMatchingPanel({
           ? options.states[0].id
           : ""
     );
+
+  const [uploadSession, setUploadSession] =
+    useState<{
+      matches: MatchedPhoto[];
+
+      context: BulkPhotoUploadContext;
+    } | null>(null);
 
   const [importJobId, setImportJobId] =
     useState(initialImportJobId);
@@ -179,6 +204,54 @@ export function PhotoMatchingPanel({
     } else {
       resetMatching();
     }
+  }
+
+  function continueToUpload() {
+    if (
+      !context ||
+      readyMatches.length === 0 ||
+      isLoading
+    ) {
+      return;
+    }
+
+    const excluded =
+      matches.length - readyMatches.length;
+
+    if (
+      excluded > 0 &&
+      !window.confirm(
+        `${excluded} photographs are not ready and will be excluded. Continue with ${readyMatches.length} photographs?`
+      )
+    ) {
+      return;
+    }
+
+    setUploadSession({
+      matches: [...readyMatches],
+
+      context: {
+        stateId: context.stateId,
+
+        editionId: context.editionId,
+
+        importJobId: context.importJobId,
+      },
+    });
+  }
+
+
+  if (uploadSession) {
+    return (
+      <SecureBulkPhotoUpload
+        matches={uploadSession.matches}
+        context={uploadSession.context}
+        uploadMethod={uploadMethod}
+        onBack={() =>
+          setUploadSession(null)
+        }
+      />
+    );
   }
 
   return (
@@ -307,7 +380,11 @@ export function PhotoMatchingPanel({
 
             <Button
               type="button"
-              disabled
+              disabled={
+                isLoading ||
+                readyMatches.length === 0
+              }
+              onClick={continueToUpload}
             >
               Continue to secure upload
             </Button>
@@ -316,10 +393,10 @@ export function PhotoMatchingPanel({
       )}
 
       <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-        Photograph assignments are currently
-        retained in browser memory. No photographs
-        or assignments have been saved to the
-        database by this matching workflow.
+        Review all photograph assignments before
+        continuing. The server will independently
+        validate the assignments and verify the
+        uploaded photograph content.
       </p>
     </section>
   );

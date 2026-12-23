@@ -939,10 +939,13 @@ export type Database = {
       }
       photo_upload_job_items: {
         Row: {
+          client_photo_id: string | null
           content_type: string | null
           created_at: string
+          document_id: string | null
           edition_id: string
           error_message: string | null
+          expected_current_document_id: string | null
           file_hash: string | null
           file_size: number | null
           id: string
@@ -950,6 +953,7 @@ export type Database = {
           original_filename: string
           participant_id: string | null
           photo_upload_job_id: string
+          replace_existing_photo: boolean
           retry_count: number
           state_id: string
           status: Database["public"]["Enums"]["photo_upload_item_status"]
@@ -959,10 +963,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_photo_id?: string | null
           content_type?: string | null
           created_at?: string
+          document_id?: string | null
           edition_id: string
           error_message?: string | null
+          expected_current_document_id?: string | null
           file_hash?: string | null
           file_size?: number | null
           id?: string
@@ -972,6 +979,7 @@ export type Database = {
           original_filename: string
           participant_id?: string | null
           photo_upload_job_id: string
+          replace_existing_photo?: boolean
           retry_count?: number
           state_id: string
           status?: Database["public"]["Enums"]["photo_upload_item_status"]
@@ -980,10 +988,13 @@ export type Database = {
           uploaded_at?: string | null
         }
         Update: {
+          client_photo_id?: string | null
           content_type?: string | null
           created_at?: string
+          document_id?: string | null
           edition_id?: string
           error_message?: string | null
+          expected_current_document_id?: string | null
           file_hash?: string | null
           file_size?: number | null
           id?: string
@@ -993,6 +1004,7 @@ export type Database = {
           original_filename?: string
           participant_id?: string | null
           photo_upload_job_id?: string
+          replace_existing_photo?: boolean
           retry_count?: number
           state_id?: string
           status?: Database["public"]["Enums"]["photo_upload_item_status"]
@@ -1015,10 +1027,25 @@ export type Database = {
             referencedRelation: "participants"
             referencedColumns: ["id", "state_id", "edition_id"]
           },
+          {
+            foreignKeyName: "photo_upload_job_items_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "participant_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_upload_job_items_expected_current_document_id_fkey"
+            columns: ["expected_current_document_id"]
+            isOneToOne: false
+            referencedRelation: "participant_documents"
+            referencedColumns: ["id"]
+          },
         ]
       }
       photo_upload_jobs: {
         Row: {
+          client_request_id: string | null
           completed_at: string | null
           created_at: string
           created_by: string
@@ -1026,6 +1053,7 @@ export type Database = {
           error_message: string | null
           id: string
           import_job_id: string | null
+          request_payload: Json | null
           started_at: string | null
           state_id: string
           status: Database["public"]["Enums"]["bulk_job_status"]
@@ -1035,6 +1063,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_request_id?: string | null
           completed_at?: string | null
           created_at?: string
           created_by: string
@@ -1042,6 +1071,7 @@ export type Database = {
           error_message?: string | null
           id?: string
           import_job_id?: string | null
+          request_payload?: Json | null
           started_at?: string | null
           state_id: string
           status?: Database["public"]["Enums"]["bulk_job_status"]
@@ -1050,6 +1080,7 @@ export type Database = {
           upload_method?: Database["public"]["Enums"]["photo_upload_method"]
         }
         Update: {
+          client_request_id?: string | null
           completed_at?: string | null
           created_at?: string
           created_by?: string
@@ -1057,6 +1088,7 @@ export type Database = {
           error_message?: string | null
           id?: string
           import_job_id?: string | null
+          request_payload?: Json | null
           started_at?: string | null
           state_id?: string
           status?: Database["public"]["Enums"]["bulk_job_status"]
@@ -1463,6 +1495,7 @@ export type Database = {
       cancel_photo_upload_job: {
         Args: { p_job_id: string }
         Returns: {
+          client_request_id: string | null
           completed_at: string | null
           created_at: string
           created_by: string
@@ -1470,6 +1503,7 @@ export type Database = {
           error_message: string | null
           id: string
           import_job_id: string | null
+          request_payload: Json | null
           started_at: string | null
           state_id: string
           status: Database["public"]["Enums"]["bulk_job_status"]
@@ -1486,6 +1520,10 @@ export type Database = {
       }
       check_bulk_participant_duplicates: {
         Args: { p_candidates: Json; p_edition_id: string; p_state_id: string }
+        Returns: Json
+      }
+      complete_bulk_photo_upload_job: {
+        Args: { p_job_id: string }
         Returns: Json
       }
       complete_import_validation: {
@@ -1589,6 +1627,7 @@ export type Database = {
           p_upload_method: Database["public"]["Enums"]["photo_upload_method"]
         }
         Returns: {
+          client_request_id: string | null
           completed_at: string | null
           created_at: string
           created_by: string
@@ -1596,6 +1635,7 @@ export type Database = {
           error_message: string | null
           id: string
           import_job_id: string | null
+          request_payload: Json | null
           started_at: string | null
           state_id: string
           status: Database["public"]["Enums"]["bulk_job_status"]
@@ -1619,6 +1659,10 @@ export type Database = {
           p_validation_run_id: string
         }
         Returns: Json
+      }
+      fail_bulk_photo_upload_item: {
+        Args: { p_actor_id: string; p_item_id: string }
+        Returns: undefined
       }
       fail_import_validation: {
         Args: {
@@ -1657,7 +1701,19 @@ export type Database = {
         Args: { p_document_id: string }
         Returns: undefined
       }
+      fail_participant_document_upload_internal: {
+        Args: { p_document_id: string }
+        Returns: undefined
+      }
+      finalize_bulk_photo_upload_item: {
+        Args: { p_actor_id: string; p_item_id: string; p_verified_hash: string }
+        Returns: string
+      }
       finalize_participant_document_upload: {
+        Args: { p_document_id: string; p_expected_current_document_id?: string }
+        Returns: undefined
+      }
+      finalize_participant_document_upload_internal: {
         Args: { p_document_id: string; p_expected_current_document_id?: string }
         Returns: undefined
       }
@@ -1737,6 +1793,31 @@ export type Database = {
       mark_participant_document_storage_deleted: {
         Args: { p_document_id: string }
         Returns: undefined
+      }
+      mark_participant_document_storage_deleted_internal: {
+        Args: { p_document_id: string }
+        Returns: undefined
+      }
+      prepare_bulk_photo_upload_job: {
+        Args: {
+          p_edition_id: string
+          p_import_job_id: string
+          p_items: Json
+          p_state_id: string
+          p_upload_method: Database["public"]["Enums"]["photo_upload_method"]
+        }
+        Returns: Json
+      }
+      prepare_bulk_photo_upload_job_idempotent: {
+        Args: {
+          p_edition_id: string
+          p_import_job_id: string
+          p_items: Json
+          p_request_id: string
+          p_state_id: string
+          p_upload_method: Database["public"]["Enums"]["photo_upload_method"]
+        }
+        Returns: Json
       }
       record_participant_thumbprint_capture: {
         Args: {
@@ -1851,6 +1932,10 @@ export type Database = {
           exemption_status: string
         }[]
       }
+      reserve_bulk_photo_upload_item: {
+        Args: { p_file_hash: string; p_file_size: number; p_item_id: string }
+        Returns: Json
+      }
       reserve_participant_document_upload: {
         Args: {
           p_content_type: string
@@ -1895,6 +1980,10 @@ export type Database = {
       save_import_validation_rows: {
         Args: { p_job_id: string; p_rows: Json; p_validation_run_id: string }
         Returns: number
+      }
+      skip_bulk_photo_upload_item: {
+        Args: { p_item_id: string }
+        Returns: undefined
       }
       update_participant: {
         Args: {

@@ -59,6 +59,8 @@ export function PhotoSelectionPanel({
 
     validPhotos,
 
+    selectionMethod,
+
     summary,
 
     isValidating,
@@ -96,6 +98,9 @@ export function PhotoSelectionPanel({
           options={options}
           initialImportJobId={initialImportJobId}
           initialStateId={initialStateId}
+          uploadMethod={
+            selectionMethod ?? "MULTIPLE_FILES"
+          }
           onBack={() =>
             setStep("SELECTION")
           }
