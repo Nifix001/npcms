@@ -35,6 +35,10 @@ import {
   PhotoMatchingPanel,
 } from "./photo-matching-panel";
 
+import {
+  ZipPhotoDropzone,
+} from "./zip-photo-dropzone";
+
 interface PhotoSelectionPanelProps {
   canUpload: boolean;
 
@@ -54,6 +58,12 @@ export function PhotoSelectionPanel({
   const [step, setStep] = useState<
     "SELECTION" | "MATCHING"
   >("SELECTION");
+
+  const [uploadMode, setUploadMode] =
+  useState<"DIRECT" | "ZIP">(
+    "DIRECT"
+  );
+
   const {
     photos,
 
@@ -147,14 +157,54 @@ export function PhotoSelectionPanel({
           </p>
         </div>
       </div>
+<div className="space-y-4">
+  <div className="flex flex-wrap gap-2">
+    <Button
+      type="button"
+      variant={
+        uploadMode === "DIRECT"
+          ? "default"
+          : "outline"
+      }
+      disabled={isValidating}
+      onClick={() =>
+        setUploadMode("DIRECT")
+      }
+    >
+      Photographs or folder
+    </Button>
 
-      <PhotoDropzone
-        disabled={!canUpload}
-        isValidating={isValidating}
-        onFilesSelected={(files, method) =>
-          void addFiles(files, method)
-        }
-      />
+    <Button
+      type="button"
+      variant={
+        uploadMode === "ZIP"
+          ? "default"
+          : "outline"
+      }
+      disabled={isValidating}
+      onClick={() =>
+        setUploadMode("ZIP")
+      }
+    >
+      ZIP archive
+    </Button>
+  </div>
+
+  {uploadMode === "DIRECT" ? (
+    <PhotoDropzone
+      disabled={isValidating}
+      isValidating={isValidating}
+      onFilesSelected={addFiles}
+    />
+  ) : (
+    <ZipPhotoDropzone
+      disabled={isValidating}
+      onFilesSelected={(files) =>
+        addFiles(files, "ZIP")
+      }
+    />
+  )}
+</div>
 
       {error && (
         <div

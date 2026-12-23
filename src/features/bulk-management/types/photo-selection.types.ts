@@ -11,7 +11,8 @@ export type SupportedPhotoMimeType =
 
 export type PhotoSelectionMethod =
   | "MULTIPLE_FILES"
-  | "FOLDER";
+  | "FOLDER"
+  | "ZIP";
 
 export type PhotoSelectionStatus =
   | "VALID"

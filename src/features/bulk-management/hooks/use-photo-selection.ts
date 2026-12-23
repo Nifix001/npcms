@@ -74,10 +74,12 @@ export function usePhotoSelection() {
   const [photos, setPhotos] =
     useState<SelectedPhoto[]>([]);
 
-  const [selectionMethod, setSelectionMethod] =
-    useState<PhotoSelectionMethod>(
-      "MULTIPLE_FILES"
-    );
+  const [
+    selectionMethod,
+    setSelectionMethod,
+  ] = useState<PhotoSelectionMethod | null>(
+    null
+  );
 
   const [isValidating, setIsValidating] =
     useState(false);
@@ -130,7 +132,8 @@ export function usePhotoSelection() {
   const addFiles = useCallback(
     async (
       files: File[],
-      method: PhotoSelectionMethod
+      method: PhotoSelectionMethod =
+        "MULTIPLE_FILES"
     ) => {
       if (
         busyRef.current ||
@@ -348,7 +351,7 @@ export function usePhotoSelection() {
       setIsValidating(false);
 
       setSelectionMethod(
-        "MULTIPLE_FILES"
+        null
       );
 
       setProgress({
