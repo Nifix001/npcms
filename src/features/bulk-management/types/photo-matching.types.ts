@@ -35,6 +35,8 @@ export interface PhotoParticipantCandidate {
   schoolName: string;
 
   hasExistingPhoto: boolean;
+
+  currentPhotoDocumentId: string | null;
 }
 
 export interface PhotoImportMapping {

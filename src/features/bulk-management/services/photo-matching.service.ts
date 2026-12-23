@@ -283,6 +283,8 @@ export async function getPhotoMatchingContext(
           ) ?? "School unavailable",
 
         hasExistingPhoto: false,
+
+        currentPhotoDocumentId: null,
       });
     }
 
@@ -313,7 +315,7 @@ export async function getPhotoMatchingContext(
     );
 
   const existingPhotoIds =
-    new Set<string>();
+    new Map<string, string>();
 
   const batchSize =
     PHOTO_MATCHING_LIMITS
@@ -333,15 +335,14 @@ export async function getPhotoMatchingContext(
         (participant) => participant.id
       );
 
-    const {
-      data,
-      error,
-    } = await supabase
+    const { data, error } = await supabase
       .from("participant_documents")
-      .select("participant_id")
+      .select("id, participant_id")
       .eq("state_id", stateId)
       .eq("document_type", "PASSPORT_PHOTO")
+      .eq("upload_status", "READY")
       .eq("is_current", true)
+      .is("storage_deleted_at", null)
       .in("participant_id", ids);
 
     if (error) {
@@ -349,8 +350,9 @@ export async function getPhotoMatchingContext(
     }
 
     for (const document of data ?? []) {
-      existingPhotoIds.add(
-        document.participant_id
+      existingPhotoIds.set(
+        document.participant_id,
+        document.id
       );
     }
   }
@@ -360,9 +362,11 @@ export async function getPhotoMatchingContext(
       ...participant,
 
       hasExistingPhoto:
-        existingPhotoIds.has(
-          participant.id
-        ),
+        existingPhotoIds.has(participant.id),
+
+      currentPhotoDocumentId:
+        existingPhotoIds.get(participant.id) ??
+        null,
     })
   );
 
