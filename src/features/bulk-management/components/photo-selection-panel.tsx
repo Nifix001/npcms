@@ -25,15 +25,39 @@ import {
   PhotoSelectionList,
 } from "./photo-selection-list";
 
+import { useState } from "react";
+
+import type {
+  BulkJobOptions,
+} from "../types/bulk-job-options.types";
+
+import {
+  PhotoMatchingPanel,
+} from "./photo-matching-panel";
+
 interface PhotoSelectionPanelProps {
   canUpload: boolean;
+
+  options: BulkJobOptions;
+
+  initialImportJobId?: string;
+
+  initialStateId?: string;
 }
 
 export function PhotoSelectionPanel({
   canUpload,
+  options,
+  initialImportJobId = "",
+  initialStateId = "",
 }: PhotoSelectionPanelProps) {
+  const [step, setStep] = useState<
+    "SELECTION" | "MATCHING"
+  >("SELECTION");
   const {
     photos,
+
+    validPhotos,
 
     summary,
 
@@ -57,14 +81,27 @@ export function PhotoSelectionPanel({
   const progressPercentage =
     progress.totalFiles > 0
       ? Math.round(
-          (
-            progress.processedFiles /
-            progress.totalFiles
-          ) * 100
-        )
+        (
+          progress.processedFiles /
+          progress.totalFiles
+        ) * 100
+      )
       : 0;
 
   if (!canUpload) {
+    if (step === "MATCHING") {
+      return (
+        <PhotoMatchingPanel
+          photos={validPhotos}
+          options={options}
+          initialImportJobId={initialImportJobId}
+          initialStateId={initialStateId}
+          onBack={() =>
+            setStep("SELECTION")
+          }
+        />
+      );
+    }
     return (
       <section className="rounded-lg border bg-card p-5">
         <div className="flex items-start gap-3">
@@ -241,7 +278,14 @@ export function PhotoSelectionPanel({
 
             <Button
               type="button"
-              disabled
+              disabled={
+                isValidating ||
+                summary.validFiles === 0 ||
+                summary.invalidFiles > 0
+              }
+              onClick={() =>
+                setStep("MATCHING")
+              }
             >
               Continue to matching
             </Button>
@@ -249,16 +293,10 @@ export function PhotoSelectionPanel({
         </>
       )}
 
-      <div className="rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-        Selected photographs remain in
-        your browser during preparation.
-
-        No photographs are uploaded to
-        Supabase at this stage.
-
-        Refreshing or leaving this page
-        will clear the current selection.
-      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Resolve invalid photographs before
+        proceeding to participant matching.
+      </p>
     </section>
   );
 }

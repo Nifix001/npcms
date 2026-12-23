@@ -69,11 +69,15 @@ import {
 interface PhotoManagementPageProps {
   initialParticipantId?: string;
   options: BulkJobOptions;
+  initialImportJobId?: string;
+  initialStateId?: string;
 }
 
 export function PhotoManagementPage({
   initialParticipantId = "",
   options,
+  initialImportJobId = "",
+  initialStateId = "",
 }: PhotoManagementPageProps) {
   const { admin, isNationalAdmin } = useAdmin();
 
@@ -199,6 +203,9 @@ export function PhotoManagementPage({
           admin.role,
           PERMISSIONS.PHOTOS_UPLOAD
         )}
+        options={options}
+        initialImportJobId={initialImportJobId}
+        initialStateId={initialStateId}
       />
       <PhotoUploadJobHistory
         states={options.states}
