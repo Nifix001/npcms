@@ -955,6 +955,7 @@ export type Database = {
           photo_upload_job_id: string
           replace_existing_photo: boolean
           retry_count: number
+          retry_of_item_id: string | null
           state_id: string
           status: Database["public"]["Enums"]["photo_upload_item_status"]
           storage_path: string | null
@@ -981,6 +982,7 @@ export type Database = {
           photo_upload_job_id: string
           replace_existing_photo?: boolean
           retry_count?: number
+          retry_of_item_id?: string | null
           state_id: string
           status?: Database["public"]["Enums"]["photo_upload_item_status"]
           storage_path?: string | null
@@ -1006,6 +1008,7 @@ export type Database = {
           photo_upload_job_id?: string
           replace_existing_photo?: boolean
           retry_count?: number
+          retry_of_item_id?: string | null
           state_id?: string
           status?: Database["public"]["Enums"]["photo_upload_item_status"]
           storage_path?: string | null
@@ -1041,6 +1044,13 @@ export type Database = {
             referencedRelation: "participant_documents"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "photo_upload_job_items_retry_of_item_id_fkey"
+            columns: ["retry_of_item_id"]
+            isOneToOne: false
+            referencedRelation: "photo_upload_job_items"
+            referencedColumns: ["id"]
+          },
         ]
       }
       photo_upload_jobs: {
@@ -1054,6 +1064,7 @@ export type Database = {
           id: string
           import_job_id: string | null
           request_payload: Json | null
+          retry_of_job_id: string | null
           started_at: string | null
           state_id: string
           status: Database["public"]["Enums"]["bulk_job_status"]
@@ -1072,6 +1083,7 @@ export type Database = {
           id?: string
           import_job_id?: string | null
           request_payload?: Json | null
+          retry_of_job_id?: string | null
           started_at?: string | null
           state_id: string
           status?: Database["public"]["Enums"]["bulk_job_status"]
@@ -1089,6 +1101,7 @@ export type Database = {
           id?: string
           import_job_id?: string | null
           request_payload?: Json | null
+          retry_of_job_id?: string | null
           started_at?: string | null
           state_id?: string
           status?: Database["public"]["Enums"]["bulk_job_status"]
@@ -1116,6 +1129,13 @@ export type Database = {
             columns: ["edition_id"]
             isOneToOne: false
             referencedRelation: "championship_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_upload_jobs_retry_of_job_id_fkey"
+            columns: ["retry_of_job_id"]
+            isOneToOne: false
+            referencedRelation: "photo_upload_jobs"
             referencedColumns: ["id"]
           },
           {
@@ -1312,6 +1332,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      abandon_bulk_photo_item: { Args: { p_item_id: string }; Returns: Json }
       admin_create_championship_event: {
         Args: {
           p_age_category: string
@@ -1504,6 +1525,7 @@ export type Database = {
           id: string
           import_job_id: string | null
           request_payload: Json | null
+          retry_of_job_id: string | null
           started_at: string | null
           state_id: string
           status: Database["public"]["Enums"]["bulk_job_status"]
@@ -1619,6 +1641,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_photo_retry_job: {
+        Args: { p_source_job_id: string }
+        Returns: Json
+      }
       create_photo_upload_job: {
         Args: {
           p_edition_id: string
@@ -1636,6 +1662,7 @@ export type Database = {
           id: string
           import_job_id: string | null
           request_payload: Json | null
+          retry_of_job_id: string | null
           started_at: string | null
           state_id: string
           status: Database["public"]["Enums"]["bulk_job_status"]
@@ -1819,6 +1846,7 @@ export type Database = {
         }
         Returns: Json
       }
+      record_bulk_photo_retry: { Args: { p_item_id: string }; Returns: number }
       record_participant_thumbprint_capture: {
         Args: {
           p_capture_source: string

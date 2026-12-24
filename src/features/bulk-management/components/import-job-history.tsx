@@ -68,6 +68,10 @@ import {
 
 import { CancelJobDialog } from "./cancel-job-dialog";
 
+import {
+  ImportJobRowDetails,
+} from "./import-job-row-details";
+
 interface ImportJobHistoryProps {
   states?: JobFilterOption[];
   editions?: JobFilterOption[];
@@ -167,6 +171,9 @@ export function ImportJobHistory({
   const [selectedJob, setSelectedJob] =
     useState<ImportJob | null>(null);
 
+  const [selectedImportJobId, setSelectedImportJobId] =
+    useState<string | null>(null);
+
   const query = useImportJobs(admin.id, filters);
   const cancelMutation = useCancelImportJob(admin.id);
 
@@ -220,9 +227,8 @@ export function ImportJobHistory({
             onClick={() => void query.refetch()}
           >
             <RefreshCw
-              className={`mr-2 size-4 ${
-                query.isFetching ? "animate-spin" : ""
-              }`}
+              className={`mr-2 size-4 ${query.isFetching ? "animate-spin" : ""
+                }`}
             />
             Refresh
           </Button>
@@ -349,7 +355,24 @@ export function ImportJobHistory({
                         </span>
                       )}
                     </TableCell>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setSelectedImportJobId(
+                          (previous) =>
+                            previous === job.id
+                              ? null
+                              : job.id
+                        )
+                      }
+                    >
+                      {selectedImportJobId === job.id
+                        ? "Hide rows"
+                        : "View rows"}
+                    </Button>
                   </TableRow>
+
                 ))}
               </TableBody>
             </Table>
@@ -370,6 +393,14 @@ export function ImportJobHistory({
                 page,
               }));
             }}
+          />
+        )}
+
+        {selectedImportJobId && (
+          <ImportJobRowDetails
+            key={`${admin.id}:${selectedImportJobId}`}
+            adminId={admin.id}
+            jobId={selectedImportJobId}
           />
         )}
 

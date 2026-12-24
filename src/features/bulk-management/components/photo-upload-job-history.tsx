@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -69,6 +68,10 @@ import {
 
 import { CancelJobDialog } from "./cancel-job-dialog";
 
+import {
+  PhotoJobRecovery,
+} from "./photo-job-recovery";
+
 interface PhotoUploadJobHistoryProps {
   states?: JobFilterOption[];
   editions?: JobFilterOption[];
@@ -128,6 +131,9 @@ export function PhotoUploadJobHistory({
   editions = [],
 }: PhotoUploadJobHistoryProps) {
   const { admin, isNationalAdmin } = useAdmin();
+
+  const [recoveryJobId, setRecoveryJobId] =
+    useState<string | null>(null);
 
   const [filters, setFilters] = useState<BulkJobFilters>({
     page: 1,
@@ -195,9 +201,8 @@ export function PhotoUploadJobHistory({
             onClick={() => void query.refetch()}
           >
             <RefreshCw
-              className={`mr-2 size-4 ${
-                query.isFetching ? "animate-spin" : ""
-              }`}
+              className={`mr-2 size-4 ${query.isFetching ? "animate-spin" : ""
+                }`}
             />
             Refresh
           </Button>
@@ -305,6 +310,21 @@ export function PhotoUploadJobHistory({
                     </TableCell>
 
                     <TableCell>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setRecoveryJobId((previous) =>
+                            previous === job.id
+                              ? null
+                              : job.id
+                          )
+                        }
+                      >
+                        {recoveryJobId === job.id
+                          ? "Hide details"
+                          : "View details"}
+                      </Button>
                       {isCancellableJob(job.status) ? (
                         <Button
                           variant="ghost"
@@ -329,6 +349,17 @@ export function PhotoUploadJobHistory({
           </div>
         )}
 
+        {recoveryJobId && (
+          <PhotoJobRecovery
+            key={`${admin.id}:${recoveryJobId}`}
+            adminId={admin.id}
+            jobId={recoveryJobId}
+            onRetryJobCreated={(newJobId) => {
+              setRecoveryJobId(newJobId);
+            }}
+          />
+        )}
+
         {query.data && !query.isError && (
           <JobHistoryPagination
             page={query.data.page}
@@ -338,6 +369,7 @@ export function PhotoUploadJobHistory({
             disabled={query.isFetching}
             onPageChange={(page) => {
               setExpandedJobId(null);
+              setRecoveryJobId(null);
               setFilters((previous) => ({
                 ...previous,
                 page,
