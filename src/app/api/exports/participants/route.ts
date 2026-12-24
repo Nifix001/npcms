@@ -35,17 +35,10 @@ import {
   PARTICIPANT_EXPORT_LIMITS,
 } from "@/features/exports/constants/participant-export.constants";
 
-
-export const runtime = "nodejs";
-
-export const dynamic = "force-dynamic";
-
 export const maxDuration = 60;
-
 
 const MAX_REQUEST_BYTES =
   32 * 1024;
-
 
 const ERROR_STATUS = {
   UNAUTHENTICATED: 401,
