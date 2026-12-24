@@ -18,6 +18,10 @@ import {
   AGGREGATE_REPORT_TYPES,
 } from "../constants/aggregate-export.constants";
 
+import {
+  COMPLIANCE_REPORT_TYPES,
+} from "../constants/compliance-export.constants";
+
 
 interface Props {
   configuration: ExportConfiguration;
@@ -194,10 +198,19 @@ export function ExportConfigurationSummary({
   const supportsDownload =
     configuration.fileFormat !== "PDF" &&
     (
-      configuration.reportType === "PARTICIPANTS" ||
+      configuration.reportType ===
+      "PARTICIPANTS" ||
+
       AGGREGATE_REPORT_TYPES.some(
         (report) =>
-          report === configuration.reportType
+          report ===
+          configuration.reportType
+      ) ||
+
+      COMPLIANCE_REPORT_TYPES.some(
+        (report) =>
+          report ===
+          configuration.reportType
       )
     );
 
