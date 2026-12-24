@@ -72,14 +72,18 @@ export function useExportJobs(
     staleTime: 0,
 
     refetchInterval: (query) => {
+      const jobs =
+        query.state.data?.data ?? [];
+
       const hasActiveJobs =
-        query.state.data?.data.some(
+        jobs.some(
           (job) =>
+            job.status === "PENDING" ||
             job.status === "PROCESSING"
         );
 
       return hasActiveJobs
-        ? EXPORT_LIMITS.JOB_POLL_INTERVAL_MS
+        ? 5000
         : false;
     },
   });

@@ -36,6 +36,11 @@ import type {
   ExportConfiguration,
 } from "../types/export-configuration.types";
 
+import {
+  requestSecureExport,
+  downloadStoredExport,
+} from "../utils/secure-export-client";
+
 interface Props {
   configuration: ExportConfiguration;
 }
@@ -121,92 +126,22 @@ export function ComplianceExportDownload({
     setIsDownloading(true);
 
     try {
-      const response = await fetch(
-        "/api/exports/compliance",
-        {
-          method: "POST",
-
-          credentials: "same-origin",
-
-          cache: "no-store",
-
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-
-          body: JSON.stringify({
-            configuration,
-
+      const result =
+        await requestSecureExport(
+          configuration,
+          {
             outstandingOnly:
               supportsOutstandingFilter &&
               outstandingOnly,
-          }),
-        }
+          }
+        );
+
+      await downloadStoredExport(
+        result.jobId
       );
 
-      if (!response.ok) {
-        const result =
-          await response.json()
-            .catch(() => null);
-
-        throw new Error(
-          result?.error ??
-          "Compliance report generation failed."
-        );
-      }
-
-      const blob =
-        await response.blob();
-
-      const disposition =
-        response.headers.get(
-          "content-disposition"
-        );
-
-      const fileName =
-        disposition?.match(
-          /filename="([^"]+)"/
-        )?.[1] ??
-        `NPCMS_${reportType}.${
-          isExcel ? "xlsx" : "csv"
-        }`;
-
-      const url =
-        URL.createObjectURL(blob);
-
-      const anchor =
-        document.createElement("a");
-
-      try {
-        anchor.href = url;
-
-        anchor.download = fileName;
-
-        document.body.appendChild(
-          anchor
-        );
-
-        anchor.click();
-      } finally {
-        anchor.remove();
-
-        window.setTimeout(
-          () =>
-            URL.revokeObjectURL(url),
-          1000
-        );
-      }
-
-      const recordCount =
-        response.headers.get(
-          "x-export-record-count"
-        );
-
       toast.success(
-        recordCount !== null
-          ? `Compliance report generated with ${recordCount} participant records.`
-          : "Compliance report generated."
+        `Compliance report generated with ${result.totalRecords} participant records.`
       );
 
       setConfirmed(false);
@@ -214,7 +149,7 @@ export function ComplianceExportDownload({
       toast.error(
         error instanceof Error
           ? error.message
-          : "Unable to generate report."
+          : "Unable to generate compliance report."
       );
     } finally {
       busyRef.current = false;
@@ -241,7 +176,7 @@ export function ComplianceExportDownload({
 
   const columns =
     COMPLIANCE_REPORT_COLUMNS[
-      reportType
+    reportType
     ];
 
   return (
@@ -438,7 +373,7 @@ export function ComplianceExportDownload({
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <p className="text-xs text-muted-foreground">
           {outstandingOnly &&
-          supportsOutstandingFilter
+            supportsOutstandingFilter
             ? "Outstanding requirements only"
             : "All matching participants"}
         </p>
@@ -463,9 +398,8 @@ export function ComplianceExportDownload({
 
           {isDownloading
             ? "Generating report..."
-            : `Download ${
-                isExcel ? "Excel" : "CSV"
-              }`}
+            : `Download ${isExcel ? "Excel" : "CSV"
+            }`}
         </Button>
       </div>
     </section>

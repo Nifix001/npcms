@@ -35,6 +35,11 @@ import type {
   ExportConfiguration,
 } from "../types/export-configuration.types";
 
+import {
+  requestSecureExport,
+  downloadStoredExport,
+} from "../utils/secure-export-client";
+
 interface Props {
   configuration: ExportConfiguration;
 }
@@ -97,88 +102,17 @@ export function AggregateExportDownload({
     setIsDownloading(true);
 
     try {
-      const response = await fetch(
-        "/api/exports/aggregate",
-        {
-          method: "POST",
+      const result =
+        await requestSecureExport(
+          configuration
+        );
 
-          credentials: "same-origin",
-
-          cache: "no-store",
-
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-
-          body: JSON.stringify({
-            configuration,
-          }),
-        }
+      await downloadStoredExport(
+        result.jobId
       );
 
-      if (!response.ok) {
-        const result =
-          await response.json()
-            .catch(() => null);
-
-        throw new Error(
-          result?.error ??
-          "Report generation failed."
-        );
-      }
-
-      const blob =
-        await response.blob();
-
-      const disposition =
-        response.headers.get(
-          "content-disposition"
-        );
-
-      const fileName =
-        disposition?.match(
-          /filename="([^"]+)"/
-        )?.[1] ??
-        `NPCMS_${reportType}.${
-          isExcel ? "xlsx" : "csv"
-        }`;
-
-      const url =
-        URL.createObjectURL(blob);
-
-      const anchor =
-        document.createElement("a");
-
-      try {
-        anchor.href = url;
-
-        anchor.download = fileName;
-
-        document.body.appendChild(
-          anchor
-        );
-
-        anchor.click();
-      } finally {
-        anchor.remove();
-
-        window.setTimeout(
-          () =>
-            URL.revokeObjectURL(url),
-          1000
-        );
-      }
-
-      const count =
-        response.headers.get(
-          "x-export-record-count"
-        );
-
       toast.success(
-        count !== null
-          ? `Report generated successfully with ${count} report rows.`
-          : "Report generated successfully."
+        `Report generated with ${result.totalRecords} report rows.`
       );
 
       setConfirmed(false);
@@ -351,9 +285,8 @@ export function AggregateExportDownload({
 
           {isDownloading
             ? "Generating report..."
-            : `Download ${
-                isExcel ? "Excel" : "CSV"
-              }`}
+            : `Download ${isExcel ? "Excel" : "CSV"
+            }`}
         </Button>
       </div>
     </section>

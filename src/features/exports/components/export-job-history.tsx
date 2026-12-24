@@ -2,6 +2,7 @@
 
 import {
   useState,
+  useEffect,
 } from "react";
 
 import {
@@ -40,6 +41,22 @@ import {
   ExportJobStatusBadge,
 } from "./export-job-status-badge";
 
+import {
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import {
+  exportJobKeys,
+} from "../hooks/use-export-jobs";
+
+import {
+  ExportHistoryDownloadButton,
+} from "./export-history-download-button";
+
+import {
+  EXPORT_HISTORY_UPDATED_EVENT,
+} from "../utils/secure-export-client";
+
 
 interface Props {
   scopeKey: string;
@@ -72,6 +89,32 @@ export function ExportJobHistory({
     useState<ExportJobStatus | "ALL">(
       "ALL"
     );
+
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    function refreshHistory() {
+      void queryClient.invalidateQueries({
+        queryKey:
+          exportJobKeys.admin(scopeKey),
+      });
+    }
+
+    window.addEventListener(
+      EXPORT_HISTORY_UPDATED_EVENT,
+      refreshHistory
+    );
+
+    return () => {
+      window.removeEventListener(
+        EXPORT_HISTORY_UPDATED_EVENT,
+        refreshHistory
+      );
+    };
+  }, [
+    queryClient,
+    scopeKey,
+  ]);
 
   const query = useExportJobs(
     scopeKey,
@@ -138,7 +181,7 @@ export function ExportJobHistory({
             onChange={(event) => {
               setStatus(
                 event.target.value as
-                  ExportJobStatus | "ALL"
+                ExportJobStatus | "ALL"
               );
 
               setPage(1);
@@ -261,7 +304,7 @@ export function ExportJobHistory({
                         <p className="font-medium">
                           {
                             EXPORT_REPORT_LABELS[
-                              job.report_type
+                            job.report_type
                             ]
                           }
                         </p>
@@ -276,7 +319,7 @@ export function ExportJobHistory({
                       <td className="p-3">
                         {
                           EXPORT_FORMAT_LABELS[
-                            job.file_format
+                          job.file_format
                           ]
                         }
                       </td>
@@ -298,22 +341,30 @@ export function ExportJobHistory({
                       </td>
 
                       <td className="p-3">
-                        {canCreate &&
-                        job.status === "PENDING" ? (
+                        {canCreate && job.status === "PENDING" ? (
                           <Button
                             size="sm"
                             variant="outline"
-                            disabled={
-                              cancelMutation.isPending
-                            }
+                            disabled={cancelMutation.isPending}
                             onClick={() =>
-                              void handleCancel(
-                                job.id
-                              )
+                              void handleCancel(job.id)
                             }
                           >
                             Cancel
                           </Button>
+                        ) : job.status === "COMPLETED" ? (
+                          <ExportHistoryDownloadButton
+                            jobId={job.id}
+                            expiresAt={job.expires_at}
+                          />
+                        ) : job.status === "FAILED" ? (
+                          <span className="text-xs text-muted-foreground">
+                            Generate again
+                          </span>
+                        ) : job.status === "EXPIRED" ? (
+                          <span className="text-xs text-muted-foreground">
+                            File expired
+                          </span>
                         ) : (
                           <span className="text-xs text-muted-foreground">
                             —
@@ -324,6 +375,7 @@ export function ExportJobHistory({
                   )
                 )}
               </tbody>
+              
             </table>
           </div>
 
@@ -363,7 +415,7 @@ export function ExportJobHistory({
                 size="sm"
                 disabled={
                   page >=
-                    query.data.totalPages ||
+                  query.data.totalPages ||
                   query.isFetching
                 }
                 onClick={() =>

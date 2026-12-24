@@ -31,6 +31,11 @@ import type {
   PdfPageOrientation,
 } from "../types/pdf-export.types";
 
+import {
+  requestSecureExport,
+  downloadStoredExport,
+} from "../utils/secure-export-client";
+
 interface Props {
   configuration: ExportConfiguration;
 }
@@ -47,16 +52,16 @@ export function PdfExportDownload({
 
   const supportsOutstanding =
     configuration.reportType ===
-      "VERIFICATION" ||
+    "VERIFICATION" ||
     configuration.reportType ===
-      "DOCUMENT_COMPLIANCE";
+    "DOCUMENT_COMPLIANCE";
 
   const [
     outstandingOnly,
     setOutstandingOnly,
   ] = useState(
     configuration.reportType ===
-      "DOCUMENT_COMPLIANCE"
+    "DOCUMENT_COMPLIANCE"
   );
 
   const [
@@ -91,82 +96,21 @@ export function PdfExportDownload({
     setIsDownloading(true);
 
     try {
-      const response = await fetch(
-        "/api/exports/pdf",
-        {
-          method: "POST",
-
-          credentials: "same-origin",
-
-          cache: "no-store",
-
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-
-          body: JSON.stringify({
-            configuration,
-
+      const result =
+        await requestSecureExport(
+          configuration,
+          {
             orientation,
 
             outstandingOnly:
               supportsOutstanding &&
               outstandingOnly,
-          }),
-        }
+          }
+        );
+
+      await downloadStoredExport(
+        result.jobId
       );
-
-      if (!response.ok) {
-        const result =
-          await response.json()
-            .catch(() => null);
-
-        throw new Error(
-          result?.error ??
-          "PDF generation failed."
-        );
-      }
-
-      const blob =
-        await response.blob();
-
-      const disposition =
-        response.headers.get(
-          "content-disposition"
-        );
-
-      const fileName =
-        disposition?.match(
-          /filename="([^"]+)"/
-        )?.[1] ??
-        "NPCMS_Report.pdf";
-
-      const url =
-        URL.createObjectURL(blob);
-
-      const anchor =
-        document.createElement("a");
-
-      try {
-        anchor.href = url;
-
-        anchor.download = fileName;
-
-        document.body.appendChild(
-          anchor
-        );
-
-        anchor.click();
-      } finally {
-        anchor.remove();
-
-        window.setTimeout(
-          () =>
-            URL.revokeObjectURL(url),
-          1000
-        );
-      }
 
       toast.success(
         "PDF report generated successfully."
@@ -207,7 +151,7 @@ export function PdfExportDownload({
           <p className="mt-1 text-xs text-muted-foreground">
             {
               EXPORT_REPORT_LABELS[
-                configuration.reportType
+              configuration.reportType
               ]
             }
           </p>
@@ -255,18 +199,16 @@ export function PdfExportDownload({
                   setConfirmed(false);
                 }}
 
-                className={`flex flex-col items-center gap-3 rounded-lg border p-4 transition-colors ${
-                  orientation === value
+                className={`flex flex-col items-center gap-3 rounded-lg border p-4 transition-colors ${orientation === value
                     ? "border-primary bg-primary/5"
                     : "hover:bg-muted/50"
-                }`}
+                  }`}
               >
                 <div
-                  className={`rounded-sm border-2 border-current ${
-                    value === "portrait"
+                  className={`rounded-sm border-2 border-current ${value === "portrait"
                       ? "h-14 w-10"
                       : "h-10 w-14"
-                  }`}
+                    }`}
                 />
 
                 <span className="text-sm font-medium capitalize">

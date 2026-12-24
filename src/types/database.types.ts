@@ -155,6 +155,43 @@ export type Database = {
           },
         ]
       }
+      export_download_events: {
+        Row: {
+          created_at: string
+          downloaded_by: string
+          export_job_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          downloaded_by: string
+          export_job_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          downloaded_by?: string
+          export_job_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "export_download_events_downloaded_by_fkey"
+            columns: ["downloaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "export_download_events_export_job_id_fkey"
+            columns: ["export_job_id"]
+            isOneToOne: false
+            referencedRelation: "export_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       export_jobs: {
         Row: {
           client_request_id: string
@@ -168,6 +205,8 @@ export type Database = {
           file_name: string | null
           file_size_bytes: number | null
           filters: NonNullable<Json>
+          generation_options: NonNullable<Json>
+          generation_token: string | null
           id: string
           report_type: Database["public"]["Enums"]["export_report_type"]
           started_at: string | null
@@ -191,6 +230,8 @@ export type Database = {
           file_name?: string | null
           file_size_bytes?: number | null
           filters?: NonNullable<Json>
+          generation_options?: NonNullable<Json>
+          generation_token?: string | null
           id?: string
           report_type: Database["public"]["Enums"]["export_report_type"]
           started_at?: string | null
@@ -213,6 +254,8 @@ export type Database = {
           file_name?: string | null
           file_size_bytes?: number | null
           filters?: NonNullable<Json>
+          generation_options?: NonNullable<Json>
+          generation_token?: string | null
           id?: string
           report_type?: Database["public"]["Enums"]["export_report_type"]
           started_at?: string | null
@@ -1590,6 +1633,8 @@ export type Database = {
           file_name: string | null
           file_size_bytes: number | null
           filters: NonNullable<Json>
+          generation_options: NonNullable<Json>
+          generation_token: string | null
           id: string
           report_type: Database["public"]["Enums"]["export_report_type"]
           started_at: string | null
@@ -1667,9 +1712,83 @@ export type Database = {
         Args: { p_candidates: Json; p_edition_id: string; p_state_id: string }
         Returns: Json
       }
+      claim_export_job: {
+        Args: { p_actor_id: string; p_job_id: string; p_options: Json }
+        Returns: {
+          client_request_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          expires_at: string | null
+          file_format: Database["public"]["Enums"]["export_file_format"]
+          file_name: string | null
+          file_size_bytes: number | null
+          filters: NonNullable<Json>
+          generation_options: NonNullable<Json>
+          generation_token: string | null
+          id: string
+          report_type: Database["public"]["Enums"]["export_report_type"]
+          started_at: string | null
+          state_id: string | null
+          status: Database["public"]["Enums"]["export_job_status"]
+          storage_deleted_at: string | null
+          storage_path: string | null
+          total_records: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "export_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       complete_bulk_photo_upload_job: {
         Args: { p_job_id: string }
         Returns: Json
+      }
+      complete_export_job: {
+        Args: {
+          p_actor_id: string
+          p_file_name: string
+          p_file_size: number
+          p_generation_token: string
+          p_job_id: string
+          p_storage_path: string
+          p_total_records: number
+        }
+        Returns: {
+          client_request_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          expires_at: string | null
+          file_format: Database["public"]["Enums"]["export_file_format"]
+          file_name: string | null
+          file_size_bytes: number | null
+          filters: NonNullable<Json>
+          generation_options: NonNullable<Json>
+          generation_token: string | null
+          id: string
+          report_type: Database["public"]["Enums"]["export_report_type"]
+          started_at: string | null
+          state_id: string | null
+          status: Database["public"]["Enums"]["export_job_status"]
+          storage_deleted_at: string | null
+          storage_path: string | null
+          total_records: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "export_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       complete_import_validation: {
         Args: { p_job_id: string; p_validation_run_id: string }
@@ -1756,6 +1875,8 @@ export type Database = {
           file_name: string | null
           file_size_bytes: number | null
           filters: NonNullable<Json>
+          generation_options: NonNullable<Json>
+          generation_token: string | null
           id: string
           report_type: Database["public"]["Enums"]["export_report_type"]
           started_at: string | null
@@ -1848,8 +1969,17 @@ export type Database = {
         }
         Returns: Json
       }
+      expire_export_jobs: { Args: Record<PropertyKey, never>; Returns: number }
       fail_bulk_photo_upload_item: {
         Args: { p_actor_id: string; p_item_id: string }
+        Returns: undefined
+      }
+      fail_export_job: {
+        Args: {
+          p_actor_id: string
+          p_generation_token: string
+          p_job_id: string
+        }
         Returns: undefined
       }
       fail_import_validation: {
@@ -2008,6 +2138,10 @@ export type Database = {
         Returns: Json
       }
       record_bulk_photo_retry: { Args: { p_item_id: string }; Returns: number }
+      record_export_download: {
+        Args: { p_actor_id: string; p_job_id: string }
+        Returns: undefined
+      }
       record_participant_thumbprint_capture: {
         Args: {
           p_capture_source: string
@@ -2022,6 +2156,10 @@ export type Database = {
           out_capture_id: string
           out_enrollment_id: string
         }[]
+      }
+      recover_stale_export_jobs: {
+        Args: { p_actor_id: string }
+        Returns: number
       }
       register_participant: {
         Args: {
