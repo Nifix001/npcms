@@ -2,6 +2,10 @@ import type {
   Database,
 } from "@/types/database.types";
 
+import type {
+  ExportRecordFilters,
+} from "./export-configuration.types";
+
 export type ExportReportType =
   Database["public"]["Enums"]["export_report_type"];
 
@@ -16,10 +20,16 @@ export type ExportJob =
 
 export interface CreateExportJobInput {
   requestId: string;
+
   editionId: string;
+
   stateId: string | null;
+
   reportType: ExportReportType;
+
   fileFormat: ExportFileFormat;
+
+  filters: ExportRecordFilters;
 }
 
 export interface ExportJobFilters {

@@ -38,6 +38,10 @@ import {
   ExportJobHistory,
 } from "./export-job-history";
 
+import {
+  ExportConfigurationForm,
+} from "./export-configuration-form";
+
 
 const REPORT_ICONS: Record<
   ExportReportType,
@@ -168,7 +172,7 @@ export function ExportCentre({
                     <h3 className="text-sm font-semibold">
                       {
                         EXPORT_REPORT_LABELS[
-                          report
+                        report
                         ]
                       }
                     </h3>
@@ -176,7 +180,7 @@ export function ExportCentre({
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       {
                         EXPORT_REPORT_DESCRIPTIONS[
-                          report
+                        report
                         ]
                       }
                     </p>
@@ -198,7 +202,7 @@ export function ExportCentre({
             <h2 className="font-semibold">
               {
                 EXPORT_REPORT_LABELS[
-                  selectedReport
+                selectedReport
                 ]
               }
             </h2>
@@ -241,7 +245,7 @@ export function ExportCentre({
 
                   {
                     EXPORT_FORMAT_LABELS[
-                      format
+                    format
                     ]
                   }
                 </button>
@@ -253,19 +257,33 @@ export function ExportCentre({
         <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-4">
           <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 
-          <div className="space-y-1">
-            <p className="text-sm font-medium">
-              {canCreate
-                ? "Report configuration preview"
-                : "View-only access"}
-            </p>
+          {canCreate ? (
+            <ExportConfigurationForm
+              key={[
+                scopeKey,
+                selectedReport,
+                selectedFormat,
+              ].join(":")}
+              scopeKey={scopeKey}
+              reportType={selectedReport}
+              fileFormat={selectedFormat}
+            />
+          ) : (
+            <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-4">
+              <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {canCreate
-                ? "Advanced filters and report generation will be enabled when their respective services are connected."
-                : "Your account does not have permission to generate reports."}
-            </p>
-          </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium">
+                  View-only access
+                </p>
+
+                <p className="text-xs text-muted-foreground">
+                  Your account does not have permission
+                  to generate reports.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

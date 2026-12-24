@@ -7,6 +7,11 @@ import {
   EXPORT_LIMITS,
 } from "../constants/export.constants";
 
+import {
+  exportRecordFiltersSchema,
+  exportConfigurationSchema,
+} from "./export-configuration.schema";
+
 export const createExportJobSchema = z
   .object({
     requestId: z.string().uuid(),
@@ -22,24 +27,36 @@ export const createExportJobSchema = z
     fileFormat: z.enum(
       EXPORT_FILE_FORMATS
     ),
+
+    filters:
+      exportRecordFiltersSchema.default({}),
   })
   .strict()
   .superRefine((value, context) => {
-    if (
-      value.reportType === "NATIONAL_SUMMARY" &&
-      value.stateId !== null
-    ) {
-      context.addIssue({
-        code: "custom",
+    const {
+      requestId,
+      ...configuration
+    } = value;
 
-        path: ["stateId"],
+    void requestId;
 
-        message:
-          "National summary reports require national scope.",
-      });
+    const result =
+      exportConfigurationSchema.safeParse(
+        configuration
+      );
+
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        context.addIssue({
+          code: "custom",
+
+          path: issue.path,
+
+          message: issue.message,
+        });
+      }
     }
   });
-
 export const exportJobFiltersSchema = z
   .object({
     status: z.enum(

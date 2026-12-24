@@ -28,6 +28,10 @@ import type {
   ExportJobHistoryResult,
 } from "../types/export-job.types";
 
+import {
+  validateExportConfiguration,
+} from "./export-configuration.service";
+
 
 export async function createExportJob(
   input: unknown
@@ -35,45 +39,43 @@ export async function createExportJob(
   const payload =
     createExportJobSchema.parse(input);
 
-  const admin = await authorizeAction(
-    PERMISSIONS.EXPORTS_CREATE
-  );
+  const {
+    requestId,
+    ...configuration
+  } = payload;
 
-  if (payload.stateId) {
-    await authorizeStateAction(
-      PERMISSIONS.EXPORTS_CREATE,
-      payload.stateId
+  const validated =
+    await validateExportConfiguration(
+      configuration
     );
-  } else if (
-    admin.role !== "SUPER_ADMIN" &&
-    admin.role !== "NATIONAL_ADMIN"
-  ) {
-    throw new BulkManagementError(
-      "National exports are not permitted.",
-      "FORBIDDEN"
-    );
-  }
 
-  const supabase = await createClient();
+  const supabase =
+    await createClient();
 
   const { data, error } =
     await supabase.rpc(
       "create_export_job",
       {
-        p_request_id: payload.requestId,
+        p_request_id: requestId,
 
-        p_edition_id: payload.editionId,
+        p_edition_id:
+          validated.editionId,
 
-        // PostgreSQL accepts null for national scope.
-        // Generated RPC types may omit SQL nullability.
         p_state_id:
-          payload.stateId as string,
+          validated.stateId as string,
 
-        p_report_type: payload.reportType,
+        p_report_type:
+          validated.reportType,
 
-        p_file_format: payload.fileFormat,
+        p_file_format:
+          validated.fileFormat,
 
-        p_filters: {},
+        p_filters:
+          JSON.parse(
+            JSON.stringify(
+              validated.filters
+            )
+          ),
       }
     );
 
@@ -90,7 +92,9 @@ export async function createExportJob(
 
   return {
     id: data.id,
+
     status: data.status,
+
     createdAt: data.created_at,
   };
 }
