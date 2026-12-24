@@ -86,7 +86,7 @@ export function ExportConfigurationSummary({
 
       value:
         EXPORT_REPORT_LABELS[
-          configuration.reportType
+        configuration.reportType
         ],
     },
 
@@ -95,7 +95,7 @@ export function ExportConfigurationSummary({
 
       value:
         EXPORT_FORMAT_LABELS[
-          configuration.fileFormat
+        configuration.fileFormat
         ],
     },
 
@@ -113,7 +113,7 @@ export function ExportConfigurationSummary({
       value:
         configuration.stateId
           ? state?.label ??
-            "Selected state"
+          "Selected state"
           : "All authorized states",
     },
 
@@ -223,9 +223,10 @@ export function ExportConfigurationSummary({
         <FileDown className="size-4 shrink-0" />
 
         <p>
-          File generation will be available when the
-          selected report generation service is connected.
-          No file has been generated yet.
+          {configuration.reportType === "PARTICIPANTS" &&
+            configuration.fileFormat !== "PDF"
+            ? "Your report configuration is ready. Select the required columns below to generate and download your participant report."
+            : "File generation for this report format will be enabled when its generation service is connected."}
         </p>
       </div>
     </section>

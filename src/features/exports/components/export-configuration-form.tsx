@@ -52,6 +52,10 @@ import {
   ExportConfigurationSummary,
 } from "./export-configuration-summary";
 
+import {
+  ParticipantExportDownload,
+} from "./participant-export-download";
+
 
 interface Props {
   scopeKey: string;
@@ -653,16 +657,33 @@ function ConfigurationFields({
       </div>
 
       {validatedConfiguration && (
-        <ExportConfigurationSummary
-          configuration={
-            validatedConfiguration
-          }
-          options={options}
-          dependentOptions={
-            dependentOptions.data
-          }
-        />
-      )}
+  <div className="space-y-5">
+    <ExportConfigurationSummary
+      configuration={
+        validatedConfiguration
+      }
+
+      options={options}
+
+      dependentOptions={
+        dependentOptions.data
+      }
+    />
+
+    {validatedConfiguration.reportType ===
+      "PARTICIPANTS" && (
+      <ParticipantExportDownload
+        key={JSON.stringify(
+          validatedConfiguration
+        )}
+
+        configuration={
+          validatedConfiguration
+        }
+      />
+    )}
+  </div>
+)}
     </div>
   );
 }
