@@ -196,22 +196,17 @@ export function ExportConfigurationSummary({
   ];
 
   const supportsDownload =
-    configuration.fileFormat !== "PDF" &&
-    (
-      configuration.reportType ===
-      "PARTICIPANTS" ||
+    configuration.reportType ===
+    "PARTICIPANTS" ||
 
-      AGGREGATE_REPORT_TYPES.some(
-        (report) =>
-          report ===
-          configuration.reportType
-      ) ||
+    AGGREGATE_REPORT_TYPES.some(
+      (report) =>
+        report === configuration.reportType
+    ) ||
 
-      COMPLIANCE_REPORT_TYPES.some(
-        (report) =>
-          report ===
-          configuration.reportType
-      )
+    COMPLIANCE_REPORT_TYPES.some(
+      (report) =>
+        report === configuration.reportType
     );
 
   return (

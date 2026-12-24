@@ -72,6 +72,9 @@ import {
   COMPLIANCE_REPORT_TYPES,
 } from "../constants/compliance-export.constants";
 
+import {
+  PdfExportDownload,
+} from "./pdf-export-download";
 
 interface Props {
   scopeKey: string;
@@ -673,65 +676,80 @@ function ConfigurationFields({
       </div>
 
       {validatedConfiguration && (
-        <div className="space-y-5">
-          <ExportConfigurationSummary
+  <div className="space-y-5">
+    <ExportConfigurationSummary
+      configuration={
+        validatedConfiguration
+      }
+
+      options={options}
+
+      dependentOptions={
+        dependentOptions.data
+      }
+    />
+
+    {validatedConfiguration.fileFormat ===
+    "PDF" ? (
+      <PdfExportDownload
+        key={JSON.stringify(
+          validatedConfiguration
+        )}
+
+        configuration={
+          validatedConfiguration
+        }
+      />
+    ) : (
+      <>
+        {validatedConfiguration.reportType ===
+          "PARTICIPANTS" && (
+          <ParticipantExportDownload
+            key={JSON.stringify(
+              validatedConfiguration
+            )}
+
             configuration={
               validatedConfiguration
             }
+          />
+        )}
 
-            options={options}
+        {AGGREGATE_REPORT_TYPES.some(
+          (report) =>
+            report ===
+            validatedConfiguration.reportType
+        ) && (
+          <AggregateExportDownload
+            key={JSON.stringify(
+              validatedConfiguration
+            )}
 
-            dependentOptions={
-              dependentOptions.data
+            configuration={
+              validatedConfiguration
             }
           />
+        )}
 
-          {validatedConfiguration.reportType ===
-            "PARTICIPANTS" && (
-              <ParticipantExportDownload
-                key={JSON.stringify(
-                  validatedConfiguration
-                )}
-
-                configuration={
-                  validatedConfiguration
-                }
-              />
+        {COMPLIANCE_REPORT_TYPES.some(
+          (report) =>
+            report ===
+            validatedConfiguration.reportType
+        ) && (
+          <ComplianceExportDownload
+            key={JSON.stringify(
+              validatedConfiguration
             )}
 
-          {AGGREGATE_REPORT_TYPES.some(
-            (report) =>
-              report ===
-              validatedConfiguration.reportType
-          ) && (
-              <AggregateExportDownload
-                key={JSON.stringify(
-                  validatedConfiguration
-                )}
-
-                configuration={
-                  validatedConfiguration
-                }
-              />
-            )}
-
-          {COMPLIANCE_REPORT_TYPES.some(
-            (report) =>
-              report ===
-              validatedConfiguration.reportType
-          ) && (
-              <ComplianceExportDownload
-                key={JSON.stringify(
-                  validatedConfiguration
-                )}
-
-                configuration={
-                  validatedConfiguration
-                }
-              />
-            )}
-        </div>
-      )}
+            configuration={
+              validatedConfiguration
+            }
+          />
+        )}
+      </>
+    )}
+  </div>
+)}
     </div>
   );
 }

@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: ["pdfmake"],
   experimental: {
     serverActions: {
       bodySizeLimit: "3mb",
