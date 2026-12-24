@@ -56,6 +56,14 @@ import {
   ParticipantExportDownload,
 } from "./participant-export-download";
 
+import {
+  AggregateExportDownload,
+} from "./aggregate-export-download";
+
+import {
+  AGGREGATE_REPORT_TYPES,
+} from "../constants/aggregate-export.constants";
+
 
 interface Props {
   scopeKey: string;
@@ -673,6 +681,22 @@ function ConfigurationFields({
     {validatedConfiguration.reportType ===
       "PARTICIPANTS" && (
       <ParticipantExportDownload
+        key={JSON.stringify(
+          validatedConfiguration
+        )}
+
+        configuration={
+          validatedConfiguration
+        }
+      />
+    )}
+
+    {AGGREGATE_REPORT_TYPES.some(
+      (report) =>
+        report ===
+        validatedConfiguration.reportType
+    ) && (
+      <AggregateExportDownload
         key={JSON.stringify(
           validatedConfiguration
         )}

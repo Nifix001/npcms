@@ -14,6 +14,10 @@ import type {
   ExportDependentOptions,
 } from "../types/export-configuration.types";
 
+import {
+  AGGREGATE_REPORT_TYPES,
+} from "../constants/aggregate-export.constants";
+
 
 interface Props {
   configuration: ExportConfiguration;
@@ -187,6 +191,16 @@ export function ExportConfigurationSummary({
     },
   ];
 
+  const supportsDownload =
+    configuration.fileFormat !== "PDF" &&
+    (
+      configuration.reportType === "PARTICIPANTS" ||
+      AGGREGATE_REPORT_TYPES.some(
+        (report) =>
+          report === configuration.reportType
+      )
+    );
+
   return (
     <section className="space-y-4 rounded-xl border bg-card p-4">
       <div className="flex items-center gap-3">
@@ -221,12 +235,10 @@ export function ExportConfigurationSummary({
 
       <div className="flex items-start gap-2 border-t pt-4 text-xs text-muted-foreground">
         <FileDown className="size-4 shrink-0" />
-
         <p>
-          {configuration.reportType === "PARTICIPANTS" &&
-            configuration.fileFormat !== "PDF"
-            ? "Your report configuration is ready. Select the required columns below to generate and download your participant report."
-            : "File generation for this report format will be enabled when its generation service is connected."}
+          {supportsDownload
+            ? "Your report configuration is ready. Use the download section below to generate your report."
+            : "File generation for this report category or format will be enabled when its generation service is connected."}
         </p>
       </div>
     </section>
