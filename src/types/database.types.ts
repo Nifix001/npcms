@@ -155,6 +155,98 @@ export type Database = {
           },
         ]
       }
+      export_jobs: {
+        Row: {
+          client_request_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          expires_at: string | null
+          file_format: Database["public"]["Enums"]["export_file_format"]
+          file_name: string | null
+          file_size_bytes: number | null
+          filters: NonNullable<Json>
+          id: string
+          report_type: Database["public"]["Enums"]["export_report_type"]
+          started_at: string | null
+          state_id: string | null
+          status: Database["public"]["Enums"]["export_job_status"]
+          storage_deleted_at: string | null
+          storage_path: string | null
+          total_records: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_request_id: string
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          edition_id: string
+          error_message?: string | null
+          expires_at?: string | null
+          file_format: Database["public"]["Enums"]["export_file_format"]
+          file_name?: string | null
+          file_size_bytes?: number | null
+          filters?: NonNullable<Json>
+          id?: string
+          report_type: Database["public"]["Enums"]["export_report_type"]
+          started_at?: string | null
+          state_id?: string | null
+          status?: Database["public"]["Enums"]["export_job_status"]
+          storage_deleted_at?: string | null
+          storage_path?: string | null
+          total_records?: number
+          updated_at?: string
+        }
+        Update: {
+          client_request_id?: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          edition_id?: string
+          error_message?: string | null
+          expires_at?: string | null
+          file_format?: Database["public"]["Enums"]["export_file_format"]
+          file_name?: string | null
+          file_size_bytes?: number | null
+          filters?: NonNullable<Json>
+          id?: string
+          report_type?: Database["public"]["Enums"]["export_report_type"]
+          started_at?: string | null
+          state_id?: string | null
+          status?: Database["public"]["Enums"]["export_job_status"]
+          storage_deleted_at?: string | null
+          storage_path?: string | null
+          total_records?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "export_jobs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "export_jobs_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "championship_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "export_jobs_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       import_job_rows: {
         Row: {
           created_at: string
@@ -1484,6 +1576,37 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      cancel_export_job: {
+        Args: { p_job_id: string }
+        Returns: {
+          client_request_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          expires_at: string | null
+          file_format: Database["public"]["Enums"]["export_file_format"]
+          file_name: string | null
+          file_size_bytes: number | null
+          filters: NonNullable<Json>
+          id: string
+          report_type: Database["public"]["Enums"]["export_report_type"]
+          started_at: string | null
+          state_id: string | null
+          status: Database["public"]["Enums"]["export_job_status"]
+          storage_deleted_at: string | null
+          storage_path: string | null
+          total_records: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "export_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       cancel_import_job: {
         Args: { p_job_id: string }
         Returns: {
@@ -1608,6 +1731,44 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "import_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_export_job: {
+        Args: {
+          p_edition_id: string
+          p_file_format: Database["public"]["Enums"]["export_file_format"]
+          p_filters?: Json
+          p_report_type: Database["public"]["Enums"]["export_report_type"]
+          p_request_id: string
+          p_state_id: string
+        }
+        Returns: {
+          client_request_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          edition_id: string
+          error_message: string | null
+          expires_at: string | null
+          file_format: Database["public"]["Enums"]["export_file_format"]
+          file_name: string | null
+          file_size_bytes: number | null
+          filters: NonNullable<Json>
+          id: string
+          report_type: Database["public"]["Enums"]["export_report_type"]
+          started_at: string | null
+          state_id: string | null
+          status: Database["public"]["Enums"]["export_job_status"]
+          storage_deleted_at: string | null
+          storage_path: string | null
+          total_records: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "export_jobs"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2085,6 +2246,23 @@ export type Database = {
         | "REGISTRATION_CLOSED"
         | "COMPLETED"
         | "ARCHIVED"
+      export_file_format: "XLSX" | "CSV" | "PDF"
+      export_job_status:
+        | "PENDING"
+        | "PROCESSING"
+        | "COMPLETED"
+        | "FAILED"
+        | "CANCELLED"
+        | "EXPIRED"
+      export_report_type:
+        | "PARTICIPANTS"
+        | "SCHOOLS"
+        | "STATES"
+        | "SPORTS"
+        | "VERIFICATION"
+        | "BIOMETRIC_COMPLIANCE"
+        | "DOCUMENT_COMPLIANCE"
+        | "NATIONAL_SUMMARY"
       import_row_status:
         | "PENDING"
         | "VALID"
@@ -2266,6 +2444,25 @@ export const Constants = {
         "REGISTRATION_CLOSED",
         "COMPLETED",
         "ARCHIVED",
+      ],
+      export_file_format: ["XLSX", "CSV", "PDF"],
+      export_job_status: [
+        "PENDING",
+        "PROCESSING",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED",
+        "EXPIRED",
+      ],
+      export_report_type: [
+        "PARTICIPANTS",
+        "SCHOOLS",
+        "STATES",
+        "SPORTS",
+        "VERIFICATION",
+        "BIOMETRIC_COMPLIANCE",
+        "DOCUMENT_COMPLIANCE",
+        "NATIONAL_SUMMARY",
       ],
       import_row_status: [
         "PENDING",
