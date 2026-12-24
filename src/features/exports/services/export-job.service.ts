@@ -139,12 +139,25 @@ export async function listExportJobs(
     })
     .eq("created_by", admin.id);
 
-  if (filters.status) {
-    query = query.eq(
-      "status",
-      filters.status
-    );
-  }
+  const now =
+  new Date().toISOString();
+
+if (filters.status === "EXPIRED") {
+  query = query.or(
+    `status.eq.EXPIRED,and(status.eq.COMPLETED,expires_at.lte.${now})`
+  );
+} else if (
+  filters.status === "COMPLETED"
+) {
+  query = query
+    .eq("status", "COMPLETED")
+    .gt("expires_at", now);
+} else if (filters.status) {
+  query = query.eq(
+    "status",
+    filters.status
+  );
+}
 
   if (filters.reportType) {
     query = query.eq(

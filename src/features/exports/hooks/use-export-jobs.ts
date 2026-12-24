@@ -84,7 +84,7 @@ export function useExportJobs(
 
       return hasActiveJobs
         ? 5000
-        : false;
+        : 60000;
     },
   });
 }

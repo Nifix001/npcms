@@ -29,6 +29,7 @@ export async function requestSecureExport(
 
   options: SecureExportOptions = {}
 ): Promise<SecureExportResult> {
+    notifyHistoryUpdated();
   try {
     const response = await fetch(
       "/api/exports/generate",

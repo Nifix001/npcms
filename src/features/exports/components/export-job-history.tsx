@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  useState,
-  useEffect,
-} from "react";
+import { useState, useEffect } from "react";
 
 import {
   ChevronLeft,
@@ -11,19 +8,19 @@ import {
   FileDown,
   Loader2,
   RefreshCw,
+  XCircle,
 } from "lucide-react";
 
-import {
-  toast,
-} from "sonner";
+import { toast } from "sonner";
 
-import {
-  Button,
-} from "@/components/ui/button";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { Button } from "@/components/ui/button";
 
 import {
   useExportJobs,
   useCancelExportJob,
+  exportJobKeys,
 } from "../hooks/use-export-jobs";
 
 import {
@@ -42,55 +39,81 @@ import {
 } from "./export-job-status-badge";
 
 import {
-  useQueryClient,
-} from "@tanstack/react-query";
-
-import {
-  exportJobKeys,
-} from "../hooks/use-export-jobs";
-
-import {
   ExportHistoryDownloadButton,
 } from "./export-history-download-button";
 
 import {
+  ExportRetryButton,
+} from "./export-retry-button";
+
+import {
   EXPORT_HISTORY_UPDATED_EVENT,
 } from "../utils/secure-export-client";
-
 
 interface Props {
   scopeKey: string;
   canCreate: boolean;
 }
 
+const dateFormatter = new Intl.DateTimeFormat(
+  "en-NG",
+  {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Lagos",
+  }
+);
 
-function formatDate(
-  value: string
-) {
-  return new Intl.DateTimeFormat(
-    "en-NG",
-    {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "Africa/Lagos",
-    }
-  ).format(new Date(value));
+const numberFormatter = new Intl.NumberFormat(
+  "en-NG"
+);
+
+function formatDate(value: string) {
+  return dateFormatter.format(new Date(value));
 }
 
+function getEffectiveStatus(
+  status: ExportJobStatus,
+  expiresAt: string | null,
+  now: number
+): ExportJobStatus {
+  if (
+    status === "COMPLETED" &&
+    expiresAt !== null &&
+    new Date(expiresAt).getTime() <= now
+  ) {
+    return "EXPIRED";
+  }
+
+  return status;
+}
 
 export function ExportJobHistory({
   scopeKey,
   canCreate,
 }: Props) {
-  const [page, setPage] =
-    useState(1);
+  const [page, setPage] = useState(1);
 
-  const [status, setStatus] =
-    useState<ExportJobStatus | "ALL">(
-      "ALL"
-    );
+  const [status, setStatus] = useState<
+    ExportJobStatus | "ALL"
+  >("ALL");
+
+  const [cancellingJobId, setCancellingJobId] =
+    useState<string | null>(null);
 
   const queryClient = useQueryClient();
+
+  const query = useExportJobs(scopeKey, {
+    page,
+
+    status:
+      status === "ALL"
+        ? undefined
+        : status,
+  });
+
+  const cancelMutation =
+    useCancelExportJob(scopeKey);
 
   useEffect(() => {
     function refreshHistory() {
@@ -111,30 +134,18 @@ export function ExportJobHistory({
         refreshHistory
       );
     };
-  }, [
-    queryClient,
-    scopeKey,
-  ]);
-
-  const query = useExportJobs(
-    scopeKey,
-    {
-      page,
-
-      status:
-        status === "ALL"
-          ? undefined
-          : status,
-    }
-  );
-
-  const cancelMutation =
-    useCancelExportJob(scopeKey);
-
+  }, [queryClient, scopeKey]);
 
   async function handleCancel(
     jobId: string
   ) {
+    if (
+      !canCreate ||
+      cancellingJobId !== null
+    ) {
+      return;
+    }
+
     if (
       !window.confirm(
         "Cancel this pending export job?"
@@ -143,13 +154,19 @@ export function ExportJobHistory({
       return;
     }
 
+    setCancellingJobId(jobId);
+
     try {
-      await cancelMutation.mutateAsync(
-        jobId
-      );
+      await cancelMutation.mutateAsync(jobId);
 
       toast.success(
         "Export job cancelled."
+      );
+
+      window.dispatchEvent(
+        new Event(
+          EXPORT_HISTORY_UPDATED_EVENT
+        )
       );
     } catch (error) {
       toast.error(
@@ -157,31 +174,45 @@ export function ExportJobHistory({
           ? error.message
           : "Cancellation failed."
       );
+    } finally {
+      setCancellingJobId(null);
     }
   }
 
+  // Use the latest successful query timestamp
+  // to evaluate report expiry consistently.
+  const now = query.dataUpdatedAt;
+
+  const totalPages = Math.max(
+    1,
+    query.data?.totalPages ?? 1
+  );
 
   return (
     <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
+      {/* HEADER */}
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold">
             Export History
           </h2>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             View and manage your report generation jobs.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* STATUS FILTER */}
+
           <select
             aria-label="Filter export status"
             value={status}
             onChange={(event) => {
               setStatus(
                 event.target.value as
-                ExportJobStatus | "ALL"
+                  ExportJobStatus | "ALL"
               );
 
               setPage(1);
@@ -204,7 +235,10 @@ export function ExportJobHistory({
             )}
           </select>
 
+          {/* REFRESH BUTTON */}
+
           <Button
+            type="button"
             variant="outline"
             size="sm"
             disabled={query.isFetching}
@@ -213,12 +247,11 @@ export function ExportJobHistory({
             }
           >
             <RefreshCw
-              className={[
-                "mr-2 size-4",
+              className={`mr-2 size-4 ${
                 query.isFetching
                   ? "animate-spin"
-                  : "",
-              ].join(" ")}
+                  : ""
+              }`}
             />
 
             Refresh
@@ -226,19 +259,30 @@ export function ExportJobHistory({
         </div>
       </div>
 
+      {/* LOADING STATE */}
+
       {query.isPending ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground"
+        >
           <Loader2 className="size-4 animate-spin" />
 
           Loading export history...
         </div>
       ) : query.isError ? (
-        <div className="space-y-3 py-10 text-center">
+        /* ERROR STATE */
+
+        <div
+          role="alert"
+          className="space-y-3 py-10 text-center"
+        >
           <p className="text-sm text-destructive">
             Export history could not be loaded.
           </p>
 
           <Button
+            type="button"
             variant="outline"
             onClick={() =>
               void query.refetch()
@@ -247,148 +291,321 @@ export function ExportJobHistory({
             Try again
           </Button>
         </div>
-      ) : query.data.data.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed py-16">
-          <div className="rounded-full bg-muted p-4">
-            <FileDown className="size-7 text-muted-foreground" />
-          </div>
-
-          <h3 className="font-medium">
-            No export jobs found
-          </h3>
-
-          <p className="max-w-sm text-center text-sm text-muted-foreground">
-            Generated report jobs will appear here.
-          </p>
-        </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="p-3 font-medium">
-                    Report
-                  </th>
+          {/* EMPTY STATE */}
 
-                  <th className="p-3 font-medium">
-                    Format
-                  </th>
+          {query.data.data.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-16">
+              <div className="rounded-full bg-muted p-4">
+                <FileDown className="size-7 text-muted-foreground" />
+              </div>
 
-                  <th className="p-3 font-medium">
-                    Records
-                  </th>
+              <h3 className="font-medium">
+                No export jobs found
+              </h3>
 
-                  <th className="p-3 font-medium">
-                    Status
-                  </th>
+              <p className="max-w-sm text-center text-sm text-muted-foreground">
+                {status === "ALL"
+                  ? "Generated report jobs will appear here."
+                  : "No export jobs match the selected status."}
+              </p>
 
-                  <th className="p-3 font-medium">
-                    Created
-                  </th>
+              {status !== "ALL" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setStatus("ALL");
+                    setPage(1);
+                  }}
+                >
+                  Clear filter
+                </Button>
+              )}
+            </div>
+          ) : (
+            /* EXPORT HISTORY TABLE */
 
-                  <th className="p-3 font-medium">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {query.data.data.map(
-                  (job) => (
-                    <tr
-                      key={job.id}
-                      className="border-b last:border-0"
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full whitespace-nowrap text-left text-sm">
+                <thead className="bg-muted/40">
+                  <tr className="border-b text-muted-foreground">
+                    <th
+                      scope="col"
+                      className="p-3 font-medium"
                     >
-                      <td className="min-w-44 p-3">
-                        <p className="font-medium">
-                          {
-                            EXPORT_REPORT_LABELS[
-                            job.report_type
-                            ]
-                          }
-                        </p>
+                      Report
+                    </th>
 
-                        <p className="text-xs text-muted-foreground">
-                          {job.state_id
-                            ? "State report"
-                            : "National report"}
-                        </p>
-                      </td>
+                    <th
+                      scope="col"
+                      className="p-3 font-medium"
+                    >
+                      Format
+                    </th>
 
-                      <td className="p-3">
-                        {
-                          EXPORT_FORMAT_LABELS[
-                          job.file_format
-                          ]
-                        }
-                      </td>
+                    <th
+                      scope="col"
+                      className="p-3 font-medium"
+                    >
+                      Records
+                    </th>
 
-                      <td className="p-3">
-                        {job.total_records.toLocaleString()}
-                      </td>
+                    <th
+                      scope="col"
+                      className="p-3 font-medium"
+                    >
+                      Status
+                    </th>
 
-                      <td className="p-3">
-                        <ExportJobStatusBadge
-                          status={job.status}
-                        />
-                      </td>
+                    <th
+                      scope="col"
+                      className="p-3 font-medium"
+                    >
+                      Created
+                    </th>
 
-                      <td className="min-w-44 p-3 text-xs text-muted-foreground">
-                        {formatDate(
-                          job.created_at
-                        )}
-                      </td>
+                    <th
+                      scope="col"
+                      className="p-3 text-right font-medium"
+                    >
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
 
-                      <td className="p-3">
-                        {canCreate && job.status === "PENDING" ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={cancelMutation.isPending}
-                            onClick={() =>
-                              void handleCancel(job.id)
+                <tbody>
+                  {query.data.data.map((job) => {
+                    const effectiveStatus =
+                      getEffectiveStatus(
+                        job.status,
+                        job.expires_at,
+                        now
+                      );
+
+                    const canDownload =
+                      effectiveStatus === "COMPLETED" &&
+                      job.expires_at !== null &&
+                      new Date(
+                        job.expires_at
+                      ).getTime() > now;
+
+                    const canRegenerate =
+                      canCreate &&
+                      (
+                        effectiveStatus === "FAILED" ||
+                        effectiveStatus === "EXPIRED" ||
+                        effectiveStatus === "CANCELLED"
+                      );
+
+                    const canCancel =
+                      canCreate &&
+                      effectiveStatus === "PENDING";
+
+                    const isCancelling =
+                      cancellingJobId === job.id;
+
+                    return (
+                      <tr
+                        key={job.id}
+                        className="border-b transition-colors last:border-b-0 hover:bg-muted/30"
+                      >
+                        {/* REPORT TYPE */}
+
+                        <td className="p-3">
+                          <div className="flex items-center gap-3">
+                            <div className="shrink-0 rounded-lg bg-muted p-2">
+                              <FileDown className="size-4 text-muted-foreground" />
+                            </div>
+
+                            <div className="min-w-0">
+                              <p className="font-medium">
+                                {
+                                  EXPORT_REPORT_LABELS[
+                                    job.report_type
+                                  ]
+                                }
+                              </p>
+
+                              {job.file_name && (
+                                <p
+                                  title={job.file_name}
+                                  className="mt-1 max-w-56 truncate text-xs text-muted-foreground"
+                                >
+                                  {job.file_name}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* FILE FORMAT */}
+
+                        <td className="p-3">
+                          <span className="rounded-md border bg-muted/40 px-2 py-1 text-xs font-medium">
+                            {
+                              EXPORT_FORMAT_LABELS[
+                                job.file_format
+                              ]
                             }
-                          >
-                            Cancel
-                          </Button>
-                        ) : job.status === "COMPLETED" ? (
-                          <ExportHistoryDownloadButton
-                            jobId={job.id}
-                            expiresAt={job.expires_at}
+                          </span>
+                        </td>
+
+                        {/* TOTAL RECORDS */}
+
+                        <td className="p-3 tabular-nums">
+                          {numberFormatter.format(
+                            job.total_records
+                          )}
+                        </td>
+
+                        {/* EFFECTIVE STATUS */}
+
+                        <td className="p-3">
+                          <ExportJobStatusBadge
+                            status={effectiveStatus}
                           />
-                        ) : job.status === "FAILED" ? (
-                          <span className="text-xs text-muted-foreground">
-                            Generate again
-                          </span>
-                        ) : job.status === "EXPIRED" ? (
-                          <span className="text-xs text-muted-foreground">
-                            File expired
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            —
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                )}
-              </tbody>
-              
-            </table>
-          </div>
+                        </td>
+
+                        {/* CREATED DATE */}
+
+                        <td className="p-3 text-muted-foreground">
+                          {formatDate(
+                            job.created_at
+                          )}
+                        </td>
+
+                        {/* JOB ACTIONS */}
+
+                        <td className="p-3">
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            {/* SECURE DOWNLOAD */}
+
+                            {canDownload &&
+                              job.expires_at !== null && (
+                                <ExportHistoryDownloadButton
+                                  jobId={job.id}
+                                  expiresAt={job.expires_at}
+                                />
+                              )}
+
+                            {/* REGENERATE REPORT */}
+
+                            {canRegenerate && (
+                              <ExportRetryButton
+                                jobId={job.id}
+                                reportType={job.report_type}
+                                fileFormat={job.file_format}
+                              />
+                            )}
+
+                            {/* CANCEL PENDING JOB */}
+
+                            {canCancel && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={
+                                  cancellingJobId !== null ||
+                                  cancelMutation.isPending
+                                }
+                                onClick={() =>
+                                  void handleCancel(
+                                    job.id
+                                  )
+                                }
+                                className="text-destructive hover:text-destructive"
+                              >
+                                {isCancelling ? (
+                                  <Loader2 className="mr-2 size-4 animate-spin" />
+                                ) : (
+                                  <XCircle className="mr-2 size-4" />
+                                )}
+
+                                {isCancelling
+                                  ? "Cancelling..."
+                                  : "Cancel"}
+                              </Button>
+                            )}
+
+                            {/* PROCESSING INDICATOR */}
+
+                            {effectiveStatus === "PROCESSING" && (
+                              <span
+                                role="status"
+                                className="flex items-center gap-2 text-xs text-muted-foreground"
+                              >
+                                <Loader2 className="size-3.5 animate-spin" />
+
+                                Generating report...
+                              </span>
+                            )}
+
+                            {/* PENDING INDICATOR */}
+
+                            {effectiveStatus === "PENDING" &&
+                              !canCancel && (
+                                <span className="text-xs text-muted-foreground">
+                                  Awaiting generation
+                                </span>
+                              )}
+
+                            {/* UNAVAILABLE ACTIONS */}
+
+                            {!canDownload &&
+                              !canRegenerate &&
+                              !canCancel &&
+                              effectiveStatus !== "PROCESSING" &&
+                              effectiveStatus !== "PENDING" && (
+                                <span className="text-xs text-muted-foreground">
+                                  No actions available
+                                </span>
+                              )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* PAGINATION */}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="text-xs text-muted-foreground">
-              {query.data.total} export jobs
+              {numberFormatter.format(
+                query.data.total
+              )}{" "}
+              {query.data.total === 1
+                ? "export job"
+                : "export jobs"}
+
               {" · "}
-              Page {page} of{" "}
-              {query.data.totalPages}
+
+              Page {page} of {totalPages}
             </p>
 
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
+              {page > totalPages && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setPage(totalPages)
+                  }
+                >
+                  Last available page
+                </Button>
+              )}
+
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 disabled={
@@ -396,38 +613,36 @@ export function ExportJobHistory({
                   query.isFetching
                 }
                 onClick={() =>
-                  setPage(
-                    (previous) =>
-                      Math.max(
-                        1,
-                        previous - 1
-                      )
+                  setPage((previous) =>
+                    Math.max(
+                      1,
+                      previous - 1
+                    )
                   )
                 }
               >
-                <ChevronLeft className="size-4" />
+                <ChevronLeft className="mr-1 size-4" />
 
                 Previous
               </Button>
 
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 disabled={
-                  page >=
-                  query.data.totalPages ||
+                  page >= totalPages ||
                   query.isFetching
                 }
                 onClick={() =>
-                  setPage(
-                    (previous) =>
-                      previous + 1
+                  setPage((previous) =>
+                    previous + 1
                   )
                 }
               >
                 Next
 
-                <ChevronRight className="size-4" />
+                <ChevronRight className="ml-1 size-4" />
               </Button>
             </div>
           </div>
