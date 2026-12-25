@@ -711,6 +711,174 @@ export type Database = {
           },
         ]
       }
+      participant_id_card_events: {
+        Row: {
+          card_id: string
+          created_at: string
+          edition_id: string
+          event_type: Database["public"]["Enums"]["id_card_event_type"]
+          id: string
+          participant_id: string
+          performed_by: string | null
+          reason: string | null
+          state_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          edition_id: string
+          event_type: Database["public"]["Enums"]["id_card_event_type"]
+          id?: string
+          participant_id: string
+          performed_by?: string | null
+          reason?: string | null
+          state_id: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          edition_id?: string
+          event_type?: Database["public"]["Enums"]["id_card_event_type"]
+          id?: string
+          participant_id?: string
+          performed_by?: string | null
+          reason?: string | null
+          state_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_id_card_events_card_fk"
+            columns: ["card_id", "participant_id", "state_id", "edition_id"]
+            isOneToOne: false
+            referencedRelation: "participant_id_cards"
+            referencedColumns: [
+              "id",
+              "participant_id",
+              "state_id",
+              "edition_id",
+            ]
+          },
+          {
+            foreignKeyName: "participant_id_card_events_performed_by_fkey"
+            columns: ["performed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      participant_id_cards: {
+        Row: {
+          card_number: string
+          created_at: string
+          edition_id: string
+          expires_at: string
+          id: string
+          invalidated_at: string | null
+          invalidated_by: string | null
+          invalidation_reason: string | null
+          issued_at: string
+          issued_by: string
+          participant_id: string
+          previous_card_id: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["id_card_status"]
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          card_number: string
+          created_at?: string
+          edition_id: string
+          expires_at: string
+          id?: string
+          invalidated_at?: string | null
+          invalidated_by?: string | null
+          invalidation_reason?: string | null
+          issued_at?: string
+          issued_by: string
+          participant_id: string
+          previous_card_id?: string | null
+          state_id: string
+          status?: Database["public"]["Enums"]["id_card_status"]
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          card_number?: string
+          created_at?: string
+          edition_id?: string
+          expires_at?: string
+          id?: string
+          invalidated_at?: string | null
+          invalidated_by?: string | null
+          invalidation_reason?: string | null
+          issued_at?: string
+          issued_by?: string
+          participant_id?: string
+          previous_card_id?: string | null
+          state_id?: string
+          status?: Database["public"]["Enums"]["id_card_status"]
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participant_id_cards_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "championship_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participant_id_cards_invalidated_by_fkey"
+            columns: ["invalidated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participant_id_cards_issued_by_fkey"
+            columns: ["issued_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participant_id_cards_participant_fk"
+            columns: ["participant_id", "state_id", "edition_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id", "state_id", "edition_id"]
+          },
+          {
+            foreignKeyName: "participant_id_cards_previous_fk"
+            columns: [
+              "previous_card_id",
+              "participant_id",
+              "state_id",
+              "edition_id",
+            ]
+            isOneToOne: false
+            referencedRelation: "participant_id_cards"
+            referencedColumns: [
+              "id",
+              "participant_id",
+              "state_id",
+              "edition_id",
+            ]
+          },
+          {
+            foreignKeyName: "participant_id_cards_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       participant_measurements: {
         Row: {
           created_at: string
@@ -2401,6 +2569,13 @@ export type Database = {
         | "BIOMETRIC_COMPLIANCE"
         | "DOCUMENT_COMPLIANCE"
         | "NATIONAL_SUMMARY"
+      id_card_event_type:
+        | "ISSUED"
+        | "REVOKED"
+        | "SUPERSEDED"
+        | "EXPIRED"
+        | "PRINT_REQUESTED"
+      id_card_status: "ACTIVE" | "REVOKED" | "SUPERSEDED" | "EXPIRED"
       import_row_status:
         | "PENDING"
         | "VALID"
@@ -2602,6 +2777,14 @@ export const Constants = {
         "DOCUMENT_COMPLIANCE",
         "NATIONAL_SUMMARY",
       ],
+      id_card_event_type: [
+        "ISSUED",
+        "REVOKED",
+        "SUPERSEDED",
+        "EXPIRED",
+        "PRINT_REQUESTED",
+      ],
+      id_card_status: ["ACTIVE", "REVOKED", "SUPERSEDED", "EXPIRED"],
       import_row_status: [
         "PENDING",
         "VALID",
