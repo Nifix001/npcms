@@ -28,6 +28,10 @@ import type {
   IdCardSide,
 } from "../types/id-card-render.types";
 
+import {
+  IdCardPrintControls,
+} from "./id-card-print-controls";
+
 interface IdCardPreviewComponentProps {
   data: IdCardRenderData;
 }
@@ -183,11 +187,10 @@ export function IdCardPreview({
         </div>
       </div>
 
-      <p className="text-center text-xs text-muted-foreground">
-        Preview only. Official printing and PDF
-        generation will be available through the
-        ID card printing workflow.
-      </p>
+      <IdCardPrintControls
+        cardId={data.cardId}
+        cardNumber={data.cardNumber}
+      />
     </div>
   );
 }

@@ -2339,6 +2339,10 @@ export type Database = {
         Args: { p_actor_id: string; p_job_id: string }
         Returns: undefined
       }
+      record_id_card_print_request: {
+        Args: { p_actor_id: string; p_card_id: string; p_format: string }
+        Returns: string
+      }
       record_participant_thumbprint_capture: {
         Args: {
           p_capture_source: string
