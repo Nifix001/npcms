@@ -52,6 +52,14 @@ import {
   IssueIdCardDialog,
 } from "@/features/id-cards/components/issue-id-card-dialog";
 
+import {
+  IdCardPreviewDialog,
+} from "@/features/id-cards/components/id-card-preview-dialog";
+
+import {
+  useIdCardEligibility,
+} from "@/features/id-cards/hooks/use-id-card-issuance";
+
 
 function InformationGrid({
   items,
@@ -97,6 +105,19 @@ export function ParticipantDetails({
     isPending,
     isError,
   } = useParticipantQuery(id);
+
+  const idCardEligibilityQuery =
+    useIdCardEligibility(
+      idCardScopeKey,
+      id,
+      canGenerateIdCards
+    );
+
+  const activeIdCardId =
+    idCardEligibilityQuery.data?.eligible
+      ? idCardEligibilityQuery.data.existingCardId
+      : null;
+
   const { isNationalAdmin } = useAdmin();
 
   const documents = useNPCMSStore((state) => state.documents);
@@ -249,12 +270,25 @@ export function ParticipantDetails({
           </Link>
         </Button>
 
-        <IssueIdCardDialog
-          participantId={participant.id}
-          participantName={fullName}
-          scopeKey={idCardScopeKey}
-          canGenerate={canGenerateIdCards}
-        />
+        <>
+          <IssueIdCardDialog
+            participantId={participant.id}
+            participantName={fullName}
+            scopeKey={idCardScopeKey}
+            canGenerate={canGenerateIdCards}
+            onIssued={() => {
+              void idCardEligibilityQuery.refetch();
+            }}
+          />
+
+          {canGenerateIdCards &&
+            activeIdCardId &&
+            !idCardEligibilityQuery.isError && (
+              <IdCardPreviewDialog
+                cardId={activeIdCardId}
+              />
+            )}
+        </>
       </div>
 
       {/* Details tabs */}
