@@ -1,16 +1,33 @@
-
-import type {
-  NextRequest,
-} from "next/server";
-
 import {
   updateSession,
 } from "@/lib/supabase/proxy";
 
+import {
+  NextResponse,
+  type NextRequest,
+} from "next/server";
+
+// Preserve your existing
+// updateSession import.
+
 export async function proxy(
   request: NextRequest
 ) {
-  return await updateSession(request);
+  const pathname =
+    request.nextUrl.pathname;
+
+  const isPublicVerificationRoute =
+    pathname === "/verify/card" ||
+    pathname ===
+      "/api/public/id-cards/verify";
+
+  if (isPublicVerificationRoute) {
+    return NextResponse.next();
+  }
+
+  return await updateSession(
+    request
+  );
 }
 
 export const config = {

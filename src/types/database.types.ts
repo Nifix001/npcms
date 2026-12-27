@@ -1913,6 +1913,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      cleanup_id_card_verification_rate_limits: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       complete_bulk_photo_upload_job: {
         Args: { p_job_id: string }
         Returns: Json
@@ -1986,6 +1990,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      consume_id_card_verification_rate_limit: {
+        Args: { p_client_key: string }
+        Returns: Json
       }
       create_and_begin_import_validation: {
         Args: {
