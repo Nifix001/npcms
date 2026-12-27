@@ -113,7 +113,7 @@ describe("PDF measurement conversion", () => {
     expect(
       CARD_HEIGHT
     ).toBeCloseTo(
-      153.014173,
+      153.01417322834646,
       5
     );
   });
@@ -183,12 +183,12 @@ describe("A4 print layout", () => {
 
       expect(
         position.x +
-          position.width
+        position.width
       ).toBeLessThan(A4_WIDTH);
 
       expect(
         position.y +
-          position.height
+        position.height
       ).toBeLessThan(A4_HEIGHT);
     }
   });
@@ -198,7 +198,7 @@ describe("A4 print layout", () => {
       positions.front.y
     ).toBeGreaterThan(
       positions.back.y +
-        positions.back.height
+      positions.back.height
     );
   });
 });
