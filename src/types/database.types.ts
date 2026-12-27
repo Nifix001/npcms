@@ -2258,6 +2258,10 @@ export type Database = {
           token_hash: string
         }[]
       }
+      get_id_card_eligibility: {
+        Args: { p_participant_id: string }
+        Returns: Json
+      }
       get_import_job_progress: { Args: { p_job_id: string }; Returns: Json }
       get_participant_document_history: {
         Args: {
@@ -2287,6 +2291,18 @@ export type Database = {
       }
       get_photo_upload_job_progress: {
         Args: { p_job_id: string }
+        Returns: Json
+      }
+      issue_participant_id_card: {
+        Args: {
+          p_actor_id: string
+          p_card_id: string
+          p_encrypted_token: string
+          p_key_version: number
+          p_participant_id: string
+          p_request_id: string
+          p_token_hash: string
+        }
         Returns: Json
       }
       mark_participant_document_storage_deleted: {

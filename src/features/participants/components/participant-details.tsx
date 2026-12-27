@@ -7,7 +7,6 @@ import {
   Pencil,
   UserRound,
   Fingerprint,
-  IdCard,
   ShieldCheck,
 } from "lucide-react";
 
@@ -49,6 +48,10 @@ import {
   useNPCMSStore,
 } from "@/stores/npcms-store";
 
+import {
+  IssueIdCardDialog,
+} from "@/features/id-cards/components/issue-id-card-dialog";
+
 
 function InformationGrid({
   items,
@@ -78,7 +81,17 @@ function InformationGrid({
 //   id: string;
 // }) {
 //   const participant = useParticipant(id);
-export function ParticipantDetails({ id }: { id: string }) {
+interface ParticipantDetailsProps {
+  id: string;
+  canGenerateIdCards: boolean;
+  idCardScopeKey: string;
+}
+
+export function ParticipantDetails({
+  id,
+  canGenerateIdCards,
+  idCardScopeKey,
+}: ParticipantDetailsProps) {
   const {
     data: participant,
     isPending,
@@ -236,19 +249,12 @@ export function ParticipantDetails({ id }: { id: string }) {
           </Link>
         </Button>
 
-        {participant.verificationStatus === "VERIFIED" ? (
-          <Button variant="outline" >
-            <Link href={`/id-cards?participant=${id}`} className="flex items-center">
-              <IdCard className="mr-2 size-4" />
-              Generate ID Card
-            </Link>
-          </Button>
-        ) : (
-          <Button variant="outline" disabled>
-            <IdCard className="mr-2 size-4" />
-            Generate ID Card
-          </Button>
-        )}
+        <IssueIdCardDialog
+          participantId={participant.id}
+          participantName={fullName}
+          scopeKey={idCardScopeKey}
+          canGenerate={canGenerateIdCards}
+        />
       </div>
 
       {/* Details tabs */}
