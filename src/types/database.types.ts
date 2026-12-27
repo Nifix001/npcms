@@ -2138,6 +2138,10 @@ export type Database = {
         Returns: Json
       }
       expire_export_jobs: { Args: Record<PropertyKey, never>; Returns: number }
+      expire_participant_id_cards: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       fail_bulk_photo_upload_item: {
         Args: { p_actor_id: string; p_item_id: string }
         Returns: undefined
@@ -2243,6 +2247,15 @@ export type Database = {
           missing_signed_form_participants: number
           signed_form_participants: number
           total_participants: number
+        }[]
+      }
+      get_id_card_credential: {
+        Args: { p_actor_id: string; p_card_id: string }
+        Returns: {
+          card_id: string
+          encrypted_token: string
+          key_version: number
+          token_hash: string
         }[]
       }
       get_import_job_progress: { Args: { p_job_id: string }; Returns: Json }
@@ -2472,6 +2485,33 @@ export type Database = {
           verified_by: string
         }[]
       }
+      revoke_participant_id_card: {
+        Args: { p_actor_id: string; p_card_id: string; p_reason: string }
+        Returns: {
+          card_number: string
+          created_at: string
+          edition_id: string
+          expires_at: string
+          id: string
+          invalidated_at: string | null
+          invalidated_by: string | null
+          invalidation_reason: string | null
+          issued_at: string
+          issued_by: string
+          participant_id: string
+          previous_card_id: string | null
+          state_id: string
+          status: Database["public"]["Enums"]["id_card_status"]
+          updated_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "participant_id_cards"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       save_import_validation_rows: {
         Args: { p_job_id: string; p_rows: Json; p_validation_run_id: string }
         Returns: number
@@ -2525,6 +2565,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      verify_id_card_credential: {
+        Args: { p_token_hash: string }
+        Returns: boolean
       }
     }
     Enums: {
