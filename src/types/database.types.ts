@@ -2215,6 +2215,14 @@ export type Database = {
         Args: { p_document_id: string; p_expected_current_document_id?: string }
         Returns: undefined
       }
+      get_administrator_management_access: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_administrator_target_access: {
+        Args: { p_target_user_id: string }
+        Returns: Json
+      }
       get_dashboard_overview: {
         Args: { p_edition_id: string; p_state_id?: string }
         Returns: Json

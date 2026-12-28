@@ -1,4 +1,3 @@
-
 import type { AdminRole } from "@/types/auth.types";
 
 export const PERMISSIONS = {
@@ -169,5 +168,7 @@ export const ROLE_PERMISSIONS: Record<
 
     P.BIOMETRICS_APPROVE_EXEMPTION,
     P.BIOMETRICS_REJECT_EXEMPTION,
+
+    P.ADMINISTRATORS_VIEW,
   ],
 };
