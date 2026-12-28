@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       admin_memberships: {
         Row: {
+          assignment_version: number
           created_at: string
           is_active: boolean
           role: Database["public"]["Enums"]["admin_role"]
@@ -25,6 +26,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          assignment_version?: number
           created_at?: string
           is_active?: boolean
           role: Database["public"]["Enums"]["admin_role"]
@@ -33,6 +35,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          assignment_version?: number
           created_at?: string
           is_active?: boolean
           role?: Database["public"]["Enums"]["admin_role"]
@@ -52,6 +55,81 @@ export type Database = {
             foreignKeyName: "admin_memberships_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      administrator_assignment_history: {
+        Row: {
+          changed_by: string
+          created_at: string
+          id: string
+          new_role: Database["public"]["Enums"]["admin_role"]
+          new_state_id: string | null
+          new_version: number
+          previous_role: Database["public"]["Enums"]["admin_role"]
+          previous_state_id: string | null
+          previous_version: number
+          reason: string
+          request_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by: string
+          created_at?: string
+          id?: string
+          new_role: Database["public"]["Enums"]["admin_role"]
+          new_state_id?: string | null
+          new_version: number
+          previous_role: Database["public"]["Enums"]["admin_role"]
+          previous_state_id?: string | null
+          previous_version: number
+          reason: string
+          request_id: string
+          user_id: string
+        }
+        Update: {
+          changed_by?: string
+          created_at?: string
+          id?: string
+          new_role?: Database["public"]["Enums"]["admin_role"]
+          new_state_id?: string | null
+          new_version?: number
+          previous_role?: Database["public"]["Enums"]["admin_role"]
+          previous_state_id?: string | null
+          previous_version?: number
+          reason?: string
+          request_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "administrator_assignment_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "administrator_assignment_history_new_state_id_fkey"
+            columns: ["new_state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "administrator_assignment_history_previous_state_id_fkey"
+            columns: ["previous_state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "administrator_assignment_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -1950,6 +2028,17 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      change_administrator_assignment: {
+        Args: {
+          p_expected_version: number
+          p_new_role: Database["public"]["Enums"]["admin_role"]
+          p_new_state_id: string
+          p_reason: string
+          p_request_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       check_bulk_participant_duplicates: {
         Args: { p_candidates: Json; p_edition_id: string; p_state_id: string }
         Returns: Json
@@ -2305,6 +2394,14 @@ export type Database = {
       finalize_participant_document_upload_internal: {
         Args: { p_document_id: string; p_expected_current_document_id?: string }
         Returns: undefined
+      }
+      get_administrator_assignment: {
+        Args: { p_user_id: string }
+        Returns: Json
+      }
+      get_administrator_assignment_history: {
+        Args: { p_user_id: string }
+        Returns: Json
       }
       get_administrator_management_access: {
         Args: Record<PropertyKey, never>

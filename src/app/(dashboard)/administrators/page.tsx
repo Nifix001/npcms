@@ -8,10 +8,11 @@ import {
   getAdministratorManagementAccess,
 } from "@/features/administrators/services/administrator-management-authorization.service";
 
-const access =
+
+const page = async () => {
+  const access =
   await getAdministratorManagementAccess();
 
-const page = () => {
   return (
     <>
       {access.canManageStateAdministrators && (
