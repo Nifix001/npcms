@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import {
   ShieldCheck,
+  ShieldOff,
   Settings2,
   Users,
   Mail,
@@ -128,7 +129,6 @@ function AdministratorActions({
   actorId,
 }: {
   administrator: AdministratorDirectoryItem;
-
   actorId: string;
 }) {
 
@@ -139,7 +139,9 @@ function AdministratorActions({
     return (
 
       <span className="text-xs text-muted-foreground">
+
         Your account
+
       </span>
 
     );
@@ -181,26 +183,85 @@ function AdministratorActions({
   }
 
 
+  const accountActive =
+    administrator.profileActive &&
+    administrator.membershipActive;
+
+
   return (
 
-    <Link
+    <div className="flex flex-wrap items-center justify-end gap-2">
 
-      href={
-        `/administrators/${administrator.userId}/assignment`
-      }
+      <Link
 
-      className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors hover:bg-muted"
+        href={
+          `/administrators/${administrator.userId}/assignment`
+        }
 
-    >
+        className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors hover:bg-muted"
 
-      <Settings2 className="size-3.5" />
+      >
 
-      Manage assignment
+        <Settings2 className="size-3.5" />
 
-    </Link>
+        Manage assignment
+
+      </Link>
+
+
+      {administrator.hasUnresolvedInvitation ? (
+
+        <span className="text-xs text-muted-foreground">
+
+          Invitation unresolved
+
+        </span>
+
+      ) : (
+
+        <Link
+
+          href={
+            `/administrators/${administrator.userId}/status`
+          }
+
+          className={
+
+            accountActive
+
+              ? "inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-destructive/30 px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+
+              : "inline-flex min-h-9 items-center justify-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors hover:bg-muted"
+
+          }
+
+        >
+
+          {accountActive ? (
+
+            <ShieldOff className="size-3.5" />
+
+          ) : (
+
+            <ShieldCheck className="size-3.5" />
+
+          )}
+
+          {
+            accountActive
+
+              ? "Deactivate"
+
+              : "Manage status"
+          }
+
+        </Link>
+
+      )}
+
+    </div>
 
   );
-
 }
 
 
