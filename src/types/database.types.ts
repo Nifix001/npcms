@@ -63,6 +63,65 @@ export type Database = {
           },
         ]
       }
+      administrator_activity_logs: {
+        Row: {
+          activity_type: Database["public"]["Enums"]["administrator_activity_type"]
+          actor_name: string | null
+          actor_role: Database["public"]["Enums"]["admin_role"] | null
+          actor_user_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          previous_target_role: Database["public"]["Enums"]["admin_role"] | null
+          previous_target_state_id: string | null
+          source_record_id: string | null
+          source_table: string
+          target_name: string | null
+          target_role: Database["public"]["Enums"]["admin_role"] | null
+          target_state_id: string | null
+          target_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity_type: Database["public"]["Enums"]["administrator_activity_type"]
+          actor_name?: string | null
+          actor_role?: Database["public"]["Enums"]["admin_role"] | null
+          actor_user_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          previous_target_role?:
+            | Database["public"]["Enums"]["admin_role"]
+            | null
+          previous_target_state_id?: string | null
+          source_record_id?: string | null
+          source_table: string
+          target_name?: string | null
+          target_role?: Database["public"]["Enums"]["admin_role"] | null
+          target_state_id?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          activity_type?: Database["public"]["Enums"]["administrator_activity_type"]
+          actor_name?: string | null
+          actor_role?: Database["public"]["Enums"]["admin_role"] | null
+          actor_user_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          previous_target_role?:
+            | Database["public"]["Enums"]["admin_role"]
+            | null
+          previous_target_state_id?: string | null
+          source_record_id?: string | null
+          source_table?: string
+          target_name?: string | null
+          target_role?: Database["public"]["Enums"]["admin_role"] | null
+          target_state_id?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
       administrator_assignment_history: {
         Row: {
           changed_by: string
@@ -204,6 +263,42 @@ export type Database = {
             columns: ["state_id"]
             isOneToOne: false
             referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      administrator_profile_history: {
+        Row: {
+          created_at: string
+          id: string
+          new_full_name: string
+          previous_full_name: string
+          request_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          new_full_name: string
+          previous_full_name: string
+          request_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          new_full_name?: string
+          previous_full_name?: string
+          request_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "administrator_profile_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2487,6 +2582,15 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: Json
       }
+      get_administrator_activity: {
+        Args: {
+          p_activity_type?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
       get_administrator_assignment: {
         Args: { p_user_id: string }
         Returns: Json
@@ -2589,6 +2693,14 @@ export type Database = {
         Returns: Json
       }
       get_import_job_progress: { Args: { p_job_id: string }; Returns: Json }
+      get_my_administrator_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_my_administrator_profile_history: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_participant_document_history: {
         Args: {
           p_page?: number
@@ -2893,6 +3005,14 @@ export type Database = {
         Args: { p_item_id: string }
         Returns: undefined
       }
+      update_my_administrator_profile: {
+        Args: {
+          p_expected_full_name: string
+          p_full_name: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
       update_participant: {
         Args: {
           p_participant_id: string
@@ -2946,6 +3066,15 @@ export type Database = {
     }
     Enums: {
       admin_role: "SUPER_ADMIN" | "NATIONAL_ADMIN" | "STATE_ADMIN"
+      administrator_activity_type:
+        | "INVITATION_CREATED"
+        | "INVITATION_STATUS_CHANGED"
+        | "ACCOUNT_CREATED"
+        | "ROLE_CHANGED"
+        | "STATE_REASSIGNED"
+        | "ACCOUNT_ACTIVATED"
+        | "ACCOUNT_DEACTIVATED"
+        | "PROFILE_UPDATED"
       administrator_invitation_status:
         | "PENDING"
         | "SENT"
@@ -3156,6 +3285,16 @@ export const Constants = {
   public: {
     Enums: {
       admin_role: ["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"],
+      administrator_activity_type: [
+        "INVITATION_CREATED",
+        "INVITATION_STATUS_CHANGED",
+        "ACCOUNT_CREATED",
+        "ROLE_CHANGED",
+        "STATE_REASSIGNED",
+        "ACCOUNT_ACTIVATED",
+        "ACCOUNT_DEACTIVATED",
+        "PROFILE_UPDATED",
+      ],
       administrator_invitation_status: [
         "PENDING",
         "SENT",

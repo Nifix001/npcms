@@ -1,0 +1,97 @@
+import {
+  requirePermission,
+} from "@/features/authorization/services/authorization.service";
+
+import {
+  PERMISSIONS,
+} from "@/features/authorization/constants/permissions";
+
+import {
+  getAdministratorProfilePageData,
+} from "@/features/profile/services/profile.service";
+
+import {
+  ProfileInformation,
+} from "@/features/profile/components/profile-information";
+
+import {
+  EditProfileForm,
+} from "@/features/profile/components/edit-profile-form";
+
+import {
+  ChangePasswordForm,
+} from "@/features/profile/components/change-password-form";
+
+import {
+  ProfileChangeHistory,
+} from "@/features/profile/components/profile-change-history";
+
+
+export default async function ProfilePage() {
+
+  await requirePermission(
+    PERMISSIONS.PROFILE_VIEW
+  );
+
+  const {
+    profile,
+    history,
+  } =
+    await getAdministratorProfilePageData();
+
+
+  return (
+
+    <div className="space-y-6">
+
+      <div className="space-y-2">
+
+        <h1 className="text-2xl font-bold tracking-tight">
+
+          My Profile
+
+        </h1>
+
+        <p className="text-sm text-muted-foreground">
+
+          Manage your personal information
+          and administrator account security.
+
+        </p>
+
+      </div>
+
+
+      <div className="grid items-start gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
+
+        <ProfileInformation
+          profile={profile}
+        />
+
+
+        <div className="min-w-0 space-y-6">
+
+          <EditProfileForm
+
+            key={
+              `${profile.userId}:${profile.fullName}`
+            }
+
+            fullName={profile.fullName}
+
+          />
+
+          <ChangePasswordForm />
+
+          <ProfileChangeHistory
+            history={history}
+          />
+
+        </div>
+
+      </div>
+
+    </div>
+
+  );
+}
