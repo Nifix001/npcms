@@ -1,3 +1,11 @@
+import Link from "next/link";
+
+import { History } from "lucide-react";
+
+import {
+  Button,
+} from "@/components/ui/button";
+
 import {
   requirePermission,
 } from "@/features/authorization/services/authorization.service";
@@ -51,7 +59,17 @@ export default async function ProfilePage() {
           My Profile
 
         </h1>
+        <Link href="/administrators/activity">
 
+          <Button variant="outline">
+
+            <History className="mr-2 size-4" />
+
+            Account activity
+
+          </Button>
+
+        </Link>
         <p className="text-sm text-muted-foreground">
 
           Manage your personal information

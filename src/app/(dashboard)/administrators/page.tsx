@@ -1,8 +1,10 @@
 import Link from "next/link";
 
+
 import {
   UserPlus,
   ShieldCheck,
+  History,
   MapPin,
 } from "lucide-react";
 
@@ -34,11 +36,13 @@ import type {
   AdministratorDirectorySearchParams,
 } from "@/features/administrators/types/administrator-directory.types";
 
+import { Button } from "@/components/ui/button";
+
 
 interface Props {
 
   searchParams:
-    Promise<AdministratorDirectorySearchParams>;
+  Promise<AdministratorDirectorySearchParams>;
 
 }
 
@@ -89,7 +93,7 @@ export default async function AdministratorsPage({
       ? "National jurisdiction"
 
       : assignedState?.name ??
-        "Assigned state";
+      "Assigned state";
 
 
   return (
@@ -141,6 +145,19 @@ export default async function AdministratorsPage({
           </Link>
 
         )}
+
+
+        <Link href="/administrators/activity">
+
+          <Button variant="outline">
+
+            <History className="mr-2 size-4" />
+
+            Activity history
+
+          </Button>
+
+        </Link>
 
       </div>
 
