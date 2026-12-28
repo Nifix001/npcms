@@ -2293,6 +2293,10 @@ export type Database = {
           uploaded_by_name: string
         }[]
       }
+      get_participant_id_card_lifecycle: {
+        Args: { p_participant_id: string }
+        Returns: Json
+      }
       get_participant_nin_last4: {
         Args: { p_participant_id: string }
         Returns: string
@@ -2454,6 +2458,19 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      reissue_participant_id_card: {
+        Args: {
+          p_actor_id: string
+          p_encrypted_token: string
+          p_key_version: number
+          p_new_card_id: string
+          p_previous_card_id: string
+          p_reason: string
+          p_request_id: string
+          p_token_hash: string
+        }
+        Returns: Json
       }
       request_participant_biometric_exemption: {
         Args: {

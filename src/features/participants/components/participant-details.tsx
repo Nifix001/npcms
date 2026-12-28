@@ -8,6 +8,7 @@ import {
   UserRound,
   Fingerprint,
   ShieldCheck,
+  ImagePlus,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -20,21 +21,9 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 
-// import { getStateName } from "@/constants/states";
-
-// import { useParticipant } from "../hooks/use-participants";
 import { useParticipantQuery } from "../hooks/use-participant-queries";
 import { ParticipantStatus } from "./participant-status";
 import { useAdmin } from "@/providers/admin-provider";
-
-// import {
-//   getParticipantName,
-//   getBiometricStatus,
-// } from "../types/participant.types";
-
-import {
-  ImagePlus,
-} from "lucide-react";
 
 import {
   ParticipantPhoto,
@@ -49,17 +38,8 @@ import {
 } from "@/stores/npcms-store";
 
 import {
-  IssueIdCardDialog,
-} from "@/features/id-cards/components/issue-id-card-dialog";
-
-import {
-  IdCardPreviewDialog,
-} from "@/features/id-cards/components/id-card-preview-dialog";
-
-import {
-  useIdCardEligibility,
-} from "@/features/id-cards/hooks/use-id-card-issuance";
-
+  ParticipantIdCardManagement,
+} from "@/features/id-cards/components/participant-id-card-management";
 
 function InformationGrid({
   items,
@@ -83,12 +63,6 @@ function InformationGrid({
   );
 }
 
-// export function ParticipantDetails({
-//   id,
-// }: {
-//   id: string;
-// }) {
-//   const participant = useParticipant(id);
 interface ParticipantDetailsProps {
   id: string;
   canGenerateIdCards: boolean;
@@ -106,21 +80,12 @@ export function ParticipantDetails({
     isError,
   } = useParticipantQuery(id);
 
-  const idCardEligibilityQuery =
-    useIdCardEligibility(
-      idCardScopeKey,
-      id,
-      canGenerateIdCards
-    );
-
-  const activeIdCardId =
-    idCardEligibilityQuery.data?.eligible
-      ? idCardEligibilityQuery.data.existingCardId
-      : null;
-
   const { isNationalAdmin } = useAdmin();
 
-  const documents = useNPCMSStore((state) => state.documents);
+  const documents = useNPCMSStore(
+    (state) => state.documents
+  );
+
   const exemptions = useNPCMSStore(
     (state) => state.biometricExemptions
   );
@@ -151,7 +116,10 @@ export function ParticipantDetails({
           </p>
 
           <Button>
-            <Link href="/participants" className="flex items-center">
+            <Link
+              href="/participants"
+              className="flex items-center"
+            >
               Back to Participants
             </Link>
           </Button>
@@ -160,7 +128,6 @@ export function ParticipantDetails({
     );
   }
 
-  // const fullName = getParticipantName(participant);
   const fullName = [
     participant.surname,
     participant.firstName,
@@ -168,7 +135,6 @@ export function ParticipantDetails({
   ]
     .filter(Boolean)
     .join(" ");
-
 
   const exemption = exemptions.find(
     (item) => item.participantId === id
@@ -182,21 +148,28 @@ export function ParticipantDetails({
 
   const exemptionEvidenceReference =
     exemption?.status === "PENDING" ||
-      exemption?.status === "APPROVED"
+    exemption?.status === "APPROVED"
       ? exemption.evidenceReference
       : latestEvidence?.reference ?? "";
 
   return (
     <div className="space-y-6">
 
+      {/* Back navigation */}
+
       <Button variant="ghost">
-        <Link href="/participants" className="flex items-center">
+        <Link
+          href="/participants"
+          className="flex items-center"
+        >
           <ArrowLeft className="mr-2 size-4" />
+
           Back to Participants
         </Link>
       </Button>
 
       {/* Participant profile header */}
+
       <div className="rounded-xl bg-linear-to-r from-[#064E3B] to-[#00843D] p-6 text-white sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
 
@@ -218,7 +191,6 @@ export function ParticipantDetails({
 
             <p className="mt-2 text-sm text-emerald-100">
               {participant.schoolName} ·{" "}
-              {/* {getStateName(participant.stateId)} */}
               {participant.stateName}
             </p>
 
@@ -231,11 +203,17 @@ export function ParticipantDetails({
         </div>
       </div>
 
-      {/* Actions */}
+      {/* Participant actions */}
+
       <div className="flex flex-wrap gap-3">
-        <Button >
-          <Link href={`/participants/${id}/edit`} className="flex items-center">
+
+        <Button>
+          <Link
+            href={`/participants/${id}/edit`}
+            className="flex items-center"
+          >
             <Pencil className="mr-2 size-4" />
+
             Edit Participant
           </Link>
         </Button>
@@ -255,46 +233,37 @@ export function ParticipantDetails({
         </Button>
 
         <Button variant="outline">
-          <Link href={`/biometrics/${participant.id}`} className="flex items-center">
+          <Link
+            href={`/biometrics/${participant.id}`}
+            className="flex items-center"
+          >
             <Fingerprint className="mr-2 size-4" />
+
             Manage Biometrics
           </Link>
         </Button>
 
         <Button>
-          <Link href={`/verification/${participant.id}`} className="flex items-center">
+          <Link
+            href={`/verification/${participant.id}`}
+            className="flex items-center"
+          >
             <ShieldCheck className="mr-2 size-4" />
+
             {isNationalAdmin
               ? "View Verification"
               : "Review Participant"}
           </Link>
         </Button>
 
-        <>
-          <IssueIdCardDialog
-            participantId={participant.id}
-            participantName={fullName}
-            scopeKey={idCardScopeKey}
-            canGenerate={canGenerateIdCards}
-            onIssued={() => {
-              void idCardEligibilityQuery.refetch();
-            }}
-          />
-
-          {canGenerateIdCards &&
-            activeIdCardId &&
-            !idCardEligibilityQuery.isError && (
-              <IdCardPreviewDialog
-                cardId={activeIdCardId}
-              />
-            )}
-        </>
       </div>
 
-      {/* Details tabs */}
+      {/* Participant details tabs */}
+
       <Tabs defaultValue="personal">
         <div className="overflow-x-auto">
           <TabsList className="h-auto min-w-max">
+
             <TabsTrigger value="personal">
               Personal
             </TabsTrigger>
@@ -318,25 +287,58 @@ export function ParticipantDetails({
             <TabsTrigger value="verification">
               Verification
             </TabsTrigger>
+
           </TabsList>
         </div>
 
         <Card className="mt-4 shadow-none">
           <CardContent className="p-6">
 
+            {/* Personal information */}
+
             <TabsContent value="personal">
               <InformationGrid
                 items={[
-                  { label: "Surname", value: participant.surname },
-                  { label: "First Name", value: participant.firstName },
-                  { label: "Other Names", value: participant.otherNames },
-                  { label: "Nickname", value: participant.nickname },
-                  { label: "Date of Birth", value: participant.dateOfBirth },
-                  { label: "Gender", value: participant.gender },
-                  { label: "Nationality", value: participant.nationality },
-                  { label: "Place of Birth", value: participant.placeOfBirth },
-                  { label: "Email", value: participant.email },
-                  { label: "Phone", value: participant.phone },
+                  {
+                    label: "Surname",
+                    value: participant.surname,
+                  },
+                  {
+                    label: "First Name",
+                    value: participant.firstName,
+                  },
+                  {
+                    label: "Other Names",
+                    value: participant.otherNames,
+                  },
+                  {
+                    label: "Nickname",
+                    value: participant.nickname,
+                  },
+                  {
+                    label: "Date of Birth",
+                    value: participant.dateOfBirth,
+                  },
+                  {
+                    label: "Gender",
+                    value: participant.gender,
+                  },
+                  {
+                    label: "Nationality",
+                    value: participant.nationality,
+                  },
+                  {
+                    label: "Place of Birth",
+                    value: participant.placeOfBirth,
+                  },
+                  {
+                    label: "Email",
+                    value: participant.email,
+                  },
+                  {
+                    label: "Phone",
+                    value: participant.phone,
+                  },
                   {
                     label: "National Identification Number",
                     value: participant.ninLast4
@@ -347,30 +349,60 @@ export function ParticipantDetails({
               />
             </TabsContent>
 
+            {/* School information */}
+
             <TabsContent value="school">
               <InformationGrid
                 items={[
                   {
                     label: "State / FCT",
                     value: participant.stateName,
-                    // value: getStateName(participant.stateId) ?? "",
                   },
-                  { label: "School", value: participant.schoolName },
-                  { label: "Address", value: participant.schoolAddress },
-                  { label: "Admission Number", value: participant.admissionNumber },
-                  { label: "Year Admitted", value: participant.yearAdmitted },
+                  {
+                    label: "School",
+                    value: participant.schoolName,
+                  },
+                  {
+                    label: "Address",
+                    value: participant.schoolAddress,
+                  },
+                  {
+                    label: "Admission Number",
+                    value: participant.admissionNumber,
+                  },
+                  {
+                    label: "Year Admitted",
+                    value: participant.yearAdmitted,
+                  },
                 ]}
               />
             </TabsContent>
 
+            {/* Sports information */}
+
             <TabsContent value="sports">
               <InformationGrid
                 items={[
-                  { label: "Height", value: `${participant.height} cm` },
-                  { label: "Weight", value: `${participant.weight} kg` },
-                  { label: "Shoe Size", value: participant.shoeSize },
-                  { label: "Shirt Size", value: participant.shirtSize },
-                  { label: "Hobbies", value: participant.hobbies },
+                  {
+                    label: "Height",
+                    value: `${participant.height} cm`,
+                  },
+                  {
+                    label: "Weight",
+                    value: `${participant.weight} kg`,
+                  },
+                  {
+                    label: "Shoe Size",
+                    value: participant.shoeSize,
+                  },
+                  {
+                    label: "Shirt Size",
+                    value: participant.shirtSize,
+                  },
+                  {
+                    label: "Hobbies",
+                    value: participant.hobbies,
+                  },
                   {
                     label: "Registered Sports and Events",
                     value: participant.sportEntries
@@ -385,6 +417,7 @@ export function ParticipantDetails({
               />
             </TabsContent>
 
+            {/* Participant documents */}
 
             <TabsContent value="documents">
               <div className="space-y-5">
@@ -416,6 +449,7 @@ export function ParticipantDetails({
                     >
                       Manage Photograph
                     </Link>
+
                   </div>
                 </div>
 
@@ -441,9 +475,11 @@ export function ParticipantDetails({
               </div>
             </TabsContent>
 
+            {/* Biometric information */}
 
             <TabsContent value="biometrics">
               <div className="space-y-5">
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   {[
                     {
@@ -460,10 +496,11 @@ export function ParticipantDetails({
                       className="rounded-xl border p-8 text-center"
                     >
                       <Fingerprint
-                        className={`mx-auto mb-4 size-16 ${finger.enrolled
-                          ? "text-emerald-500"
-                          : "text-muted-foreground"
-                          }`}
+                        className={`mx-auto mb-4 size-16 ${
+                          finger.enrolled
+                            ? "text-emerald-500"
+                            : "text-muted-foreground"
+                        }`}
                       />
 
                       <h3 className="font-semibold">
@@ -483,28 +520,35 @@ export function ParticipantDetails({
                   items={[
                     {
                       label: "Biometric Status",
-                      value: participant.biometricStatus.replaceAll("_", " "),
-                      // value: getBiometricStatus(
-                      //   participant.biometrics
-                      // ).replaceAll("_", " "),
+                      value:
+                        participant.biometricStatus.replaceAll(
+                          "_",
+                          " "
+                        ),
                     },
                     {
                       label: "Exemption Reason",
-                      value: participant.biometrics.exemptionReason,
+                      value:
+                        participant.biometrics.exemptionReason,
                     },
                     {
                       label: "Exemption Approved",
-                      value: participant.biometrics.exemptionApproved
-                        ? "Yes"
-                        : "No",
+                      value:
+                        participant.biometrics.exemptionApproved
+                          ? "Yes"
+                          : "No",
                     },
                   ]}
                 />
+
               </div>
             </TabsContent>
 
+            {/* Verification information */}
+
             <TabsContent value="verification">
               <div className="space-y-6">
+
                 <ParticipantStatus
                   status={participant.verificationStatus}
                 />
@@ -535,15 +579,29 @@ export function ParticipantDetails({
                 />
 
                 <Button variant="outline">
-                  <Link href={`/verification?participant=${id}`} className="flex items-center">
+                  <Link
+                    href={`/verification?participant=${id}`}
+                    className="flex items-center"
+                  >
                     Open Verification
                   </Link>
                 </Button>
+
               </div>
             </TabsContent>
+
           </CardContent>
         </Card>
       </Tabs>
+
+
+      <ParticipantIdCardManagement
+        participantId={participant.id}
+        participantName={fullName}
+        scopeKey={idCardScopeKey}
+        canGenerate={canGenerateIdCards}
+      />
+
     </div>
   );
 }
