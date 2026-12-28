@@ -30,7 +30,7 @@ import {
 import {
   updateAdministratorProfileSchema,
   changeAdministratorPasswordSchema,
-} from "@/features/profile/schemas/profile.schema";
+} from "../../profile/schemas/profile.schema";
 
 const IDS = {
 
