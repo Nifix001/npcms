@@ -2403,6 +2403,17 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: Json
       }
+      get_administrator_directory: {
+        Args: {
+          p_page?: number
+          p_page_size?: number
+          p_role?: string
+          p_search?: string
+          p_state?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
       get_administrator_management_access: {
         Args: Record<PropertyKey, never>
         Returns: Json
