@@ -43,24 +43,55 @@ interface PhotoPreviewProps {
 function PhotoPreview({
   photo,
 }: PhotoPreviewProps) {
-  const [previewUrl, setPreviewUrl] =
-    useState<string | null>(null);
+ const [previewState, setPreviewState] =
+  useState<{
+    file: File;
+    url: string;
+  } | null>(null);
 
-  useEffect(() => {
-    if (!photo.metadata) {
-      return;
-    }
+const previewUrl =
+  photo.metadata &&
+  previewState?.file === photo.file
+    ? previewState.url
+    : null;
 
-    const url = URL.createObjectURL(
-      photo.file
-    );
+useEffect(() => {
+  if (!photo.metadata) {
+    return;
+  }
 
-    setPreviewUrl(url);
+  const url = URL.createObjectURL(
+    photo.file
+  );
 
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [photo.file, photo.metadata]);
+  let active = true;
+
+  const image = new Image();
+
+  image.src = url;
+
+  void image
+    .decode()
+    .then(() => {
+      if (active) {
+        setPreviewState({
+          file: photo.file,
+          url,
+        });
+      }
+    })
+    .catch(() => {
+      if (active) {
+        setPreviewState(null);
+      }
+    });
+
+  return () => {
+    active = false;
+
+    URL.revokeObjectURL(url);
+  };
+}, [photo.file, photo.metadata]);
 
   return (
     <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
@@ -72,7 +103,7 @@ function PhotoPreview({
           className="size-full object-contain"
           loading="lazy"
           onError={() =>
-            setPreviewUrl(null)
+            setPreviewState(null)
           }
         />
       ) : (

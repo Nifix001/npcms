@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -45,15 +44,20 @@ export function useRegistrationImport() {
       null
     );
 
-  const operationRef = useRef(0);
+const operationRef = useRef(0);
 
-  useEffect(() => {
-    return () => {
-      operationRef.current++;
+const invalidateOperation =
+  useCallback(() => {
+    operationRef.current++;
 
-      controllerRef.current?.abort();
-    };
+    controllerRef.current?.abort();
+
+    controllerRef.current = null;
   }, []);
+
+useEffect(() => {
+  return invalidateOperation;
+}, [invalidateOperation]);
 
   const reset = useCallback(() => {
     operationRef.current++;

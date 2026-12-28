@@ -12,7 +12,6 @@ import type {
 import type {
   ExportConfiguration,
 } from "../types/export-configuration.types";
-import { toast } from "sonner";
 
 export const EXPORT_HISTORY_UPDATED_EVENT =
   "npcms:export-history-updated";
@@ -108,8 +107,4 @@ export async function downloadStoredExport(
   } finally {
     anchor.remove();
   }
-}
-
-function setConfirmed(arg0: boolean) {
-  throw new Error("Function not implemented.");
 }

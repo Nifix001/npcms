@@ -52,16 +52,46 @@ function MatchingPhotoPreview({
 }: {
   file: File;
 }) {
-  const [url, setUrl] =
-    useState<string | null>(null);
+  const [previewState, setPreviewState] =
+    useState<{
+      file: File;
+      url: string;
+    } | null>(null);
+
+  const url =
+    previewState?.file === file
+      ? previewState.url
+      : null;
 
   useEffect(() => {
     const preview =
       URL.createObjectURL(file);
 
-    setUrl(preview);
+    let active = true;
+
+    const image = new Image();
+
+    image.src = preview;
+
+    void image
+      .decode()
+      .then(() => {
+        if (active) {
+          setPreviewState({
+            file,
+            url: preview,
+          });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setPreviewState(null);
+        }
+      });
 
     return () => {
+      active = false;
+
       URL.revokeObjectURL(preview);
     };
   }, [file]);
@@ -240,11 +270,11 @@ function ParticipantAssignment({
           {results.length ===
             PHOTO_MATCHING_LIMITS
               .SEARCH_RESULT_LIMIT && (
-            <p className="text-xs text-muted-foreground">
-              Refine your search to find more
-              specific participants.
-            </p>
-          )}
+              <p className="text-xs text-muted-foreground">
+                Refine your search to find more
+                specific participants.
+              </p>
+            )}
         </div>
       )}
     </div>
@@ -358,7 +388,7 @@ export function PhotoMatchingList({
                   >
                     {
                       PHOTO_MATCH_STATUS_LABELS[
-                        match.status
+                      match.status
                       ]
                     }
                   </Badge>
@@ -367,7 +397,7 @@ export function PhotoMatchingList({
                     <Badge variant="secondary">
                       {
                         PHOTO_MATCH_METHOD_LABELS[
-                          match.method
+                        match.method
                         ]
                       }
                     </Badge>
@@ -391,39 +421,39 @@ export function PhotoMatchingList({
 
             {match.participant
               ?.hasExistingPhoto && (
-              <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <AlertTriangle className="size-4 text-amber-600" />
+                <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <AlertTriangle className="size-4 text-amber-600" />
 
-                  Existing passport photograph
+                    Existing passport photograph
+                  </div>
+
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={
+                        match.replaceExistingPhoto
+                      }
+                      disabled={
+                        match.status !== "MATCHED"
+                      }
+                      onChange={(event) =>
+                        onConfirmReplacement(
+                          match.photo.id,
+
+                          event.target.checked
+                        )
+                      }
+                      className="mt-1 size-4 accent-primary"
+                    />
+
+                    <span>
+                      I authorize replacement
+                      of the existing photograph.
+                    </span>
+                  </label>
                 </div>
-
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={
-                      match.replaceExistingPhoto
-                    }
-                    disabled={
-                      match.status !== "MATCHED"
-                    }
-                    onChange={(event) =>
-                      onConfirmReplacement(
-                        match.photo.id,
-
-                        event.target.checked
-                      )
-                    }
-                    className="mt-1 size-4 accent-primary"
-                  />
-
-                  <span>
-                    I authorize replacement
-                    of the existing photograph.
-                  </span>
-                </label>
-              </div>
-            )}
+              )}
           </div>
         ))}
       </div>

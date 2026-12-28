@@ -308,7 +308,7 @@ export function ParticipantExportDownload({
               </p>
 
               <p className="mt-1 text-xs text-muted-foreground">
-                Display each participant's matching
+                Display each participant&apos;s matching
                 sport and championship event entries
                 on a separate worksheet.
               </p>

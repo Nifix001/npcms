@@ -148,7 +148,7 @@ export function ParticipantDetails({
 
   const exemptionEvidenceReference =
     exemption?.status === "PENDING" ||
-    exemption?.status === "APPROVED"
+      exemption?.status === "APPROVED"
       ? exemption.evidenceReference
       : latestEvidence?.reference ?? "";
 
@@ -496,11 +496,10 @@ export function ParticipantDetails({
                       className="rounded-xl border p-8 text-center"
                     >
                       <Fingerprint
-                        className={`mx-auto mb-4 size-16 ${
-                          finger.enrolled
+                        className={`mx-auto mb-4 size-16 ${finger.enrolled
                             ? "text-emerald-500"
                             : "text-muted-foreground"
-                        }`}
+                          }`}
                       />
 
                       <h3 className="font-semibold">
@@ -595,12 +594,18 @@ export function ParticipantDetails({
       </Tabs>
 
 
-      <ParticipantIdCardManagement
-        participantId={participant.id}
-        participantName={fullName}
-        scopeKey={idCardScopeKey}
-        canGenerate={canGenerateIdCards}
-      />
+      <section
+        id="participant-id-card-management"
+        className="scroll-mt-24"
+      >
+        <ParticipantIdCardManagement
+          participantId={participant.id}
+          participantName={fullName}
+          scopeKey={idCardScopeKey}
+          canGenerate={canGenerateIdCards}
+        />
+      </section>
+
 
     </div>
   );

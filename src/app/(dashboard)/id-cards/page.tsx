@@ -1,18 +1,54 @@
-import Link from "next/link";
+import {
+  requirePermission,
+} from "@/features/authorization/services/authorization.service";
 
 import {
-  Printer,
-} from "lucide-react";
+  PERMISSIONS,
+} from "@/features/authorization/constants/permissions";
 
-export default function IdCardsPage() {
+import {
+  authorizeIdCardAccess,
+} from "@/features/id-cards/services/id-card-authorization.service";
+
+import {
+  IdCardDashboard,
+} from "@/features/id-cards/components/id-card-dashboard";
+
+export default async function IdCardsPage() {
+  await requirePermission(
+    PERMISSIONS.ID_CARDS_VIEW
+  );
+
+  const access =
+    await authorizeIdCardAccess(
+      "VIEW"
+    );
+
+  const scopeKey = [
+    access.adminId,
+
+    access.role,
+
+    access.stateId ??
+      "national",
+  ].join(":");
+
   return (
-    <Link
-      href="/id-cards/bulk"
-      className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-    >
-      <Printer className="h-4 w-4" />
+    <IdCardDashboard
+      access={{
+        scopeKey,
 
-      Bulk ID Cards
-    </Link>
+        stateId:
+          access.role === "STATE_ADMIN"
+            ? access.stateId
+            : null,
+
+        canGenerate:
+          access.canGenerate,
+
+        canAccessNationally:
+          access.canAccessNationally,
+      }}
+    />
   );
 }

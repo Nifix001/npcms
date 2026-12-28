@@ -85,8 +85,8 @@ export function PublicCardVerification() {
   const tokenRef =
     useRef<string | null>(null);
 
-  const initializedRef =
-    useRef(false);
+  const [hasToken, setHasToken] =
+    useState(false);
 
   const controllerRef =
     useRef<AbortController | null>(
@@ -184,7 +184,7 @@ export function PublicCardVerification() {
         if (
           response.status === 429 &&
           data.status ===
-            "RATE_LIMITED"
+          "RATE_LIMITED"
         ) {
           const seconds =
             data.retryAfter ??
@@ -193,7 +193,7 @@ export function PublicCardVerification() {
 
           setRetryUntil(
             Date.now() +
-              seconds * 1000
+            seconds * 1000
           );
 
           setRemaining(seconds);
@@ -269,52 +269,67 @@ export function PublicCardVerification() {
   );
 
   useEffect(() => {
-    if (!initializedRef.current) {
-      initializedRef.current = true;
+    function initialize() {
+      controllerRef.current?.abort();
+
+      controllerRef.current = null;
 
       const extracted =
         extractPublicVerificationToken(
           window.location.hash
         );
 
-      // Remove the QR credential from
-      // the visible URL and current history entry.
+      // Remove the credential from the visible URL.
 
       window.history.replaceState(
         window.history.state,
-
         "",
-
         window.location.pathname
       );
 
-      if (
-        extracted.status ===
-        "READY"
-      ) {
-        tokenRef.current =
-          extracted.token;
+      tokenRef.current =
+        extracted.status === "READY"
+          ? extracted.token
+          : null;
+
+      setHasToken(
+        extracted.status === "READY"
+      );
+
+      setResult(null);
+
+      setRetryUntil(0);
+
+      setRemaining(0);
+
+      if (extracted.status === "READY") {
+        void verify(extracted.token);
       } else {
-        setView(
-          extracted.status
-        );
+        setView(extracted.status);
       }
     }
 
-    // The token ref also supports React
-    // Strict Mode's effect restart.
+    const timer = window.setTimeout(
+      initialize,
+      0
+    );
 
-    if (tokenRef.current) {
-      void verify(
-        tokenRef.current
-      );
-    }
+    window.addEventListener(
+      "hashchange",
+      initialize
+    );
 
     return () => {
+      window.clearTimeout(timer);
+
+      window.removeEventListener(
+        "hashchange",
+        initialize
+      );
+
       controllerRef.current?.abort();
 
-      controllerRef.current =
-        null;
+      controllerRef.current = null;
     };
   }, [verify]);
 
@@ -579,7 +594,7 @@ export function PublicCardVerification() {
 
             {!checking &&
               view !== "MISSING_TOKEN" &&
-              tokenRef.current && (
+              hasToken && (
                 <Button
                   variant="outline"
                   className="w-full"

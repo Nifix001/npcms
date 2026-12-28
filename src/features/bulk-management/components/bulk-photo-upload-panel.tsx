@@ -156,7 +156,7 @@ export function BulkPhotoUploadPanel({
 
             <p className="text-sm">
               Uploading a new passport photograph
-              may reset the participant's
+              may reset the participant&apos;s
               verification status and require
               another verification review.
             </p>

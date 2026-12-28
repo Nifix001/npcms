@@ -57,7 +57,6 @@ interface Props {
 export function PhotoJobRecovery({
   adminId,
   jobId,
-  onRetryJobCreated,
 }: Props) {
   const queryClient = useQueryClient();
 

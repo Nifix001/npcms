@@ -2,9 +2,9 @@
 
 import {
   useState,
+  useEffect,
   useRef,
 } from "react";
-
 import {
   Download,
   Loader2,
@@ -39,19 +39,47 @@ export function ExportHistoryDownloadButton({
 
   const busyRef = useRef(false);
 
+  const [now, setNow] =
+    useState<number | null>(null);
+
+  const expiration = expiresAt
+    ? Date.parse(expiresAt)
+    : NaN;
+
+  useEffect(() => {
+    const initial = window.setTimeout(
+      () => setNow(Date.now()),
+      0
+    );
+
+    const timer = window.setInterval(
+      () => setNow(Date.now()),
+      1000
+    );
+
+    return () => {
+      window.clearTimeout(initial);
+
+      window.clearInterval(timer);
+    };
+  }, []);
+
   const expired =
-    !expiresAt ||
-    new Date(expiresAt).getTime() <=
-      Date.now();
+    !Number.isFinite(expiration) ||
+    (
+      now !== null &&
+      expiration <= now
+    );
 
   async function handleDownload() {
     if (
       busyRef.current ||
-      expired
+      expired ||
+      now === null ||
+      expiration <= Date.now()
     ) {
       return;
     }
-
     busyRef.current = true;
 
     setIsDownloading(true);
@@ -87,9 +115,9 @@ export function ExportHistoryDownloadButton({
 
       disabled={
         expired ||
+        now === null ||
         isDownloading
       }
-
       onClick={() =>
         void handleDownload()
       }

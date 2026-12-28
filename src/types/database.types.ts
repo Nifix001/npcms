@@ -2266,6 +2266,21 @@ export type Database = {
           token_hash: string
         }[]
       }
+      get_id_card_dashboard: {
+        Args: {
+          p_edition_id?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_state_id?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      get_id_card_dashboard_options: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_id_card_eligibility: {
         Args: { p_participant_id: string }
         Returns: Json
