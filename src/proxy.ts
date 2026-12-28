@@ -19,7 +19,8 @@ export async function proxy(
   const isPublicVerificationRoute =
     pathname === "/verify/card" ||
     pathname ===
-      "/api/public/id-cards/verify";
+      "/api/public/id-cards/verify" ||
+      pathname === "/auth/accept-invitation";
 
   if (isPublicVerificationRoute) {
     return NextResponse.next();

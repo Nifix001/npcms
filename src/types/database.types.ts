@@ -57,6 +57,76 @@ export type Database = {
           },
         ]
       }
+      administrator_invitations: {
+        Row: {
+          accepted_at: string | null
+          auth_user_id: string | null
+          created_at: string
+          email: string
+          error_code: string | null
+          expires_at: string
+          full_name: string
+          id: string
+          invited_by: string
+          request_id: string
+          role: Database["public"]["Enums"]["admin_role"]
+          sent_at: string | null
+          state_id: string | null
+          status: Database["public"]["Enums"]["administrator_invitation_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          auth_user_id?: string | null
+          created_at?: string
+          email: string
+          error_code?: string | null
+          expires_at?: string
+          full_name: string
+          id?: string
+          invited_by: string
+          request_id: string
+          role: Database["public"]["Enums"]["admin_role"]
+          sent_at?: string | null
+          state_id?: string | null
+          status?: Database["public"]["Enums"]["administrator_invitation_status"]
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          auth_user_id?: string | null
+          created_at?: string
+          email?: string
+          error_code?: string | null
+          expires_at?: string
+          full_name?: string
+          id?: string
+          invited_by?: string
+          request_id?: string
+          role?: Database["public"]["Enums"]["admin_role"]
+          sent_at?: string | null
+          state_id?: string | null
+          status?: Database["public"]["Enums"]["administrator_invitation_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "administrator_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "administrator_invitations_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       championship_editions: {
         Row: {
           created_at: string
@@ -1636,6 +1706,10 @@ export type Database = {
     }
     Functions: {
       abandon_bulk_photo_item: { Args: { p_item_id: string }; Returns: Json }
+      accept_administrator_invitation: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       admin_create_championship_event: {
         Args: {
           p_age_category: string
@@ -1917,6 +1991,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      complete_administrator_invitation: {
+        Args: {
+          p_actor_id: string
+          p_auth_user_id: string
+          p_invitation_id: string
+        }
+        Returns: Json
+      }
       complete_bulk_photo_upload_job: {
         Args: { p_job_id: string }
         Returns: Json
@@ -2149,6 +2231,15 @@ export type Database = {
       expire_participant_id_cards: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      fail_administrator_invitation: {
+        Args: {
+          p_actor_id: string
+          p_auth_user_id?: string
+          p_error_code: string
+          p_invitation_id: string
+        }
+        Returns: undefined
       }
       fail_bulk_photo_upload_item: {
         Args: { p_actor_id: string; p_item_id: string }
@@ -2508,6 +2599,16 @@ export type Database = {
           exemption_status: string
         }[]
       }
+      reserve_administrator_invitation: {
+        Args: {
+          p_email: string
+          p_full_name: string
+          p_request_id: string
+          p_role: Database["public"]["Enums"]["admin_role"]
+          p_state_id: string
+        }
+        Returns: Json
+      }
       reserve_bulk_photo_upload_item: {
         Args: { p_file_hash: string; p_file_size: number; p_item_id: string }
         Returns: Json
@@ -2641,6 +2742,13 @@ export type Database = {
     }
     Enums: {
       admin_role: "SUPER_ADMIN" | "NATIONAL_ADMIN" | "STATE_ADMIN"
+      administrator_invitation_status:
+        | "PENDING"
+        | "SENT"
+        | "ACCEPTED"
+        | "FAILED"
+        | "EXPIRED"
+        | "CANCELLED"
       biometric_status:
         | "NOT_ENROLLED"
         | "PARTIALLY_ENROLLED"
@@ -2844,6 +2952,14 @@ export const Constants = {
   public: {
     Enums: {
       admin_role: ["SUPER_ADMIN", "NATIONAL_ADMIN", "STATE_ADMIN"],
+      administrator_invitation_status: [
+        "PENDING",
+        "SENT",
+        "ACCEPTED",
+        "FAILED",
+        "EXPIRED",
+        "CANCELLED",
+      ],
       biometric_status: [
         "NOT_ENROLLED",
         "PARTIALLY_ENROLLED",
