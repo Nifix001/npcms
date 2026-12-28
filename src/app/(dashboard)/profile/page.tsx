@@ -34,6 +34,10 @@ import {
   ProfileChangeHistory,
 } from "@/features/profile/components/profile-change-history";
 
+import {
+  AdministratorManagementNavigation,
+} from "@/features/administrators/components/administrator-management-navigation";
+
 
 export default async function ProfilePage() {
 
@@ -46,6 +50,10 @@ export default async function ProfilePage() {
     history,
   } =
     await getAdministratorProfilePageData();
+
+  const currentAdmin = await requirePermission(
+    PERMISSIONS.PROFILE_VIEW
+  );
 
 
   return (
@@ -103,6 +111,10 @@ export default async function ProfilePage() {
 
           <ProfileChangeHistory
             history={history}
+          />
+
+          <AdministratorManagementNavigation
+            role={currentAdmin.role}
           />
 
         </div>

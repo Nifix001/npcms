@@ -1,152 +1,86 @@
-export default function AdministratorsLoading() {
+import {
+  Skeleton,
+} from "@/components/ui/skeleton";
+
+export default function AdministratorLoading() {
 
   return (
 
     <div
-
-      className="animate-pulse space-y-6"
-
-      aria-busy="true"
-
-      aria-label="Loading administrators"
-
+      role="status"
+      aria-label="Loading administrator management"
+      className="space-y-6"
     >
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
 
         <div className="space-y-3">
 
-          <div className="h-8 w-52 rounded bg-muted" />
+          <Skeleton className="h-8 w-64 max-w-full" />
 
-          <div className="h-4 w-72 max-w-full rounded bg-muted" />
-
-          <div className="h-3 w-32 rounded bg-muted" />
+          <Skeleton className="h-4 w-80 max-w-full" />
 
         </div>
 
-        <div className="h-10 w-44 rounded-md bg-muted" />
+        <Skeleton className="h-10 w-44" />
 
       </div>
 
+      <Skeleton className="h-20 w-full rounded-lg" />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
-        {
-          Array.from(
-            {
-              length: 4,
-            },
+        {Array.from({ length: 4 }).map((_, index) => (
 
-            (_, index) => (
+          <div
+            key={index}
+            className="space-y-4 rounded-lg border p-5"
+          >
 
-              <div
+            <Skeleton className="size-10 rounded-lg" />
 
-                key={index}
+            <Skeleton className="h-4 w-28" />
 
-                className="space-y-5 rounded-xl border bg-card p-5"
+            <Skeleton className="h-8 w-16" />
 
-              >
+          </div>
 
-                <div className="flex items-center justify-between">
-
-                  <div className="h-4 w-28 rounded bg-muted" />
-
-                  <div className="size-10 rounded-lg bg-muted" />
-
-                </div>
-
-                <div className="h-8 w-16 rounded bg-muted" />
-
-                <div className="h-3 w-36 rounded bg-muted" />
-
-              </div>
-
-            )
-          )
-        }
+        ))}
 
       </div>
 
+      <div className="space-y-4 rounded-lg border p-4">
 
-      <div className="space-y-5 rounded-xl border bg-card p-5">
+        <div className="flex flex-wrap gap-3">
 
-        <div className="h-5 w-40 rounded bg-muted" />
+          <Skeleton className="h-10 min-w-48 flex-1" />
 
-        <div className="h-10 w-full rounded-md bg-muted" />
+          <Skeleton className="h-10 w-36" />
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
-          {
-            Array.from(
-              {
-                length: 4,
-              },
-
-              (_, index) => (
-
-                <div
-
-                  key={index}
-
-                  className="h-10 rounded-md bg-muted"
-
-                />
-
-              )
-            )
-          }
+          <Skeleton className="h-10 w-36" />
 
         </div>
 
-        <div className="h-10 w-32 rounded-md bg-muted" />
+        <Skeleton className="h-12 w-full" />
+
+        {Array.from({ length: 6 }).map((_, index) => (
+
+          <Skeleton
+            key={index}
+            className="h-16 w-full"
+          />
+
+        ))}
 
       </div>
 
+      <span className="sr-only">
 
-      <div className="space-y-4 rounded-xl border bg-card p-5">
+        Loading administrator management.
 
-        <div className="h-5 w-48 rounded bg-muted" />
-
-        {
-          Array.from(
-            {
-              length: 6,
-            },
-
-            (_, index) => (
-
-              <div
-
-                key={index}
-
-                className="flex items-center gap-4 border-b py-4"
-
-              >
-
-                <div className="size-10 shrink-0 rounded-full bg-muted" />
-
-                <div className="flex-1 space-y-2">
-
-                  <div className="h-4 w-40 rounded bg-muted" />
-
-                  <div className="h-3 w-48 max-w-full rounded bg-muted" />
-
-                </div>
-
-                <div className="hidden h-5 w-24 rounded bg-muted md:block" />
-
-                <div className="hidden h-8 w-28 rounded bg-muted lg:block" />
-
-              </div>
-
-            )
-          )
-        }
-
-      </div>
+      </span>
 
     </div>
 
   );
-
 }

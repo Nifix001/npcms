@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import type {
+  ReactNode,
+} from "react";
 
 import {
   requirePermission,
@@ -8,14 +10,33 @@ import {
   PERMISSIONS,
 } from "@/features/authorization/constants/permissions";
 
-export default async function AdministratorsLayout({
-  children,
-}: {
+import {
+  AdministratorManagementNavigation,
+} from "@/features/administrators/components/administrator-management-navigation";
+
+interface AdministratorLayoutProps {
   children: ReactNode;
-}) {
-  await requirePermission(
+}
+
+export default async function AdministratorLayout({
+  children,
+}: AdministratorLayoutProps) {
+
+  const admin = await requirePermission(
     PERMISSIONS.ADMINISTRATORS_VIEW
   );
 
-  return <>{children}</>;
+  return (
+
+    <section className="space-y-6">
+
+      <AdministratorManagementNavigation
+        role={admin.role}
+      />
+
+      {children}
+
+    </section>
+
+  );
 }

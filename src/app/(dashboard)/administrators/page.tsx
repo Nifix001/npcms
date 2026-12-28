@@ -36,6 +36,14 @@ import type {
   AdministratorDirectorySearchParams,
 } from "@/features/administrators/types/administrator-directory.types";
 
+import {
+  AdministratorSecurityNotice,
+} from "@/features/administrators/components/administrator-security-notice";
+
+import { requirePermission } from "@/features/authorization/services/authorization.service";
+
+import { PERMISSIONS } from "@/features/authorization/constants/permissions";
+
 import { Button } from "@/components/ui/button";
 
 
@@ -94,6 +102,10 @@ export default async function AdministratorsPage({
 
       : assignedState?.name ??
       "Assigned state";
+
+  const currentAdmin = await requirePermission(
+    PERMISSIONS.ADMINISTRATORS_VIEW
+  );
 
 
   return (
@@ -300,6 +312,10 @@ export default async function AdministratorsPage({
 
       />
 
+      <AdministratorSecurityNotice
+        role={currentAdmin.role}
+        stateName={currentAdmin.stateName}
+      />
     </div>
 
   );
