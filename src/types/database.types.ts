@@ -377,6 +377,67 @@ export type Database = {
           },
         ]
       }
+      audit_logs: {
+        Row: {
+          action: string
+          actor_role: Database["public"]["Enums"]["admin_role"] | null
+          actor_state_id: string | null
+          actor_user_id: string | null
+          changed_fields: string[]
+          event_id: string
+          id: string
+          metadata: NonNullable<Json>
+          module: Database["public"]["Enums"]["audit_module"]
+          occurred_at: string
+          outcome: Database["public"]["Enums"]["audit_outcome"]
+          recorded_at: string
+          request_id: string | null
+          resource_id: string | null
+          resource_type: string
+          severity: Database["public"]["Enums"]["audit_severity"]
+          state_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_role?: Database["public"]["Enums"]["admin_role"] | null
+          actor_state_id?: string | null
+          actor_user_id?: string | null
+          changed_fields?: string[]
+          event_id?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          module: Database["public"]["Enums"]["audit_module"]
+          occurred_at?: string
+          outcome?: Database["public"]["Enums"]["audit_outcome"]
+          recorded_at?: string
+          request_id?: string | null
+          resource_id?: string | null
+          resource_type: string
+          severity?: Database["public"]["Enums"]["audit_severity"]
+          state_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_role?: Database["public"]["Enums"]["admin_role"] | null
+          actor_state_id?: string | null
+          actor_user_id?: string | null
+          changed_fields?: string[]
+          event_id?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          module?: Database["public"]["Enums"]["audit_module"]
+          occurred_at?: string
+          outcome?: Database["public"]["Enums"]["audit_outcome"]
+          recorded_at?: string
+          request_id?: string | null
+          resource_id?: string | null
+          resource_type?: string
+          severity?: Database["public"]["Enums"]["audit_severity"]
+          state_id?: string | null
+        }
+        Relationships: []
+      }
       championship_editions: {
         Row: {
           created_at: string
@@ -3082,6 +3143,26 @@ export type Database = {
         | "FAILED"
         | "EXPIRED"
         | "CANCELLED"
+      audit_module:
+        | "PARTICIPANTS"
+        | "SCHOOLS"
+        | "STATES"
+        | "SPORTS"
+        | "CHAMPIONSHIP_EVENTS"
+        | "BIOMETRICS"
+        | "VERIFICATION"
+        | "DOCUMENTS"
+        | "PHOTOS"
+        | "IMPORTS"
+        | "EXPORTS"
+        | "ID_CARDS"
+        | "ADMINISTRATORS"
+        | "AUTHENTICATION"
+        | "SETTINGS"
+        | "PROFILE"
+        | "SYSTEM"
+      audit_outcome: "SUCCESS" | "FAILURE" | "DENIED"
+      audit_severity: "INFO" | "WARNING" | "CRITICAL"
       biometric_status:
         | "NOT_ENROLLED"
         | "PARTIALLY_ENROLLED"
@@ -3303,6 +3384,27 @@ export const Constants = {
         "EXPIRED",
         "CANCELLED",
       ],
+      audit_module: [
+        "PARTICIPANTS",
+        "SCHOOLS",
+        "STATES",
+        "SPORTS",
+        "CHAMPIONSHIP_EVENTS",
+        "BIOMETRICS",
+        "VERIFICATION",
+        "DOCUMENTS",
+        "PHOTOS",
+        "IMPORTS",
+        "EXPORTS",
+        "ID_CARDS",
+        "ADMINISTRATORS",
+        "AUTHENTICATION",
+        "SETTINGS",
+        "PROFILE",
+        "SYSTEM",
+      ],
+      audit_outcome: ["SUCCESS", "FAILURE", "DENIED"],
+      audit_severity: ["INFO", "WARNING", "CRITICAL"],
       biometric_status: [
         "NOT_ENROLLED",
         "PARTIALLY_ENROLLED",
