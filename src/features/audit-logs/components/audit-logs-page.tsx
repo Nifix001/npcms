@@ -1,4 +1,20 @@
 import {
+  AuditExportButtons,
+} from "./audit-export-buttons";
+
+import {
+  AuditEventDetails,
+} from "./audit-event-details";
+
+import {
+  buildAuditQueryUrl,
+} from "../utils/audit-presentation.utils";
+
+import type {
+  AuditEventDetails as AuditEventDetailsData,
+} from "../schemas/audit-details.schema";
+
+import {
   ShieldCheck,
   ShieldAlert,
 } from "lucide-react";
@@ -31,13 +47,23 @@ interface AuditLogsPageProps {
 
   result: AuditQueryResponse;
 
+  selectedEvent?: AuditEventDetailsData | null;
+
+  eventRequested?: boolean;
+
 }
 
 export function AuditLogsPage({
-  query,
-  result,
-}: AuditLogsPageProps) {
 
+  query,
+
+  result,
+
+  selectedEvent,
+
+  eventRequested = false,
+
+}: AuditLogsPageProps) {
   return (
 
     <div className="space-y-6">
@@ -66,12 +92,41 @@ export function AuditLogsPage({
 
         </div>
 
-       <AuditRefreshButton />
+        <AuditRefreshButton />
       </div>
 
       <AuditSummaryCards
         summary={result.summary}
       />
+
+      <AuditExportButtons
+        query={query}
+        total={result.pagination.total}
+      />
+
+      {selectedEvent && (
+
+        <AuditEventDetails
+          event={selectedEvent}
+          backUrl={buildAuditQueryUrl(query)}
+        />
+
+      )}
+
+      {eventRequested && !selectedEvent && (
+
+        <div className="rounded-xl border bg-card p-4">
+
+          <p className="text-sm text-muted-foreground">
+
+            The requested audit event is unavailable
+            or you do not have permission to view it.
+
+          </p>
+
+        </div>
+
+      )}
 
       {result.summary.critical > 0 && (
 
@@ -110,6 +165,7 @@ export function AuditLogsPage({
 
       <AuditLogsTable
         records={result.records}
+        query={query}
       />
 
       <AuditTablePagination

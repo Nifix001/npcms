@@ -1,3 +1,15 @@
+import Link from "next/link";
+
+import { Eye } from "lucide-react";
+
+import {
+  buildAuditQueryUrl,
+} from "../utils/audit-presentation.utils";
+
+import type {
+  AuditQuery,
+} from "../types/audit-query.types";
+
 import {
   ClipboardList,
 } from "lucide-react";
@@ -26,6 +38,8 @@ import type {
 interface AuditLogsTableProps {
 
   records: AuditListRecord[];
+
+  query: AuditQuery;
 
 }
 
@@ -63,6 +77,7 @@ const badgeClass =
 
 export function AuditLogsTable({
   records,
+  query,
 }: AuditLogsTableProps) {
 
   if (records.length === 0) {
@@ -259,6 +274,25 @@ export function AuditLogsTable({
                   <td className="px-4 py-4 align-top text-xs text-muted-foreground">
 
                     {AUDIT_QUERY_SOURCE_LABELS[record.source]}
+
+                  </td>
+                  <td className="px-4 py-4 align-top">
+
+                    <Link
+                      href={
+                        `${buildAuditQueryUrl(query)}` +
+                        `&eventId=${encodeURIComponent(record.id)}` +
+                        `&eventSource=${encodeURIComponent(record.source)}` +
+                        "#audit-event-details"
+                      }
+                      className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium hover:bg-muted"
+                    >
+
+                      <Eye className="size-4" />
+
+                      View details
+
+                    </Link>
 
                   </td>
 

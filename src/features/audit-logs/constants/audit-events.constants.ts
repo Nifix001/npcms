@@ -262,6 +262,11 @@ export const AUDIT_EVENTS = {
       outcome: "DENIED",
       severity: "WARNING",
     }),
+  AUDIT_EXPORT_GENERATED:
+    defineEvent("SYSTEM", "audit_export", {
+      requiresState: false,
+      severity: "WARNING",
+    }),
   SYSTEM_MAINTENANCE_COMPLETED:
     defineEvent("SYSTEM", "system", {
       requiresState: false,

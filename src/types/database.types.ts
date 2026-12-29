@@ -2683,6 +2683,10 @@ export type Database = {
         Args: { p_target_user_id: string }
         Returns: Json
       }
+      get_audit_event_details: {
+        Args: { p_id: string; p_source: string }
+        Returns: Json
+      }
       get_audit_logs: {
         Args: {
           p_actor_id?: string
