@@ -1,8 +1,5 @@
-import Link from "next/link";
-
 import {
   ShieldCheck,
-  RefreshCw,
   ShieldAlert,
 } from "lucide-react";
 
@@ -21,10 +18,6 @@ import {
 import {
   AuditTablePagination,
 } from "./audit-table-pagination";
-
-import {
-  buildAuditQueryUrl,
-} from "../utils/audit-presentation.utils";
 
 import type {
   AuditQuery,
