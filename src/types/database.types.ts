@@ -2837,6 +2837,23 @@ export type Database = {
         }
         Returns: Json
       }
+      record_backend_audit_event: {
+        Args: {
+          p_action: string
+          p_actor_user_id: string
+          p_changed_fields?: string[]
+          p_event_id: string
+          p_metadata?: Json
+          p_module: Database["public"]["Enums"]["audit_module"]
+          p_outcome: Database["public"]["Enums"]["audit_outcome"]
+          p_request_id?: string
+          p_resource_id?: string
+          p_resource_type: string
+          p_severity: Database["public"]["Enums"]["audit_severity"]
+          p_state_id?: string
+        }
+        Returns: Json
+      }
       record_bulk_photo_retry: { Args: { p_item_id: string }; Returns: number }
       record_export_download: {
         Args: { p_actor_id: string; p_job_id: string }
