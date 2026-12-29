@@ -2757,6 +2757,10 @@ export type Database = {
           total_participants: number
         }[]
       }
+      get_general_platform_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_id_card_credential: {
         Args: { p_actor_id: string; p_card_id: string }
         Returns: {
@@ -3114,6 +3118,14 @@ export type Database = {
       skip_bulk_photo_upload_item: {
         Args: { p_item_id: string }
         Returns: undefined
+      }
+      update_general_platform_settings: {
+        Args: {
+          p_expected_version: number
+          p_request_id: string
+          p_settings: Json
+        }
+        Returns: Json
       }
       update_my_administrator_profile: {
         Args: {
