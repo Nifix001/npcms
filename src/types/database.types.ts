@@ -2687,6 +2687,19 @@ export type Database = {
         Args: { p_id: string; p_source: string }
         Returns: Json
       }
+      get_audit_export_snapshot: {
+        Args: {
+          p_actor_id?: string
+          p_from?: string
+          p_module?: string
+          p_outcome?: string
+          p_search?: string
+          p_severity?: string
+          p_state_id?: string
+          p_to?: string
+        }
+        Returns: Json
+      }
       get_audit_logs: {
         Args: {
           p_actor_id?: string

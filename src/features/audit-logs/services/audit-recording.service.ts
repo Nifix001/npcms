@@ -456,26 +456,22 @@ export async function tryRecordAuditFailure(
 
 ): Promise<AuditRecordingAttempt> {
 
-  const eventId = createAuditEventId();
-
+  let eventId = createAuditEventId();
 
   try {
 
     const request =
-
       recordAuditFailureRequestSchema.parse(input);
 
+    eventId = request.eventId ?? eventId;
 
     const result = await recordAuditFailure({
 
       ...request,
 
-      eventId:
-
-        request.eventId ?? eventId,
+      eventId,
 
     });
-
 
     return {
 
@@ -487,19 +483,17 @@ export async function tryRecordAuditFailure(
 
   } catch {
 
-    // Never log the raw input, error object,
-    // credentials or participant information.
-
     console.error(
 
       "[NPCMS_AUDIT] Failure event recording unsuccessful.",
 
       {
+
         eventId,
+
       }
 
     );
-
 
     return {
 

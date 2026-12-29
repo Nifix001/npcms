@@ -4,10 +4,6 @@ import {
 } from "next/server";
 
 import {
-  AuthorizationError,
-} from "@/features/authorization/services/authorization.service";
-
-import {
   auditQuerySchema,
 } from "@/features/audit-logs/schemas/audit-query.schema";
 
@@ -19,6 +15,10 @@ import {
   generateAuditExport,
   AuditExportLimitError,
 } from "@/features/audit-logs/services/audit-export.service";
+
+import {
+  AuditSnapshotError,
+} from "@/features/audit-logs/services/audit-snapshot.service";
 
 export const maxDuration = 60;
 
@@ -174,15 +174,38 @@ export async function POST(
 
   } catch (error) {
 
-    if (error instanceof AuthorizationError) {
+    if (error instanceof AuditSnapshotError) {
 
       return NextResponse.json(
+
         {
-          error: "You are not authorized to export audit records.",
+
+          error: error.message,
+
         },
+
         {
+
           status: error.status,
+
+          headers: {
+
+            "Cache-Control": "no-store",
+
+            ...(error.status === 429
+
+              ? {
+                "Retry-After": "60",
+              }
+
+              : {}
+
+            ),
+
+          },
+
         }
+
       );
 
     }

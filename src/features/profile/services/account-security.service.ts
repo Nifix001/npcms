@@ -33,6 +33,10 @@ import type {
   ChangeAdministratorPasswordResult,
 } from "../types/profile.types";
 
+import {
+  recordAdministratorAuditEvent,
+} from "@/features/audit-logs/services/audit-recording.service";
+
 
 function createPasswordVerificationClient() {
 
@@ -184,6 +188,38 @@ export async function changeMyAdministratorPassword(
             request.newPassword,
 
         });
+
+    try {
+
+      await recordAdministratorAuditEvent(
+
+        PERMISSIONS.PROFILE_UPDATE,
+
+        {
+
+          event: "PASSWORD_CHANGED",
+
+          resourceId: admin.id,
+
+          stateId: admin.role === "STATE_ADMIN"
+
+            ? admin.stateUuid ?? undefined
+
+            : undefined,
+
+        }
+
+      );
+
+    } catch {
+
+      console.error(
+
+        "[NPCMS_SECURITY] Password changed but audit recording failed."
+
+      );
+
+    }
 
     if (
       updateError ||
