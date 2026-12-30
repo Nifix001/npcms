@@ -2746,6 +2746,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_dashboard_analytics: {
+        Args: { p_edition_id?: string; p_state_id?: string }
+        Returns: Json
+      }
       get_dashboard_overview: {
         Args: { p_edition_id: string; p_state_id?: string }
         Returns: Json
