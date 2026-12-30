@@ -10,8 +10,6 @@ import {
 
 import {
   DASHBOARD_ANALYTICS_QUERY_KEY,
-  DASHBOARD_ANALYTICS_STALE_TIME,
-  DASHBOARD_ANALYTICS_GC_TIME,
   DASHBOARD_ANALYTICS_REFRESH_INTERVAL,
 } from "../constants/dashboard-analytics.constants";
 
@@ -39,9 +37,7 @@ export function useDashboardAnalytics(
         );
 
       if (!result.success) {
-        throw new Error(
-          result.error
-        );
+        throw new Error(result.error);
       }
 
       return result.data;
@@ -51,28 +47,21 @@ export function useDashboardAnalytics(
       enabled &&
       administratorId.length > 0,
 
-    staleTime:
-      DASHBOARD_ANALYTICS_STALE_TIME,
+    staleTime: 0,
 
-    gcTime:
-      DASHBOARD_ANALYTICS_GC_TIME,
+    gcTime: 0,
 
     refetchInterval:
       DASHBOARD_ANALYTICS_REFRESH_INTERVAL,
 
-    refetchIntervalInBackground:
-      false,
+    refetchIntervalInBackground: false,
 
-    refetchOnMount:
-      true,
+    refetchOnMount: "always",
 
-    refetchOnWindowFocus:
-      true,
+    refetchOnWindowFocus: true,
 
-    refetchOnReconnect:
-      true,
+    refetchOnReconnect: true,
 
-    retry:
-      false,
+    retry: false,
   });
 }
