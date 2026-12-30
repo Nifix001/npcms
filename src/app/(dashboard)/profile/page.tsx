@@ -121,6 +121,26 @@ export default async function ProfilePage() {
           />
 
           <AdministratorPreferences />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+            <div>
+              <h2 className="text-sm font-semibold">
+                Personal preference history
+              </h2>
+
+              <p className="mt-1 text-sm text-muted-foreground">
+                Review changes made to your saved
+                appearance and workspace preferences.
+              </p>
+            </div>
+
+            <Link
+              href="/settings/history"
+              className="inline-flex h-9 items-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+            >
+              View change history
+            </Link>
+          </div>
         </div>
 
       </div>

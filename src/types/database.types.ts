@@ -2875,6 +2875,10 @@ export type Database = {
         Args: { p_job_id: string }
         Returns: Json
       }
+      get_settings_change_history: {
+        Args: { p_category?: string; p_page?: number; p_page_size?: number }
+        Returns: Json
+      }
       issue_participant_id_card: {
         Args: {
           p_actor_id: string

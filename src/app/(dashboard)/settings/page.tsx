@@ -1,5 +1,9 @@
 import { Suspense } from "react";
 
+import Link from "next/link";
+
+import { History } from "lucide-react";
+
 import {
   requirePermission,
 } from "@/features/authorization/services/authorization.service";
@@ -48,6 +52,7 @@ import {
   AdministratorPreferences,
 } from "@/features/settings/components/administrator-preferences";
 
+
 async function SettingsContent() {
   await requirePermission(
     PERMISSIONS.SETTINGS_VIEW
@@ -71,6 +76,31 @@ async function SettingsContent() {
         <h1 className="text-2xl font-bold tracking-tight">
           Settings
         </h1>
+
+
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4">
+          <div className="flex items-start gap-3">
+            <History className="mt-1 size-5 text-primary" />
+
+            <div>
+              <h2 className="font-semibold">
+                Settings Change History
+              </h2>
+
+              <p className="text-sm text-muted-foreground">
+                Review recorded configuration changes
+                and personal preference activity.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/settings/history"
+            className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors hover:bg-muted"
+          >
+            View history
+          </Link>
+        </div>
 
         <p className="text-sm text-muted-foreground">
           Manage platform configuration and
