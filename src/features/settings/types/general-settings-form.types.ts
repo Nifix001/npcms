@@ -33,4 +33,5 @@ export interface PlatformIdentity {
   organizationName: string;
   supportEmail: string | null;
   supportPhone: string | null;
+  championshipYear?: number | null;
 }

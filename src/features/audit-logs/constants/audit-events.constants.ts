@@ -89,6 +89,23 @@ export const AUDIT_EVENTS = {
       severity: "WARNING",
     }),
 
+  CHAMPIONSHIP_EDITION_CREATED: defineEvent(
+    "SETTINGS",
+    "championship_edition",
+    {
+      requiresState: false,
+    }
+  ),
+
+  CHAMPIONSHIP_EDITION_UPDATED: defineEvent(
+    "SETTINGS",
+    "championship_edition",
+    {
+      requiresState: false,
+      severity: "WARNING",
+    }
+  ),
+
   // VERIFICATION
   PARTICIPANT_VERIFIED:
     defineEvent("VERIFICATION", "participant"),

@@ -16,6 +16,10 @@ import {
   GeneralPlatformSettings,
 } from "@/features/settings/components/general-platform-settings";
 
+import {
+  ChampionshipSettingsLink,
+} from "@/features/settings/components/championship-settings-link";
+
 async function SettingsContent() {
   await requirePermission(
     PERMISSIONS.SETTINGS_VIEW
@@ -40,6 +44,8 @@ async function SettingsContent() {
       <GeneralPlatformSettings
         record={record}
       />
+
+      <ChampionshipSettingsLink />
     </div>
   );
 }

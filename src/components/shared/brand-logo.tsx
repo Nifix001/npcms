@@ -18,13 +18,21 @@ export function BrandLogo({
   identity,
 }: BrandLogoProps) {
   const platformName =
-    identity?.name ?? "National Principal Cup Management System";
+    identity?.name ??
+    "National Principal Cup Management System";
 
   const shortName =
     identity?.shortName ?? "NPCMS";
 
   const organizationName =
-    identity?.organizationName ?? "Championship 2027";
+    identity?.organizationName ??
+    "National Principal Cup";
+
+  const subtitle = identity
+    ? identity.championshipYear
+      ? `Championship ${identity.championshipYear}`
+      : organizationName
+    : "Championship 2027";
 
   return (
     <div
@@ -32,7 +40,7 @@ export function BrandLogo({
         "flex min-w-0 items-center gap-3",
         className
       )}
-      title={platformName}
+      title={`${platformName} · ${organizationName}`}
     >
       <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
         <Trophy
@@ -52,9 +60,9 @@ export function BrandLogo({
 
           <p
             className="truncate text-[11px] text-muted-foreground"
-            title={organizationName}
+            title={subtitle}
           >
-            {organizationName}
+            {subtitle}
           </p>
         </div>
       )}

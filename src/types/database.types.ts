@@ -445,9 +445,12 @@ export type Database = {
           is_current: boolean
           name: string
           registration_closes_at: string | null
+          registration_enabled: boolean
           registration_opens_at: string | null
           status: Database["public"]["Enums"]["championship_status"]
           updated_at: string
+          updated_by: string | null
+          version: number
           year: number
         }
         ComputedFields: never
@@ -457,9 +460,12 @@ export type Database = {
           is_current?: boolean
           name: string
           registration_closes_at?: string | null
+          registration_enabled?: boolean
           registration_opens_at?: string | null
           status?: Database["public"]["Enums"]["championship_status"]
           updated_at?: string
+          updated_by?: string | null
+          version?: number
           year: number
         }
         Update: {
@@ -468,9 +474,12 @@ export type Database = {
           is_current?: boolean
           name?: string
           registration_closes_at?: string | null
+          registration_enabled?: boolean
           registration_opens_at?: string | null
           status?: Database["public"]["Enums"]["championship_status"]
           updated_at?: string
+          updated_by?: string | null
+          version?: number
           year?: number
         }
         Relationships: []
@@ -2445,6 +2454,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_championship_edition: {
+        Args: { p_name: string; p_year: number }
+        Returns: Json
+      }
       create_export_job: {
         Args: {
           p_edition_id: string
@@ -2713,6 +2726,10 @@ export type Database = {
           p_state_id?: string
           p_to?: string
         }
+        Returns: Json
+      }
+      get_championship_settings: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       get_dashboard_overview: {
@@ -3118,6 +3135,19 @@ export type Database = {
       skip_bulk_photo_upload_item: {
         Args: { p_item_id: string }
         Returns: undefined
+      }
+      update_championship_edition: {
+        Args: {
+          p_edition_id: string
+          p_expected_version: number
+          p_make_current: boolean
+          p_name: string
+          p_registration_closes_at: string
+          p_registration_enabled: boolean
+          p_registration_opens_at: string
+          p_status: Database["public"]["Enums"]["championship_status"]
+        }
+        Returns: Json
       }
       update_general_platform_settings: {
         Args: {

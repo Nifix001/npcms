@@ -286,15 +286,14 @@ describe("Audit security limits", () => {
 
 describe("Audit registry integrity", () => {
 
-  it("contains 59 unique registered events", () => {
-
-    expect(AUDIT_EVENT_NAMES).toHaveLength(59);
+  it("contains 61 unique registered events", () => {
+  expect(AUDIT_EVENT_NAMES).toHaveLength(61);
 
     expect(
 
       new Set(AUDIT_EVENT_NAMES).size
 
-    ).toBe(59);
+    ).toBe(61);
 
   });
 
