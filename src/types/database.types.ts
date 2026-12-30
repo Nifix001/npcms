@@ -2740,6 +2740,7 @@ export type Database = {
         }
         Returns: Json
       }
+      get_branding_assets: { Args: Record<PropertyKey, never>; Returns: Json }
       get_branding_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       get_championship_settings: {
         Args: Record<PropertyKey, never>
@@ -2908,6 +2909,15 @@ export type Database = {
           p_request_id: string
           p_state_id: string
           p_upload_method: Database["public"]["Enums"]["photo_upload_method"]
+        }
+        Returns: Json
+      }
+      publish_branding_asset: {
+        Args: {
+          p_asset_type: string
+          p_expected_version: number
+          p_object_path: string
+          p_request_id: string
         }
         Returns: Json
       }

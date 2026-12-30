@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfmake"],
   experimental: {
     serverActions: {
-      bodySizeLimit: "3mb",
+      bodySizeLimit: "6mb",
     },
   },
   async headers() {

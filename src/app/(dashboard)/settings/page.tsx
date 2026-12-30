@@ -36,6 +36,14 @@ import {
   BrandingSettings,
 } from "@/features/settings/components/branding-settings";
 
+import {
+  getBrandingAssets,
+} from "@/features/settings/services/branding-assets.service";
+
+import {
+  BrandingAssets,
+} from "@/features/settings/components/branding-assets";
+
 async function SettingsContent() {
   await requirePermission(
     PERMISSIONS.SETTINGS_VIEW
@@ -45,10 +53,12 @@ async function SettingsContent() {
     record,
     eligibilitySettings,
     brandingSettings,
+    brandingAssets,
   ] = await Promise.all([
     getGeneralPlatformSettings(),
     getEditionEligibilitySettings(),
     getBrandingSettings(),
+    getBrandingAssets(),
   ]);
 
   return (
@@ -77,6 +87,11 @@ async function SettingsContent() {
       <BrandingSettings
         key={brandingSettings.version}
         record={brandingSettings}
+      />
+
+      <BrandingAssets
+        key={brandingAssets.version}
+        record={brandingAssets}
       />
     </div>
   );

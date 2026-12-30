@@ -36,4 +36,5 @@ export interface PlatformIdentity {
   championshipYear?: number | null;
   primaryColor?: string;
   secondaryColor?: string;
+  logoUrl?: string | null;
 }

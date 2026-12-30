@@ -40,11 +40,17 @@ export function BrandLogo({
         "flex min-w-0 items-center gap-3",
         className
       )}
-      title={`${platformName} · ${organizationName}`}
+      title={platformName}
     >
       <div
-        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+        className={cn(
+          "flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl",
+          identity?.logoUrl
+            ? "border bg-white p-1"
+            : "bg-primary text-primary-foreground"
+        )}
         style={
+          !identity?.logoUrl &&
           identity?.primaryColor
             ? {
                 backgroundColor:
@@ -54,25 +60,28 @@ export function BrandLogo({
             : undefined
         }
       >
-        <Trophy
-          className="size-6"
-          aria-hidden="true"
-        />
+        {identity?.logoUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={identity.logoUrl}
+            alt={`${shortName} logo`}
+            className="size-full object-contain"
+          />
+        ) : (
+          <Trophy
+            className="size-6"
+            aria-hidden="true"
+          />
+        )}
       </div>
 
       {!collapsed && (
         <div className="min-w-0">
-          <h1
-            className="truncate text-lg font-bold tracking-tight"
-            title={shortName}
-          >
+          <h1 className="truncate text-lg font-bold tracking-tight">
             {shortName}
           </h1>
 
-          <p
-            className="truncate text-[11px] text-muted-foreground"
-            title={subtitle}
-          >
+          <p className="truncate text-[11px] text-muted-foreground">
             {subtitle}
           </p>
         </div>

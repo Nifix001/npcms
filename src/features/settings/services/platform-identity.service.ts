@@ -15,6 +15,10 @@ import {
 } from "./branding-settings.service";
 
 import {
+  getBrandingAssets,
+} from "./branding-assets.service";
+
+import {
   toPlatformIdentity,
 } from "../utils/general-settings-form.utils";
 
@@ -28,10 +32,12 @@ export const getPlatformIdentity = cache(
       record,
       championship,
       branding,
+      assets,
     ] = await Promise.all([
       getGeneralPlatformSettings(),
       getCurrentChampionship(),
       getBrandingSettings(),
+      getBrandingAssets(),
     ]);
 
     return {
@@ -45,6 +51,10 @@ export const getPlatformIdentity = cache(
 
       secondaryColor:
         branding.settings.secondaryColor,
+
+      logoUrl: assets.settings.logoPath
+        ? `/api/platform-assets/logo?v=${assets.version}`
+        : null,
     };
   }
 );
