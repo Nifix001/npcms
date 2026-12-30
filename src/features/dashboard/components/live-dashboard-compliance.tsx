@@ -622,7 +622,7 @@ export function LiveDashboardCompliance({
 
                   <p className="text-xs text-muted-foreground">
                     Subject to the assigned state
-                    administrator's review workflow.
+                    administrator&apos;s review workflow.
                   </p>
                 </div>
 

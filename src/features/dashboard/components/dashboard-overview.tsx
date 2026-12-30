@@ -21,7 +21,6 @@ import { DashboardFilters } from "./dashboard-filters";
 import { WelcomeBanner } from "./welcome-banner";
 import { StatCard } from "./stat-card";
 import { RegistrationChart } from "./registration-chart";
-import { RegistrationTable } from "./registration-table";
 import { RecentParticipants } from "./recent-participants";
 import { RecentActivities } from "./recent-activities";
 import { QuickActions } from "./quick-actions";
@@ -44,12 +43,12 @@ import type {
 //   rejectedParticipants: 0,
 // };
 
-const EMPTY_BIOMETRICS: BiometricStats = {
-  enrolled: 0,
-  partial: 0,
-  exempted: 0,
-  notEnrolled: 0,
-};
+// const EMPTY_BIOMETRICS: BiometricStats = {
+//   enrolled: 0,
+//   partial: 0,
+//   exempted: 0,
+//   notEnrolled: 0,
+// };
 
 export function DashboardOverview() {
   const {
@@ -348,17 +347,7 @@ export function DashboardOverview() {
         {/* Quick actions */}
         <QuickActions />
 
-        {/* State or school registration table */}
-        <RegistrationTable
-          key={effectiveState}
-          data={dashboardData.registrationSummary}
-          mode={isNationalOverview ? "state" : "school"}
-          onSelectState={
-            isNationalAdmin
-              ? setSelectedState
-              : undefined
-          }
-        />
+        
 
         {/* Biometric statistics and activities */}
         <div className="grid gap-5 lg:grid-cols-2">

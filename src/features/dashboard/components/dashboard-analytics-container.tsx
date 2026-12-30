@@ -55,6 +55,10 @@ import {
 } from "./live-dashboard-compliance";
 import { LiveRegistrationTrends } from "./live-registration-trends";
 
+import {
+  LiveDashboardParticipation,
+} from "./live-dashboard-participation";
+
 interface DashboardAnalyticsContainerProps {
   administratorId: string;
 
@@ -239,9 +243,9 @@ export function DashboardAnalyticsContainer({
             administratorId,
             authorizationScope,
             selectedEdition.id,
-            effectiveFilters.stateId ??
-            "national",
+            effectiveFilters.stateId ?? "national",
           ].join(":")}
+
           className="space-y-6"
         >
           <LiveDashboardAnalytics
@@ -254,8 +258,7 @@ export function DashboardAnalyticsContainer({
             filters={{
               editionId: selectedEdition.id,
 
-              stateId:
-                effectiveFilters.stateId,
+              stateId: effectiveFilters.stateId,
             }}
           />
 
@@ -264,9 +267,7 @@ export function DashboardAnalyticsContainer({
 
             editionId={selectedEdition.id}
 
-            stateId={
-              effectiveFilters.stateId
-            }
+            stateId={effectiveFilters.stateId}
           />
 
           <LiveDashboardCompliance
@@ -274,9 +275,15 @@ export function DashboardAnalyticsContainer({
 
             editionId={selectedEdition.id}
 
-            stateId={
-              effectiveFilters.stateId
-            }
+            stateId={effectiveFilters.stateId}
+          />
+
+          <LiveDashboardParticipation
+            administratorId={administratorId}
+
+            editionId={selectedEdition.id}
+
+            stateId={effectiveFilters.stateId}
           />
         </div>
       )}
