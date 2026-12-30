@@ -13,16 +13,23 @@ import {
 } from "@/components/ui/sheet";
 
 import { cn } from "@/lib/utils";
+
 import type { AdminProfile } from "@/types/auth.types";
+
+import type {
+  PlatformIdentity,
+} from "@/features/settings/types/general-settings-form.types";
 
 interface DashboardShellProps {
   children: React.ReactNode;
   admin: AdminProfile;
+  identity: PlatformIdentity;
 }
 
 export function DashboardShell({
   children,
   admin,
+  identity,
 }: DashboardShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -37,11 +44,18 @@ export function DashboardShell({
           collapsed ? "w-19" : "w-65"
         )}
       >
-        <Sidebar admin={admin} collapsed={collapsed} />
+        <Sidebar
+          admin={admin}
+          identity={identity}
+          collapsed={collapsed}
+        />
       </div>
 
       {/* Mobile sidebar */}
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      <Sheet
+        open={mobileOpen}
+        onOpenChange={setMobileOpen}
+      >
         <SheetContent
           side="left"
           className="w-70 gap-0 p-0"
@@ -51,11 +65,12 @@ export function DashboardShell({
           </SheetTitle>
 
           <SheetDescription className="sr-only">
-            Navigate between NPCMS administration modules.
+            Navigate between {identity.shortName} administration modules.
           </SheetDescription>
 
           <Sidebar
             admin={admin}
+            identity={identity}
             onNavigate={() => setMobileOpen(false)}
           />
         </SheetContent>

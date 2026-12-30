@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
-// import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { navigationGroups } from "@/constants/navigation";
 import { BrandLogo } from "@/components/shared/brand-logo";
+
 import {
   ADMIN_ROLE_LABELS,
   type AdminProfile,
@@ -28,14 +28,20 @@ import {
   usePermissions,
 } from "@/features/authorization/hooks/use-permissions";
 
+import type {
+  PlatformIdentity,
+} from "@/features/settings/types/general-settings-form.types";
+
 interface SidebarProps {
   admin: AdminProfile;
+  identity: PlatformIdentity;
   collapsed?: boolean;
   onNavigate?: () => void;
 }
 
 export function Sidebar({
   admin,
+  identity,
   collapsed = false,
   onNavigate,
 }: SidebarProps) {
@@ -69,7 +75,10 @@ export function Sidebar({
             collapsed && "justify-center px-0"
           )}
         >
-          <BrandLogo collapsed={collapsed} />
+          <BrandLogo
+            collapsed={collapsed}
+            identity={identity}
+          />
         </div>
 
         {/* Workspace */}
@@ -91,78 +100,71 @@ export function Sidebar({
 
         {/* Navigation */}
         <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5">
-          {visibleNavigation.map((group) => {
-            // const items = group.items.filter(
-            //   (item) =>
-            //     !item.roles || item.roles.includes(admin.role)
-            // );
+          {visibleNavigation.map((group) => (
+            <div key={group.title}>
+              {!collapsed && (
+                <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {group.title}
+                </p>
+              )}
 
-            // if (!items.length) return null;
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const isActive =
+                    item.href === "/dashboard"
+                      ? pathname === item.href
+                      : pathname === item.href ||
+                        pathname.startsWith(`${item.href}/`);
 
-            return (
-              <div key={group.title}>
-                {!collapsed && (
-                  <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {group.title}
-                  </p>
-                )}
+                  const Icon = item.icon;
 
-                <div className="space-y-1">
-                  {group.items.map((item) => {
-                    const isActive =
-                      item.href === "/dashboard"
-                        ? pathname === item.href
-                        : pathname === item.href ||
-                          pathname.startsWith(`${item.href}/`);
+                  const link = (
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={isActive ? "page" : undefined}
+                      aria-label={item.title}
+                      className={cn(
+                        "group flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors",
+                        collapsed && "justify-center px-0",
+                        isActive
+                          ? "bg-accent text-accent-foreground"
+                          : "hover:bg-muted hover:text-foreground"
+                      )}
+                    >
+                      <Icon className="size-4.5 shrink-0" />
 
-                    const Icon = item.icon;
-
-                    const link = (
-                      <Link
-                        href={item.href}
-                        onClick={onNavigate}
-                        aria-current={isActive ? "page" : undefined}
-                        aria-label={item.title}
-                        className={cn(
-                          "group flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors",
-                          collapsed && "justify-center px-0",
-                          isActive
-                            ? "bg-accent text-accent-foreground"
-                            : "hover:bg-muted hover:text-foreground"
-                        )}
-                      >
-                        <Icon className="size-4.5 shrink-0" />
-
-                        {!collapsed && (
-                          <span className="truncate">
-                            {item.title}
-                          </span>
-                        )}
-
-                        {isActive && !collapsed && (
-                          <span className="ml-auto size-1.5 rounded-full bg-primary" />
-                        )}
-                      </Link>
-                    );
-
-                    return collapsed ? (
-                      <Tooltip key={item.href}>
-                        <TooltipTrigger>
-                          {link}
-                        </TooltipTrigger>
-
-                        <TooltipContent side="right">
+                      {!collapsed && (
+                        <span className="truncate">
                           {item.title}
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      <div key={item.href}>{link}</div>
-                    );
-                  })}
-                </div>
+                        </span>
+                      )}
+
+                      {isActive && !collapsed && (
+                        <span className="ml-auto size-1.5 rounded-full bg-primary" />
+                      )}
+                    </Link>
+                  );
+
+                  return collapsed ? (
+                    <Tooltip key={item.href}>
+                      <TooltipTrigger>
+                        {link}
+                      </TooltipTrigger>
+
+                      <TooltipContent side="right">
+                        {item.title}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <div key={item.href}>
+                      {link}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          ))}
         </nav>
 
         {/* Footer */}
@@ -170,9 +172,6 @@ export function Sidebar({
           <button
             type="button"
             aria-label="Sign out"
-            // onClick={() =>
-            //   toast.info("Authentication is not connected yet.")
-            // }
             onClick={logout}
             disabled={isLoggingOut}
             className={cn(
@@ -181,12 +180,22 @@ export function Sidebar({
             )}
           >
             <LogOut className="size-4.5 shrink-0" />
-            {!collapsed && <span>Sign out</span>}
+
+            {!collapsed && (
+              <span>
+                {isLoggingOut
+                  ? "Signing out..."
+                  : "Sign out"}
+              </span>
+            )}
           </button>
 
           {!collapsed && (
-            <p className="mt-3 px-3 text-[10px] text-muted-foreground">
-              NPCMS · Version 1.0.0
+            <p
+              className="mt-3 truncate px-3 text-[10px] text-muted-foreground"
+              title={`${identity.name} · Version 1.0.0`}
+            >
+              {identity.shortName} · Version 1.0.0
             </p>
           )}
         </div>

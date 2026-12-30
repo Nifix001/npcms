@@ -1,29 +1,60 @@
 import { Trophy } from "lucide-react";
+
 import { cn } from "@/lib/utils";
+
+import type {
+  PlatformIdentity,
+} from "@/features/settings/types/general-settings-form.types";
 
 interface BrandLogoProps {
   collapsed?: boolean;
   className?: string;
+  identity?: PlatformIdentity;
 }
 
 export function BrandLogo({
   collapsed = false,
   className,
+  identity,
 }: BrandLogoProps) {
+  const platformName =
+    identity?.name ?? "National Principal Cup Management System";
+
+  const shortName =
+    identity?.shortName ?? "NPCMS";
+
+  const organizationName =
+    identity?.organizationName ?? "Championship 2027";
+
   return (
-    <div className={cn("flex items-center gap-3", className)}>
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-3",
+        className
+      )}
+      title={platformName}
+    >
       <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-        <Trophy className="size-6" />
+        <Trophy
+          className="size-6"
+          aria-hidden="true"
+        />
       </div>
 
       {!collapsed && (
-        <div className="whitespace-nowrap">
-          <h1 className="text-lg font-bold tracking-tight">
-            NPCMS
+        <div className="min-w-0">
+          <h1
+            className="truncate text-lg font-bold tracking-tight"
+            title={shortName}
+          >
+            {shortName}
           </h1>
 
-          <p className="text-[11px] text-muted-foreground">
-            Championship 2027
+          <p
+            className="truncate text-[11px] text-muted-foreground"
+            title={organizationName}
+          >
+            {organizationName}
           </p>
         </div>
       )}

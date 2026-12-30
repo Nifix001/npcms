@@ -6,7 +6,6 @@ import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 import { Suspense } from "react";
 
-
 export const metadata: Metadata = {
   title: {
     default: "NPCMS | National Principal Cup",
