@@ -10,6 +10,10 @@ import type {
   IdCardRenderData,
 } from "../types/id-card-render.types";
 
+import {
+  DEFAULT_BRANDING_SETTINGS,
+} from "@/features/settings/types/branding-settings.types";
+
 interface IdCardBackProps {
   data: IdCardRenderData;
 }
@@ -25,6 +29,8 @@ const CARD_CONDITIONS = [
 export function IdCardBack({
   data,
 }: IdCardBackProps) {
+  const branding =
+    data.branding ?? DEFAULT_BRANDING_SETTINGS;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -45,7 +51,7 @@ export function IdCardBack({
       <rect
         width="856"
         height="96"
-        fill="#14532d"
+        fill={branding.primaryColor}
       />
 
       <text
@@ -56,7 +62,7 @@ export function IdCardBack({
         fontWeight="700"
         fill="#ffffff"
       >
-        NATIONAL PRINCIPAL CUP
+       {branding.cardHeading}
       </text>
 
       <text
@@ -75,7 +81,7 @@ export function IdCardBack({
         y="143"
         fontSize="24"
         fontWeight="700"
-        fill="#14532d"
+        fill={branding.primaryColor}
       >
         CONDITIONS OF USE
       </text>
@@ -87,7 +93,7 @@ export function IdCardBack({
               cx="46"
               cy={180 + index * 38}
               r="4"
-              fill="#166534"
+              fill={branding.secondaryColor}
             />
 
             <text
@@ -182,7 +188,7 @@ export function IdCardBack({
         y="478"
         width="856"
         height="61.8"
-        fill="#14532d"
+        fill={branding.primaryColor}
       />
 
       <text
@@ -193,7 +199,7 @@ export function IdCardBack({
         fontWeight="600"
         fill="#ffffff"
       >
-        NATIONAL PRINCIPAL CUP MANAGEMENT SYSTEM
+        {branding.cardFooter}
       </text>
 
       <text

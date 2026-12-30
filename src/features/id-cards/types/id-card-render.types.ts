@@ -1,3 +1,7 @@
+import type {
+  BrandingSettings,
+} from "@/features/settings/types/branding-settings.types";
+
 export interface IdCardRenderData {
   cardId: string;
   cardNumber: string;
@@ -21,6 +25,8 @@ export interface IdCardRenderData {
   expiresAt: string;
 
   status: "ACTIVE";
+
+  branding?: BrandingSettings;
 }
 
 export type IdCardSide = "FRONT" | "BACK";

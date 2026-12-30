@@ -42,7 +42,18 @@ export function BrandLogo({
       )}
       title={`${platformName} · ${organizationName}`}
     >
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+      <div
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+        style={
+          identity?.primaryColor
+            ? {
+                backgroundColor:
+                  identity.primaryColor,
+                color: "#ffffff",
+              }
+            : undefined
+        }
+      >
         <Trophy
           className="size-6"
           aria-hidden="true"

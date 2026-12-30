@@ -39,6 +39,10 @@ import type {
   IdCardPrintPosition,
 } from "../types/id-card-print.types";
 
+import {
+  DEFAULT_BRANDING_SETTINGS,
+} from "@/features/settings/types/branding-settings.types";
+
 interface CardAssets {
   regular: PDFFont;
 
@@ -415,6 +419,14 @@ function drawFront(
 
   assets: CardAssets
 ) {
+  const branding =
+    data.branding ?? DEFAULT_BRANDING_SETTINGS;
+
+  const primaryColor =
+    hexColor(branding.primaryColor);
+
+  const secondaryColor =
+    hexColor(branding.secondaryColor);
   const {
     regular,
     bold,
@@ -443,7 +455,7 @@ function drawFront(
     0,
     width,
     33,
-    COLORS.primary
+    primaryColor
   );
 
   drawText(
@@ -458,7 +470,7 @@ function drawFront(
 
   drawText(
     canvas,
-    "NATIONAL PRINCIPAL CUP",
+    branding.cardHeading,
     34,
     8,
     bold,
@@ -635,7 +647,7 @@ function drawFront(
     119,
     bold,
     6,
-    COLORS.secondary
+    secondaryColor
   );
 
   // Sports registration.
@@ -663,7 +675,7 @@ function drawFront(
     height - 18,
     width,
     18,
-    COLORS.primary
+    primaryColor
   );
 
   drawFittedText(
@@ -698,6 +710,15 @@ function drawBack(
 
   assets: CardAssets
 ) {
+  const branding =
+    data.branding ?? DEFAULT_BRANDING_SETTINGS;
+
+  const primaryColor =
+    hexColor(branding.primaryColor);
+
+  const secondaryColor =
+    hexColor(branding.secondaryColor);
+
   const { regular, bold } = assets;
 
   const width = canvas.position.width;
@@ -719,12 +740,12 @@ function drawBack(
     0,
     width,
     27,
-    COLORS.primary
+    primaryColor
   );
 
   drawCenteredText(
     canvas,
-    "NATIONAL PRINCIPAL CUP",
+    branding.cardHeading,
     width / 2,
     6,
     bold,
@@ -749,7 +770,7 @@ function drawBack(
     36,
     bold,
     7,
-    COLORS.primary
+    primaryColor
   );
 
   const conditions = [
@@ -779,7 +800,7 @@ function drawBack(
 
         5.5,
 
-        COLORS.secondary
+        secondaryColor
       );
 
       drawFittedText(
@@ -865,12 +886,12 @@ function drawBack(
     height - 18,
     width,
     18,
-    COLORS.primary
+    primaryColor
   );
 
   drawCenteredText(
     canvas,
-    "NATIONAL PRINCIPAL CUP MANAGEMENT SYSTEM",
+    branding.cardFooter,
     width / 2,
     height - 15,
     bold,
@@ -949,7 +970,7 @@ function drawCuttingGuides(
         x:
           corner.x +
           corner.dx *
-            (gap + length),
+          (gap + length),
 
         y: corner.y,
       },
@@ -974,7 +995,7 @@ function drawCuttingGuides(
         y:
           corner.y +
           corner.dy *
-            (gap + length),
+          (gap + length),
       },
 
       thickness: 0.5,

@@ -1,4 +1,7 @@
 import { z } from "zod";
+import {
+  brandingSettingsSchema,
+} from "../../settings/schemas/branding-settings.schema";
 
 export const idCardRenderRequestSchema = z
   .object({
@@ -44,6 +47,8 @@ export const idCardRenderDataSchema = z
     editionName: z.string().min(1).max(200),
 
     editionYear: z.number().int().min(2000).max(9998),
+
+    branding: brandingSettingsSchema.optional(),
 
     passportDataUrl: passportDataUrlSchema,
 

@@ -2740,6 +2740,7 @@ export type Database = {
         }
         Returns: Json
       }
+      get_branding_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       get_championship_settings: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -3155,6 +3156,14 @@ export type Database = {
       skip_bulk_photo_upload_item: {
         Args: { p_item_id: string }
         Returns: undefined
+      }
+      update_branding_settings: {
+        Args: {
+          p_expected_version: number
+          p_request_id: string
+          p_settings: Json
+        }
+        Returns: Json
       }
       update_championship_edition: {
         Args: {

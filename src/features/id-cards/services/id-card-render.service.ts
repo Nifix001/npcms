@@ -36,6 +36,10 @@ import type {
   IdCardRenderData,
 } from "../types/id-card-render.types";
 
+import {
+  getBrandingSettings,
+} from "@/features/settings/services/branding-settings.service";
+
 const MAX_PASSPORT_BYTES = 5 * 1024 * 1024;
 
 async function normalizePassport(
@@ -415,6 +419,10 @@ export async function getIdCardRenderData(
   }
 
   // 9. Return only the approved rendering fields.
+
+  const brandingRecord =
+  await getBrandingSettings();
+
   const result =
     idCardRenderDataSchema.safeParse({
       cardId: card.id,
@@ -444,6 +452,8 @@ export async function getIdCardRenderData(
       editionName: edition.name,
 
       editionYear: edition.year,
+
+      branding: brandingRecord.settings,
 
       passportDataUrl,
 

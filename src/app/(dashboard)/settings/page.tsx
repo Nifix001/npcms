@@ -28,15 +28,28 @@ import {
   getEditionEligibilitySettings,
 } from "@/features/settings/services/eligibility-settings.service";
 
+import {
+  getBrandingSettings,
+} from "@/features/settings/services/branding-settings.service";
+
+import {
+  BrandingSettings,
+} from "@/features/settings/components/branding-settings";
+
 async function SettingsContent() {
   await requirePermission(
     PERMISSIONS.SETTINGS_VIEW
   );
-  const eligibilitySettings =
-    await getEditionEligibilitySettings();
 
-  const record =
-    await getGeneralPlatformSettings();
+  const [
+    record,
+    eligibilitySettings,
+    brandingSettings,
+  ] = await Promise.all([
+    getGeneralPlatformSettings(),
+    getEditionEligibilitySettings(),
+    getBrandingSettings(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -59,6 +72,11 @@ async function SettingsContent() {
 
       <EligibilitySettings
         record={eligibilitySettings}
+      />
+
+      <BrandingSettings
+        key={brandingSettings.version}
+        record={brandingSettings}
       />
     </div>
   );

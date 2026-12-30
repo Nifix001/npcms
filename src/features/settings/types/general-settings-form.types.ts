@@ -34,4 +34,6 @@ export interface PlatformIdentity {
   supportEmail: string | null;
   supportPhone: string | null;
   championshipYear?: number | null;
+  primaryColor?: string;
+  secondaryColor?: string;
 }
