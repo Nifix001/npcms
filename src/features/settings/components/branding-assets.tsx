@@ -33,6 +33,7 @@ import {
   type BrandingAssetType,
   type BrandingAssetsRecord,
 } from "../types/branding-assets.types";
+import Link from "next/link";
 
 interface BrandingAssetsProps {
   record: BrandingAssetsRecord;
@@ -328,13 +329,13 @@ export function BrandingAssets({
               </p>
 
               {current.settings.registrationFormPath && (
-                <a
+                <Link
                   href="/api/platform-assets/registration-form"
                   className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
                 >
                   <Download className="size-4" />
                   Download template
-                </a>
+                </Link>
               )}
             </div>
 

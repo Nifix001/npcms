@@ -39,8 +39,6 @@ export function IdCardFront({
       data.schoolName
     );
 
-  const branding =
-    data.branding ?? DEFAULT_BRANDING_SETTINGS;
 
   return (
     <svg
