@@ -441,6 +441,10 @@ export type Database = {
       championship_editions: {
         Row: {
           created_at: string
+          eligibility_max_age: number | null
+          eligibility_min_age: number | null
+          eligibility_reference_date: string | null
+          eligibility_version: number
           id: string
           is_current: boolean
           name: string
@@ -456,6 +460,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          eligibility_max_age?: number | null
+          eligibility_min_age?: number | null
+          eligibility_reference_date?: string | null
+          eligibility_version?: number
           id?: string
           is_current?: boolean
           name: string
@@ -470,6 +478,10 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          eligibility_max_age?: number | null
+          eligibility_min_age?: number | null
+          eligibility_reference_date?: string | null
+          eligibility_version?: number
           id?: string
           is_current?: boolean
           name?: string
@@ -2774,6 +2786,10 @@ export type Database = {
           total_participants: number
         }[]
       }
+      get_edition_eligibility_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_general_platform_settings: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -2844,6 +2860,10 @@ export type Database = {
       get_participant_nin_last4: {
         Args: { p_participant_id: string }
         Returns: string
+      }
+      get_participant_verification_readiness: {
+        Args: { p_participant_id: string }
+        Returns: Json
       }
       get_photo_upload_job_progress: {
         Args: { p_job_id: string }
@@ -3146,6 +3166,17 @@ export type Database = {
           p_registration_enabled: boolean
           p_registration_opens_at: string
           p_status: Database["public"]["Enums"]["championship_status"]
+        }
+        Returns: Json
+      }
+      update_edition_eligibility_settings: {
+        Args: {
+          p_edition_id: string
+          p_expected_version: number
+          p_maximum_age: number
+          p_minimum_age: number
+          p_reference_date: string
+          p_request_id: string
         }
         Returns: Json
       }

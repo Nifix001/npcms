@@ -106,6 +106,15 @@ export const AUDIT_EVENTS = {
     }
   ),
 
+  EDITION_ELIGIBILITY_UPDATED: defineEvent(
+    "SETTINGS",
+    "championship_edition",
+    {
+      requiresState: false,
+      severity: "WARNING",
+    }
+  ),
+
   // VERIFICATION
   PARTICIPANT_VERIFIED:
     defineEvent("VERIFICATION", "participant"),

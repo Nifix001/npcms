@@ -20,10 +20,20 @@ import {
   ChampionshipSettingsLink,
 } from "@/features/settings/components/championship-settings-link";
 
+import {
+  EligibilitySettings,
+} from "@/features/settings/components/eligibility-settings";
+
+import {
+  getEditionEligibilitySettings,
+} from "@/features/settings/services/eligibility-settings.service";
+
 async function SettingsContent() {
   await requirePermission(
     PERMISSIONS.SETTINGS_VIEW
   );
+  const eligibilitySettings =
+    await getEditionEligibilitySettings();
 
   const record =
     await getGeneralPlatformSettings();
@@ -46,6 +56,10 @@ async function SettingsContent() {
       />
 
       <ChampionshipSettingsLink />
+
+      <EligibilitySettings
+        record={eligibilitySettings}
+      />
     </div>
   );
 }
