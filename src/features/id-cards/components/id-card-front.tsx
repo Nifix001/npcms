@@ -13,10 +13,6 @@ import type {
   IdCardRenderData,
 } from "../types/id-card-render.types";
 
-import {
-  DEFAULT_BRANDING_SETTINGS,
-} from "@/features/settings/types/branding-settings.types";
-
 interface IdCardFrontProps {
   data: IdCardRenderData;
 }
