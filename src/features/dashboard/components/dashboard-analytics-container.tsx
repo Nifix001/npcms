@@ -50,6 +50,10 @@ import {
   LiveDashboardAnalytics,
 } from "./live-dashboard-analytics";
 
+import {
+  LiveDashboardCompliance,
+} from "./live-dashboard-compliance";
+import { LiveRegistrationTrends } from "./live-registration-trends";
 
 interface DashboardAnalyticsContainerProps {
   administratorId: string;
@@ -255,7 +259,25 @@ export function DashboardAnalyticsContainer({
             }}
           />
 
-        
+          <LiveRegistrationTrends
+            administratorId={administratorId}
+
+            editionId={selectedEdition.id}
+
+            stateId={
+              effectiveFilters.stateId
+            }
+          />
+
+          <LiveDashboardCompliance
+            administratorId={administratorId}
+
+            editionId={selectedEdition.id}
+
+            stateId={
+              effectiveFilters.stateId
+            }
+          />
         </div>
       )}
     </div>

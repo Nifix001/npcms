@@ -2750,6 +2750,10 @@ export type Database = {
         Args: { p_edition_id?: string; p_state_id?: string }
         Returns: Json
       }
+      get_dashboard_compliance_analytics: {
+        Args: { p_edition_id: string; p_state_id?: string }
+        Returns: Json
+      }
       get_dashboard_filter_options: {
         Args: Record<PropertyKey, never>
         Returns: Json

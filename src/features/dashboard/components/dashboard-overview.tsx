@@ -21,8 +21,6 @@ import { DashboardFilters } from "./dashboard-filters";
 import { WelcomeBanner } from "./welcome-banner";
 import { StatCard } from "./stat-card";
 import { RegistrationChart } from "./registration-chart";
-import { VerificationChart } from "./verification-chart";
-import { BiometricOverview } from "./biometric-overview";
 import { RegistrationTable } from "./registration-table";
 import { RecentParticipants } from "./recent-participants";
 import { RecentActivities } from "./recent-activities";
@@ -344,9 +342,7 @@ export function DashboardOverview() {
             />
           </div>
 
-          <VerificationChart
-            stats={stats}
-          />
+          
         </div>
 
         {/* Quick actions */}
@@ -366,9 +362,6 @@ export function DashboardOverview() {
 
         {/* Biometric statistics and activities */}
         <div className="grid gap-5 lg:grid-cols-2">
-          <BiometricOverview
-            data={dashboardData.biometrics ?? EMPTY_BIOMETRICS}
-          />
 
           <RecentActivities
             data={dashboardData.recentActivities}
