@@ -2758,6 +2758,15 @@ export type Database = {
         Args: { p_edition_id: string; p_state_id?: string }
         Returns: Json
       }
+      get_dashboard_registration_trends: {
+        Args: {
+          p_days?: number
+          p_edition_id: string
+          p_granularity?: string
+          p_state_id?: string
+        }
+        Returns: Json
+      }
       get_dashboard_statistics: {
         Args: { p_edition_id: string; p_state_id?: string }
         Returns: Json

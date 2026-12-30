@@ -50,11 +50,12 @@ import {
   LiveDashboardAnalytics,
 } from "./live-dashboard-analytics";
 
+
 interface DashboardAnalyticsContainerProps {
   administratorId: string;
 
   administratorRole:
-    DashboardAdministratorRole;
+  DashboardAdministratorRole;
 
   assignedStateId?: string | null;
 }
@@ -152,11 +153,11 @@ export function DashboardAnalyticsContainer({
 
   const validScope = isStateAdmin
     ? Boolean(assignedStateId) &&
-      !options.canSelectState &&
-      options.assignedStateId ===
-        assignedStateId
+    !options.canSelectState &&
+    options.assignedStateId ===
+    assignedStateId
     : options.canSelectState &&
-      options.assignedStateId === null;
+    options.assignedStateId === null;
 
   if (!validScope) {
     return (
@@ -229,28 +230,33 @@ export function DashboardAnalyticsContainer({
           </CardContent>
         </Card>
       ) : (
-        <LiveDashboardAnalytics
+        <div
           key={[
             administratorId,
             authorizationScope,
             selectedEdition.id,
             effectiveFilters.stateId ??
-              "national",
+            "national",
           ].join(":")}
+          className="space-y-6"
+        >
+          <LiveDashboardAnalytics
+            administratorId={administratorId}
 
-          administratorId={administratorId}
+            administratorRole={administratorRole}
 
-          administratorRole={administratorRole}
+            assignedStateId={assignedStateId}
 
-          assignedStateId={assignedStateId}
+            filters={{
+              editionId: selectedEdition.id,
 
-          filters={{
-            editionId: selectedEdition.id,
+              stateId:
+                effectiveFilters.stateId,
+            }}
+          />
 
-            stateId:
-              effectiveFilters.stateId,
-          }}
-        />
+        
+        </div>
       )}
     </div>
   );
