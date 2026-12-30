@@ -286,12 +286,12 @@ describe("Audit security limits", () => {
 
 describe("Audit registry integrity", () => {
 
-  it("contains 62 unique registered events", () => {
-    expect(AUDIT_EVENT_NAMES).toHaveLength(62);
+  it("contains 63 unique registered events", () => {
+    expect(AUDIT_EVENT_NAMES).toHaveLength(63);
 
     expect(
       new Set(AUDIT_EVENT_NAMES).size
-    ).toBe(62);
+    ).toBe(63);
   });
 
   it("registers password changes as warnings", () => {

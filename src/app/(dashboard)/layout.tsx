@@ -12,6 +12,14 @@ import {
   getPlatformIdentity,
 } from "@/features/settings/services/platform-identity.service";
 
+import {
+  getAdministratorPreferences,
+} from "@/features/settings/services/administrator-preferences.service";
+
+import {
+  AdministratorPreferencesProvider,
+} from "@/features/settings/providers/administrator-preferences-provider";
+
 interface DashboardLayoutProps {
   children: ReactNode;
 }
@@ -21,18 +29,26 @@ export default async function DashboardLayout({
 }: DashboardLayoutProps) {
   const admin = await requireAdmin();
 
+  const preferences =
+  await getAdministratorPreferences();
+
   const identity = await getPlatformIdentity();
 
   return (
-    <AdminProvider admin={admin}>
-      <QueryProvider key={admin.id}>
-        <DashboardShell
-          admin={admin}
-          identity={identity}
-        >
-          {children}
-        </DashboardShell>
-      </QueryProvider>
-    </AdminProvider>
+   <AdminProvider admin={admin}>
+  <QueryProvider key={admin.id}>
+    <AdministratorPreferencesProvider
+      key={admin.id}
+      initialRecord={preferences}
+    >
+      <DashboardShell
+        admin={admin}
+        identity={identity}
+      >
+        {children}
+      </DashboardShell>
+    </AdministratorPreferencesProvider>
+  </QueryProvider>
+</AdminProvider>
   );
 }

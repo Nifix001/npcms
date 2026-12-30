@@ -38,6 +38,9 @@ import {
   AdministratorManagementNavigation,
 } from "@/features/administrators/components/administrator-management-navigation";
 
+import {
+  AdministratorPreferences,
+} from "@/features/settings/components/administrator-preferences";
 
 export default async function ProfilePage() {
 
@@ -117,6 +120,7 @@ export default async function ProfilePage() {
             role={currentAdmin.role}
           />
 
+          <AdministratorPreferences />
         </div>
 
       </div>

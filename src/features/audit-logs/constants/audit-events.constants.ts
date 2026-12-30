@@ -97,6 +97,14 @@ export const AUDIT_EVENTS = {
     }
   ),
 
+  ADMINISTRATOR_PREFERENCES_UPDATED: defineEvent(
+    "PROFILE",
+    "administrator",
+    {
+      requiresState: false,
+    }
+  ),
+
   CHAMPIONSHIP_EDITION_UPDATED: defineEvent(
     "SETTINGS",
     "championship_edition",

@@ -2825,6 +2825,10 @@ export type Database = {
         Returns: Json
       }
       get_import_job_progress: { Args: { p_job_id: string }; Returns: Json }
+      get_my_administrator_preferences: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_my_administrator_profile: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -3204,6 +3208,16 @@ export type Database = {
           p_expected_version: number
           p_request_id: string
           p_settings: Json
+        }
+        Returns: Json
+      }
+      update_my_administrator_preferences: {
+        Args: {
+          p_expected_version: number
+          p_request_id: string
+          p_sidebar_collapsed: boolean
+          p_table_page_size: number
+          p_theme: string
         }
         Returns: Json
       }

@@ -44,6 +44,10 @@ import {
   BrandingAssets,
 } from "@/features/settings/components/branding-assets";
 
+import {
+  AdministratorPreferences,
+} from "@/features/settings/components/administrator-preferences";
+
 async function SettingsContent() {
   await requirePermission(
     PERMISSIONS.SETTINGS_VIEW
@@ -93,6 +97,8 @@ async function SettingsContent() {
         key={brandingAssets.version}
         record={brandingAssets}
       />
+
+      <AdministratorPreferences />
     </div>
   );
 }
