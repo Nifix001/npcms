@@ -21,17 +21,14 @@ import type {
 
 export function useDashboardAnalytics(
   administratorId: string,
-
-  filters: DashboardAnalyticsFilters
+  filters: DashboardAnalyticsFilters,
+  enabled = true
 ) {
   return useQuery({
     queryKey: [
       DASHBOARD_ANALYTICS_QUERY_KEY,
-
       administratorId,
-
       filters.editionId,
-
       filters.stateId,
     ],
 
@@ -51,6 +48,7 @@ export function useDashboardAnalytics(
     },
 
     enabled:
+      enabled &&
       administratorId.length > 0,
 
     staleTime:
