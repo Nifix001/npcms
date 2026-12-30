@@ -1,18 +1,4 @@
-import type { Metadata } from "next";
-
 import { Suspense } from "react";
-
-import {
-  DashboardOverview,
-} from "@/features/dashboard/components/dashboard-overview";
-
-import {
-  DashboardAnalyticsContainer,
-} from "@/features/dashboard/components/dashboard-analytics-container";
-
-import {
-  DashboardAnalyticsSkeleton,
-} from "@/features/dashboard/components/dashboard-analytics-skeleton";
 
 import {
   requireAdmin,
@@ -26,23 +12,41 @@ import {
   PERMISSIONS,
 } from "@/features/authorization/constants/permissions";
 
-export const metadata: Metadata = {
-  title: "Dashboard Overview",
-};
+import {
+  DashboardAnalyticsContainer,
+} from "@/features/dashboard/components/dashboard-analytics-container";
+
+import {
+  DashboardAnalyticsSkeleton,
+} from "@/features/dashboard/components/dashboard-analytics-skeleton";
 
 async function DashboardContent() {
+  const admin = await requireAdmin();
+
   await requirePermission(
     PERMISSIONS.DASHBOARD_VIEW
   );
 
-  const admin = await requireAdmin();
-
   return (
     <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Dashboard
+        </h1>
+
+        <p className="text-sm text-muted-foreground">
+          Welcome back, {admin.fullName}.
+          Monitor championship registrations,
+          compliance and operational performance.
+        </p>
+      </div>
+
       <DashboardAnalyticsContainer
         key={[
           admin.id,
+
           admin.role,
+
           admin.stateUuid ?? "national",
         ].join(":")}
 
@@ -54,21 +58,6 @@ async function DashboardContent() {
           admin.stateUuid ?? null
         }
       />
-
-      <section
-        aria-label="Legacy dashboard overview"
-        className="space-y-4"
-      >
-        <p className="rounded-md border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-muted-foreground">
-          The additional charts and activity
-          sections below use their existing
-          dashboard filters. They are not yet
-          synchronized with the live analytics
-          filters above.
-        </p>
-
-        <DashboardOverview />
-      </section>
     </div>
   );
 }

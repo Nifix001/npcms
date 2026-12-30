@@ -59,6 +59,10 @@ import {
   LiveDashboardParticipation,
 } from "./live-dashboard-participation";
 
+import {
+  LiveDashboardOperations,
+} from "./live-dashboard-operations";
+
 interface DashboardAnalyticsContainerProps {
   administratorId: string;
 
@@ -260,6 +264,14 @@ export function DashboardAnalyticsContainer({
 
               stateId: effectiveFilters.stateId,
             }}
+          />
+
+          <LiveDashboardOperations
+            administratorId={administratorId}
+
+            editionId={selectedEdition.id}
+
+            stateId={effectiveFilters.stateId}
           />
 
           <LiveRegistrationTrends

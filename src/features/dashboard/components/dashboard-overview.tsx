@@ -30,10 +30,10 @@ import { useStates } from "@/features/states/hooks/use-states";
 
 import { useDashboardOverview } from "../hooks/use-dashboard-overview";
 
-import type {
-  // DashboardStats,
-  BiometricStats,
-} from "../types/dashboard.types";
+// import type {
+//   // DashboardStats,
+//   BiometricStats,
+// } from "../types/dashboard.types";
 
 // const EMPTY_STATS: DashboardStats = {
 //   totalParticipants: 0,
