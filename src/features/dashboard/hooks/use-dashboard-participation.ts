@@ -12,6 +12,11 @@ import type {
   DashboardParticipationFilters,
 } from "../types/dashboard-participation.types";
 
+import {
+  DASHBOARD_REFRESH_POLICY,
+  DASHBOARD_SHARED_QUERY_OPTIONS,
+} from "../constants/dashboard-refresh.constants";
+
 export const DASHBOARD_PARTICIPATION_QUERY_KEY =
   "dashboard-participation";
 
@@ -49,18 +54,7 @@ export function useDashboardParticipation(
 
       filters.editionId.length > 0,
 
-    staleTime: 30_000,
-
-    gcTime: 0,
-
-    refetchOnMount: "always",
-
-    refetchOnWindowFocus: true,
-
-    refetchOnReconnect: true,
-
-    refetchInterval: false,
-
-    retry: false,
+    ...DASHBOARD_SHARED_QUERY_OPTIONS,
+    ...DASHBOARD_REFRESH_POLICY.PARTICIPATION,
   });
 }

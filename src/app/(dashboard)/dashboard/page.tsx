@@ -20,6 +20,10 @@ import {
   DashboardAnalyticsSkeleton,
 } from "@/features/dashboard/components/dashboard-analytics-skeleton";
 
+import {
+  DashboardQuickActions,
+} from "@/features/dashboard/components/dashboard-quick-actions";
+
 async function DashboardContent() {
   const admin = await requireAdmin();
 
@@ -44,19 +48,18 @@ async function DashboardContent() {
       <DashboardAnalyticsContainer
         key={[
           admin.id,
-
           admin.role,
-
           admin.stateUuid ?? "national",
         ].join(":")}
-
         administratorId={admin.id}
-
         administratorRole={admin.role}
-
         assignedStateId={
           admin.stateUuid ?? null
         }
+      />
+
+      <DashboardQuickActions
+        administratorRole={admin.role}
       />
     </div>
   );

@@ -12,6 +12,11 @@ import type {
   DashboardOperationsFilters,
 } from "../types/dashboard-operations.types";
 
+import {
+  DASHBOARD_REFRESH_POLICY,
+  DASHBOARD_SHARED_QUERY_OPTIONS,
+} from "../constants/dashboard-refresh.constants";
+
 export const DASHBOARD_OPERATIONS_QUERY_KEY =
   "dashboard-operations";
 
@@ -49,20 +54,7 @@ export function useDashboardOperations(
 
       filters.editionId.length > 0,
 
-    staleTime: 30_000,
-
-    gcTime: 0,
-
-    refetchOnMount: "always",
-
-    refetchOnWindowFocus: true,
-
-    refetchOnReconnect: true,
-
-    refetchInterval: 60_000,
-
-    refetchIntervalInBackground: false,
-
-    retry: false,
+    ...DASHBOARD_SHARED_QUERY_OPTIONS,
+    ...DASHBOARD_REFRESH_POLICY.OPERATIONS,
   });
 }

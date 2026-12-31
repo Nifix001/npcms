@@ -320,10 +320,9 @@ export function LiveDashboardAnalytics({
                                 No participants registered
                             </p>
 
-                            <p className="text-sm text-muted-foreground">
-                                Statistics will update as participants
-                                are registered for this championship
-                                within your selected scope.
+                            <p className="text-xs text-muted-foreground">
+                                Statistics refresh automatically every two minutes
+                                while the dashboard is active.
                             </p>
                         </div>
                     </CardContent>

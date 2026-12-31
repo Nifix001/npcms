@@ -12,6 +12,11 @@ import type {
   RegistrationTrendFilters,
 } from "../types/registration-trends.types";
 
+import {
+  DASHBOARD_REFRESH_POLICY,
+  DASHBOARD_SHARED_QUERY_OPTIONS,
+} from "../constants/dashboard-refresh.constants";
+
 export const REGISTRATION_TRENDS_QUERY_KEY =
   "dashboard-registration-trends";
 
@@ -57,20 +62,7 @@ export function useRegistrationTrends(
       administratorId.length > 0 &&
       filters.editionId.length > 0,
 
-    staleTime: 0,
-
-    gcTime: 0,
-
-    refetchOnMount: "always",
-
-    refetchOnWindowFocus: true,
-
-    refetchOnReconnect: true,
-
-    refetchInterval: 60_000,
-
-    refetchIntervalInBackground: false,
-
-    retry: false,
+    ...DASHBOARD_SHARED_QUERY_OPTIONS,
+    ...DASHBOARD_REFRESH_POLICY.REGISTRATION_TRENDS,
   });
 }

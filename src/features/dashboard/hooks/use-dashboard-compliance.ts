@@ -12,6 +12,11 @@ import type {
   DashboardComplianceFilters,
 } from "../types/dashboard-compliance.types";
 
+import {
+  DASHBOARD_REFRESH_POLICY,
+  DASHBOARD_SHARED_QUERY_OPTIONS,
+} from "../constants/dashboard-refresh.constants";
+
 export const DASHBOARD_COMPLIANCE_QUERY_KEY =
   "dashboard-compliance";
 
@@ -53,18 +58,7 @@ export function useDashboardCompliance(
       administratorId.length > 0 &&
       filters.editionId.length > 0,
 
-    staleTime: 0,
-
-    gcTime: 0,
-
-    refetchOnMount: "always",
-
-    refetchOnWindowFocus: true,
-
-    refetchOnReconnect: true,
-
-    refetchInterval: false,
-
-    retry: false,
+    ...DASHBOARD_SHARED_QUERY_OPTIONS,
+    ...DASHBOARD_REFRESH_POLICY.COMPLIANCE,
   });
 }

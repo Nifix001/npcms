@@ -17,6 +17,11 @@ import type {
   DashboardAnalyticsFilters,
 } from "../types/dashboard-analytics.types";
 
+import {
+  DASHBOARD_REFRESH_POLICY,
+  DASHBOARD_SHARED_QUERY_OPTIONS,
+} from "../constants/dashboard-refresh.constants";
+
 export function useDashboardAnalytics(
   administratorId: string,
   filters: DashboardAnalyticsFilters,
@@ -47,21 +52,7 @@ export function useDashboardAnalytics(
       enabled &&
       administratorId.length > 0,
 
-    staleTime: 0,
-
-    gcTime: 0,
-
-    refetchInterval:
-      DASHBOARD_ANALYTICS_REFRESH_INTERVAL,
-
-    refetchIntervalInBackground: false,
-
-    refetchOnMount: "always",
-
-    refetchOnWindowFocus: true,
-
-    refetchOnReconnect: true,
-
-    retry: false,
+    ...DASHBOARD_SHARED_QUERY_OPTIONS,
+    ...DASHBOARD_REFRESH_POLICY.ANALYTICS,
   });
 }

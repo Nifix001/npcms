@@ -7,6 +7,10 @@ import {
 import {
   getDashboardFilterOptionsAction,
 } from "../actions/dashboard-filter-options.actions";
+import {
+  DASHBOARD_REFRESH_POLICY,
+  DASHBOARD_SHARED_QUERY_OPTIONS,
+} from "../constants/dashboard-refresh.constants";
 
 export const DASHBOARD_FILTER_OPTIONS_QUERY_KEY =
   "dashboard-filter-options";
@@ -36,20 +40,7 @@ export function useDashboardFilterOptions(
     enabled:
       administratorId.length > 0,
 
-    staleTime: 0,
-
-    gcTime: 0,
-
-    refetchOnMount: "always",
-
-    refetchOnWindowFocus: true,
-
-    refetchOnReconnect: true,
-
-    refetchInterval: 60_000,
-
-    refetchIntervalInBackground: false,
-
-    retry: false,
+    ...DASHBOARD_SHARED_QUERY_OPTIONS,
+    ...DASHBOARD_REFRESH_POLICY.FILTER_OPTIONS,
   });
 }
