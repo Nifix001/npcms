@@ -10,7 +10,6 @@ import {
 
 import {
   DASHBOARD_ANALYTICS_QUERY_KEY,
-  DASHBOARD_ANALYTICS_REFRESH_INTERVAL,
 } from "../constants/dashboard-analytics.constants";
 
 import type {

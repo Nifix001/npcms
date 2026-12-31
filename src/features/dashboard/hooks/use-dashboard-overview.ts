@@ -8,10 +8,6 @@ import {
   getDashboardOverviewAction,
 } from "../actions/dashboard.actions";
 
-import {
-  DASHBOARD_REFRESH_POLICY,
-  DASHBOARD_SHARED_QUERY_OPTIONS,
-} from "../constants/dashboard-refresh.constants";
 
 export function useDashboardOverview(
   editionId: string,
